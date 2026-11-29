@@ -222,6 +222,25 @@ No separate recording is needed: every live subtitle session is saved as a trans
 
 ---
 
+## Notes during the meeting, misheard names corrected, replay a sentence afterwards (r35)
+
+IT turns these on in settings (live notes are on by default, the other two are off). The first two need the company's LLM (server mode).
+
+- **Live notes**: the subtitle screen has a "Notes" button. A minute or two into the meeting it shows the key points so far, decisions, to-dos and topics, and it updates every minute or two; a red dot on the button means there is something new.
+  - Joined late or lost the thread? Read the notes first; click an item and the screen jumps to that subtitle.
+  - People watching on a phone see them too.
+  - AI writes these as the meeting goes, so they can be wrong or incomplete, and the last part may be missing. For proper minutes, click "Turn into meeting minutes" after the session.
+- **Misheard names and part numbers corrected**: when a name, site or part number is heard as something else, AI corrects it using the context and the "meeting materials". The sentence shows "Corrected: A → B".
+  - Wrong correction: on the subtitle computer click "Undo" next to it, and it will not be corrected that way again in this session.
+  - A new name is never changed by itself. The screen asks once: "Heard 'A'. Is it 'B'?" Click "Yes" and it is corrected for the rest of the session; click "No" and it stops asking. If you are busy, ignore it and it goes away.
+  - Paste participants, products and part numbers into "meeting materials" before the meeting for the best corrections.
+- **Replay a sentence afterwards**: after the session click "Open transcript". If the session was recorded, each sentence has a ▶ that plays from that part, so you can hear what was actually said.
+  - The position is an estimate and starts a few seconds early; keep listening and the sentence comes.
+  - Audio can only be played on the subtitle computer. No ▶ means the session was not recorded (IT has not turned on "Record audio during live subtitles").
+  - The same page shows the live notes and lets you download the transcript.
+
+---
+
 ## Helpers on the screen (r29)
 
 - **Confirmation line before you start**: above the button the page says “You will hear: Indonesian → subtitles in: Chinese”. If that is not what you expect, step 3 is the wrong way round; change it before starting.

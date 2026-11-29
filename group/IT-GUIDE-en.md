@@ -501,6 +501,56 @@ The approach follows the script context, caption prompt and reply window of [Own
 
 The layout idea and the "AI translate and explain" idea follow [SubKun Live Transcribe](https://subkun.com/zh-tw/live-transcribe/); the code, styles and prompt were written for the group edition. Its recognition model (IBM Granite Speech 5.0 TurboCTC, Apache-2.0) supports only English, French, German, Spanish, Portuguese, Italian and Japanese, without Chinese, Indonesian, Vietnamese or Hindi, so it was not adopted in this version.
 
+### Live notes, correcting misheard words, replaying audio from the transcript (r35)
+
+The "Other" section of the settings page has three new switches. They apply to the next subtitle session after saving:
+
+| Switch | Default | Needs | Extra load |
+|---|---|---|---|
+| Live notes | On | Server mode (LLM) | About one extra LLM request every 1–2 minutes |
+| Correct misheard words during the meeting | **Off** | Server mode (LLM) | **One extra request per subtitle**, plus one more translation when a correction is applied |
+| Record audio during live subtitles | **Off** | Any mode (local mode too) | Disk space (MP3, tens of MB per hour) |
+
+**Live notes**
+
+- When they are updated: at least 4 new subtitles and 45 seconds since the last update; or any new subtitle when 150 seconds have passed. Nothing is updated while paused.
+- What is sent: the new sentences (at most 60), the current summary with the decisions and to-dos already recorded, and the first 600 characters of the "meeting materials". It goes to the same LLM server IT configured, using **the translation model** (switching to another model may make the server unload the translation model, and subtitles would stall).
+- A separate background channel (`.pcg_bg`) is used, so the ten seconds or so of summarizing do not block typed replies or "AI re-translates and explains".
+- Language of the notes: "my side" of the session (the other side speaks Indonesian and I read Chinese → Chinese).
+- Meetings where everyone speaks Chinese (recognition only, no translation) get them too: the engine connects to the same LLM from the settings file. The r34 "AI re-translates and explains" button used to fail in such meetings; that is fixed as well.
+- Everyone watching can see them (including phones, with the staff password as usual). They are stored in the session's transcript file, and appended to the "Original and translation" transcript download.
+- Limits: new items are appended and old ones are never rewritten; the last short part before the session ends may not be included. For complete minutes use "Turn into meeting minutes".
+
+**Correcting misheard words** (off by default; try it in one meeting first)
+
+- After each subtitle, the sentence, the three before it, and the terms from the glossary and the "meeting materials" are sent to the LLM, which lists misheard words. The LLM only proposes; rules in the program decide:
+
+  | Case | What happens |
+  |---|---|
+  | The proposed word is in the glossary or the meeting materials and sounds or is spelled alike | Applied |
+  | Both are Chinese, same length, same pronunciation (homophones) | Applied |
+  | The proposed word looks like a proper noun (capital letter or digit) and sounds alike, but is not in the glossary | Asked once on the subtitle computer: "Is it …?" |
+  | Anything else (different meaning, added words, polishing, translation, ordinary English words) | Left alone |
+
+- A corrected sentence is translated again and marked "Corrected: A → B". On the subtitle computer "Undo" restores it, and that correction is not used again in this session. A correction staff confirmed also lasts only for this session — add frequent ones to the glossary so recognition writes them correctly from the start.
+- Chinese pronunciation is compared with the bundled pinyin table (`group/data/pinyin.tsv`, over 20,000 characters), so "蘇卡布米" and Sukabumi count as sounding alike.
+- Subtitles themselves are never delayed: checks run in the background one sentence at a time, and when more than 4 are waiting the oldest are dropped (those are not checked). One check waits at most 25 seconds.
+- The data goes where subtitle translation goes (the same LLM). The number of LLM requests roughly doubles, and so does the cost with an external AI service.
+
+**Recording during live subtitles, and the transcript page**
+
+- When on, every live session is also recorded (the upstream recording feature) into the `recordings\` folder of the program and converted to MP3 at the end. **Nothing is uploaded and nothing is deleted automatically**: transcripts keep only the last 10 sessions, but audio files stay, so clean them up regularly. Recording stops automatically when the disk is nearly full; subtitles are not affected.
+- After the session, "Open transcript" on the subtitle screen or the home page opens the new transcript page (`/simple/live/view/<session>`, **only on the subtitle computer**): every sentence, the live notes, corrected words, and — when there is audio — a ▶ next to each sentence that plays from that part.
+- The position is an estimate: the time the subtitle arrived, minus the time spent on recognition and translation and the approximate length of the sentence, minus another 1.5 seconds. It usually starts a few seconds early rather than exactly on the sentence.
+- In two-way and classroom modes the microphone and the computer audio are recorded to separate files; the page switches file according to who said the sentence.
+- Tell participants before recording, as company rules require.
+
+**Installer languages**: the setup wizard now offers 繁體中文, English, Bahasa Indonesia, Tiếng Việt and हिन्दी. Up to r34 the Traditional Chinese and Hindi language files were downloaded at build time, could not be found and were skipped, so the wizard had only English, Indonesian and Vietnamese. The files are now in the repository (`group/windows/lang/`), and the build fails if one is missing.
+
+**How far this was verified** (2026-11-29): unit tests; real WebUI, a stand-in engine (real event channel and recording class) and a fake LLM server driven in a browser (automatic correction, ask once, undo, notes updates and jumping to a sentence, replaying audio afterwards; Chinese and English UI, phone width, black subtitle view). **Not verified yet**: how good a real LLM's proposals and notes are, whether the server copes with one extra request per subtitle, how many seconds off the replay position is in a real meeting, and how the Traditional Chinese and Hindi wizard looks on a real PC.
+
+"Ask once for a new name, only correct words that sound alike" and the live notes follow [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); the pinyin table comes from that project (see `group/data/README.md`). The code and prompts were written for this edition.
+
 ## ③ Staff computers that need live subtitles
 
 ### Windows

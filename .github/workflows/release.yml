@@ -35,9 +35,10 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          New-Item -ItemType Directory -Force group/windows/lang | Out-Null
+          # 語言檔放在版本庫的 group/windows/lang（r35；以前是這裡才下載，下載不到就少了那種語言）
           foreach ($n in 'ChineseTraditional','Indonesian','Vietnamese','Hindi') {
-            try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/$n.isl" -OutFile "group/windows/lang/$n.isl" } catch { Write-Host "略過 $n" }
+            if (-not (Test-Path "group/windows/lang/$n.isl")) { throw "少了安裝畫面的語言檔 group/windows/lang/$n.isl" }
+            Write-Host "安裝畫面語言檔 OK  $n"
           }
 
       - name: 製作離線資源包（翻譯模型轉成 int8，約 0.5 GB）

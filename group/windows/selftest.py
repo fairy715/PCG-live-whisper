@@ -355,6 +355,58 @@ def notes_reply_check():
         t._PCG_NOTES[0], t._PCG_GLOSS[0] = saved
 
 
+def live_fix_check():
+    """r35：開會中改正聽錯的詞、即時紀要、逐字稿回放——大模型用假的（安裝檔裡沒有），其餘是真的：
+    拼音表有跟著安裝、改正的規則、改過的句子真的用 M2M100 重新翻譯、紀要的整理、錄音位置的換算"""
+    sys.argv = [sys.argv[0]]
+    import queue as _q
+    import translate_meeting as t
+    from group import glossary, livefix, livenotes, transcript
+    if len(livefix._table()) < 20000:
+        raise RuntimeError(f"拼音表沒有跟著安裝（{len(livefix._table())} 個字）")
+    if livefix.sound("蘇卡布米") != "sukabumi" or livefix.decide("明天", "後天", 0.99) != "drop":
+        raise RuntimeError("改正的規則不對")
+    saved = (t._PCG_GLOSS[0], t._PCG_NOTES[0], t._pcg_tr_note["tr"], t.call_ollama_raw, t._webui_queue,
+             t._pcg_extra.enabled)
+    try:
+        t._PCG_GLOSS[0], t._PCG_NOTES[0] = glossary.Glossary(glossary.parse("寶成\nSukabumi\n")), ""
+        t._pcg_extra.enabled = False
+        t._webui_queue = _q.Queue()
+        t._pcg_tr_note["tr"] = t.OllamaTranslator("selftest", host="127.0.0.1", port=9, direction="zh2id",
+                                                  skip_check=True, server_type="openai")
+        t.call_ollama_raw = lambda *a, **k: '{"edits":[{"from":"寶城","to":"寶成","confidence":0.9},' \
+                                            '{"from":"星期五","to":"星期六","confidence":0.99}]}'
+        fx = t._PcgLiveFix()
+        fx.on = True
+        fx.worker = type("W", (), {"is_alive": staticmethod(lambda: True)})()      # 不開背景工作，下面直接檢查
+        fx.feed({"id": 1, "source": "main", "src_lang": "中", "src_text": "訂單星期五送到寶城的倉庫", "dst_lang": "ID",
+                 "dst_text": "x"})
+        t._pcg_tr_note["building"] = True            # 重新翻譯用本機的 M2M100（安裝檔裡有；不要蓋掉「正在用的翻譯器」）
+        try:
+            t._pcg_extra.trs["zh2id"] = t.M2M100Translator(direction="zh2id")
+        finally:
+            t._pcg_tr_note["building"] = False
+        fx.check(1)
+        ev = t._webui_queue.get_nowait()
+        if ev.get("type") != "transcription_fix" or ev.get("src_text") != "訂單星期五送到寶成的倉庫":
+            raise RuntimeError(f"沒有照規則改正：{ev}")
+        if not str(ev.get("dst_text") or "").strip() or ev["dst_text"] == "x":
+            raise RuntimeError(f"改正後沒有重新翻譯：{ev}")
+    finally:
+        t._pcg_extra.trs.pop("zh2id", None)
+        (t._PCG_GLOSS[0], t._PCG_NOTES[0], t._pcg_tr_note["tr"], t.call_ollama_raw, t._webui_queue,
+         t._pcg_extra.enabled) = saved
+    lines = [{"k": "s", "id": 1, "ts": "10:00:00", "src_tag": "中", "src": "訂單星期五出貨"}]
+    got = livenotes.parse('{"summary":"訂單星期五出貨。","decisions":[{"text":"星期五出貨","at":1}],"todos":[],"topics":[]}')
+    notes = livenotes.merge({}, got, 1, "zh", valid={1})
+    if "#1 [10:00:00] 訂單星期五出貨" not in livenotes.prompt({}, lines, "zh") or "- 星期五出貨" not in livenotes.to_text(notes):
+        raise RuntimeError("即時紀要的整理不對")
+    off = transcript.offset({"t": 1100.0, "lag": 2.0, "src": "訂單星期五出貨"}, 1000.0)
+    if not 90 < off < 100:
+        raise RuntimeError(f"錄音位置換算不對：{off}")
+    return f"拼音表 {len(livefix._table()) - 1} 字｜改正：{ev['src_text']} → {ev['dst_text']}｜錄音位置 {off} 秒"
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):          # 非中文版 Windows 的命令列印中文會當掉
         try:
@@ -377,6 +429,7 @@ def main():
         check("即時字幕依停頓切句（VAD）", live_segment)
         check("詞庫（提示詞、聽錯修正、指定譯法）", glossary_check)
         check("這場會議的資料與打字回覆（r32）", notes_reply_check)
+        check("改正聽錯的詞、即時紀要、錄音回放（r35）", live_fix_check)
     print("結果：" + ("全部通過" if ok else "有項目沒通過"))
     sys.exit(0 if ok else 1)
 

@@ -216,6 +216,25 @@ Tidak perlu merekam terpisah: setiap sesi subtitle langsung otomatis disimpan se
 
 ---
 
+## Catatan selama rapat, nama yang salah dengar diperbaiki, putar ulang satu kalimat setelah selesai (r35)
+
+Ketiganya diaktifkan IT di pengaturan (catatan langsung hidup sejak awal, dua lainnya mati). Dua yang pertama memerlukan LLM perusahaan (mode server).
+
+- **Catatan langsung**: layar subtitle punya tombol "Catatan". Satu-dua menit setelah rapat dimulai, di sana muncul poin penting sejauh ini, keputusan, tindak lanjut, dan topik, lalu diperbarui tiap satu-dua menit; titik merah di tombol berarti ada isi baru.
+  - Datang terlambat atau tertinggal? Baca catatan dulu; klik salah satu butir dan layar melompat ke subtitle itu.
+  - Yang menonton lewat ponsel juga bisa melihatnya.
+  - Catatan ini ditulis AI sambil rapat berjalan, jadi mungkin ada yang salah atau terlewat, dan bagian terakhir mungkin belum masuk. Untuk notulen resmi, klik "Jadikan notulen rapat" setelah sesi selesai.
+- **Nama dan nomor part yang salah dengar diperbaiki**: bila nama, lokasi pabrik, atau nomor part terdengar sebagai kata lain, AI memperbaikinya berdasarkan konteks dan "materi rapat ini". Pada kalimat itu muncul "Diperbaiki: A → B".
+  - Salah perbaikan: di komputer subtitle klik "Kembalikan" di sampingnya, dan pada sesi ini tidak akan diperbaiki seperti itu lagi.
+  - Nama baru tidak diubah sendiri. Layar bertanya sekali: "Terdengar 'A'. Apakah maksudnya 'B'?" Klik "Ya" dan selanjutnya diperbaiki sepanjang sesi; klik "Bukan" dan tidak ditanyakan lagi. Kalau sedang sibuk, abaikan saja, nanti hilang sendiri.
+  - Tempelkan nama peserta, produk, dan nomor part ke "materi rapat ini" sebelum rapat agar perbaikannya paling tepat.
+- **Putar ulang satu kalimat setelah selesai**: setelah sesi selesai klik "Buka transkrip". Bila sesi direkam, tiap kalimat punya tombol ▶ untuk memutar dari bagian itu, sehingga Anda bisa mendengar apa yang sebenarnya diucapkan.
+  - Posisinya perkiraan dan dimulai beberapa detik lebih awal; dengarkan terus, kalimatnya akan muncul.
+  - Rekaman hanya bisa didengar di komputer subtitle. Tidak ada ▶ berarti sesi itu tidak direkam (IT belum mengaktifkan "Rekam suara selama subtitle langsung").
+  - Halaman yang sama menampilkan catatan langsung dan menyediakan unduhan transkrip.
+
+---
+
 ## Bantuan di layar (r29)
 
 - **Kalimat konfirmasi sebelum mulai**: di atas tombol tertulis “Anda mendengar: Mandarin → subtitle: Indonesia”. Jika tidak sesuai harapan, langkah 3 terbalik; ubah dulu sebelum mulai.

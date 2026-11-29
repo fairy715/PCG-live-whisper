@@ -4147,8 +4147,13 @@ def _webui_send(event: dict):
                     _pcg_extra.feed(event)               # 集團版多語字幕：加編號、有人要看別的語言就另外翻
                 except Exception:  # noqa: BLE001
                     pass
+                try:
+                    _pcg_livefix.feed(event)             # 集團版開會中改正聽錯的詞（r35；伺服器模式、IT 開了才做）
+                except Exception:  # noqa: BLE001
+                    pass
             elif event.get("type") == "started":
                 _pcg_reply.start()                       # 集團版打字回覆（r32）：字幕開始後才等同仁打字
+                event.setdefault("run", os.getpid())     # r35：這一次執行的編號（錄音的位置靠它對回這一場）
             _webui_queue.put_nowait(event)
         except Exception:
             pass
@@ -6883,6 +6888,10 @@ class _PcgExtraSubs:
         """每一句字幕：加上編號（額外的翻譯靠它對回這一句），有人要看別的語言就送去翻"""
         self.seq += 1
         event["id"] = self.seq
+        self.spread(event)
+
+    def spread(self, event):
+        """有人要看別的語言就送去翻（r35：原文被改正後再呼叫一次，另外翻的語言也換成新的）"""
         if not self.on():
             return
         want = self.wanted()
@@ -6945,13 +6954,68 @@ _pcg_extra = _PcgExtraSubs()
 _PCG_SAY_FLAG = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pcg_say")
 
 
+_PCG_LLM_FB = {"at": 0.0, "base": None, "busy": False}
+
+
+class _PcgLlmHandle:
+    """沒有翻譯器時代表「設定檔裡的那一台大模型」（欄位和 OllamaTranslator 用到的一樣）"""
+
+    def __init__(self, model, host, port, server_type):
+        self.model, self.host, self.port, self.server_type, self.meeting_topic = model, host, port, server_type, ""
+
+
+def _pcg_llm_resolve():
+    """照設定檔找大模型（要連線問伺服器是哪一種，可能花幾秒）；連不上時一分鐘內不重試"""
+    fb = _PCG_LLM_FB
+    fb["at"] = time.time()
+    try:
+        ps = _config.get("pcg_simple") or {}
+        model = str(ps.get("llm_model") or "").strip()
+        if ps.get("backend") == "server" and model:
+            host, port = OLLAMA_HOST, OLLAMA_PORT
+            if _config.get("llm_url"):                   # 與 _resolve_ollama_host 同一個做法
+                h, p, err = _parse_llm_host(_config["llm_url"])
+                if not err:
+                    host, port = h, p
+            kind = _detect_llm_server(host, port) if host else None
+            if kind:
+                fb["base"] = _PcgLlmHandle(model, host, port, kind)
+    except Exception:  # noqa: BLE001
+        pass
+    fb["busy"] = False
+    return fb["base"]
+
+
+def _pcg_llm_base(wait=True):
+    """正在用的大模型（要它的位址、模型名稱、伺服器種類）；沒有回 None。
+    這一場有翻譯：就是翻譯器連的那一台。這一場只辨識不翻譯（大家都說中文）而 IT 設的是伺服器模式（r35）：
+    照設定檔連同一台、用翻譯的那個模型——即時紀要、改正聽錯的詞、AI 解釋在中文會議也能用。
+    本機模式（M2M100）沒有大模型，回 None。
+    wait=False：還沒找過就在背景找、這次先回 None（送字幕的那條路不可以等連線）"""
+    base = _pcg_tr_note["tr"]
+    if isinstance(base, OllamaTranslator):
+        return base
+    if base is not None:                                 # 本機的翻譯模型
+        return None
+    fb = _PCG_LLM_FB
+    if fb["base"] is not None or time.time() - fb["at"] < 60:
+        return fb["base"]
+    if wait:
+        return _pcg_llm_resolve()
+    if not fb["busy"]:
+        fb["busy"] = True
+        threading.Thread(target=_pcg_llm_resolve, daemon=True, name="pcg-llm").start()
+    return None
+
+
 class _PcgReply:
     POLL = 0.25
     STALE = 60.0            # 比這個舊的請求是上一場留下來的，不理
 
-    def __init__(self):
+    def __init__(self, flag=None):
         self.started = False
         self.last = None
+        self.flag = flag            # r35：背景通道（即時紀要）用另一個檔案；沒給就是打字回覆的 .pcg_say
 
     def start(self):
         """字幕開始時呼叫（重複呼叫沒關係）"""
@@ -6959,6 +7023,8 @@ class _PcgReply:
             return
         self.started = True
         threading.Thread(target=self._loop, daemon=True, name="pcg-reply").start()
+        if self.flag is None:
+            _pcg_reply_bg.start()
 
     def _loop(self):
         while True:
@@ -6970,8 +7036,8 @@ class _PcgReply:
 
     def poll(self):
         try:
-            with open(_PCG_SAY_FLAG, encoding="utf-8") as f:
-                req = json.loads(f.read(8000))
+            with open(self.flag or _PCG_SAY_FLAG, encoding="utf-8") as f:
+                req = json.loads(f.read(200000))
         except (OSError, ValueError):
             return
         rid = req.get("id") if isinstance(req, dict) else None
@@ -6985,14 +7051,37 @@ class _PcgReply:
         if fresh:
             if req.get("kind") == "explain":             # r34：剛才那一段重新翻譯並解釋
                 _webui_send(self.explain(rid, req.get("text"), req.get("tgt")))
+            elif req.get("kind") == "llm":               # r35：即時紀要——WebUI 組好提示，這裡只負責問大模型
+                _webui_send(self.llm(rid, req.get("text"), req.get("model")))
+            elif req.get("kind") == "fix_answer":        # r35：同仁回答「是不是 ○○」或按了「改回去」
+                try:
+                    _pcg_livefix.answer(req.get("src"), req.get("tgt"), bool(req.get("ok")), req.get("line"))
+                    _webui_send({"type": "pcg_reply", "id": rid, "ok": True, "text": ""})
+                except Exception as e:  # noqa: BLE001
+                    _webui_send({"type": "pcg_reply", "id": rid, "ok": False, "code": "fix_failed", "error": str(e)[:200]})
             else:
                 _webui_send(self.answer(rid, req.get("text"), req.get("src"), req.get("tgt")))
+
+    def llm(self, rid, text, model=None):
+        """r35：直接問正在用的那一台大模型（給即時紀要用）。model 沒給就用翻譯的那個模型"""
+        base = _pcg_llm_base()
+        if base is None:
+            return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_local"}
+        text = str(text or "").strip()
+        if not text:
+            return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_empty"}
+        try:
+            out = call_ollama_raw(text, str(model or base.model), base.host, base.port, timeout=100,
+                                  server_type=base.server_type)
+        except Exception as e:  # noqa: BLE001
+            return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_failed", "error": str(e)[:200]}
+        return {"type": "pcg_reply", "id": rid, "ok": True, "text": str(out or "")}
 
     def explain(self, rid, text, tgt):
         """r34：把剛才那一段交給大模型整段重新翻譯成 tgt，並解釋專業用語（group/explain.py）。
         用主程式正在用的那一台大模型；本機模式（M2M100）沒有大模型，回 explain_local"""
-        base = _pcg_tr_note["tr"]
-        if not isinstance(base, OllamaTranslator):
+        base = _pcg_llm_base()
+        if base is None:
             return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_local"}
         text = str(text or "").strip()
         if not text:
@@ -7029,6 +7118,173 @@ class _PcgReply:
 
 
 _pcg_reply = _PcgReply()
+_pcg_reply_bg = _PcgReply(os.path.join(SCRIPT_DIR, ".pcg_bg"))      # r35：背景通道（group/reply.py 的 BG_FILE_NAME）
+
+
+# ══ 集團版 r35：開會中改正聽錯的詞（group/livefix.py） ════════════════════════════
+# 伺服器模式而且 IT 開了（pcg_simple.live_fix）：每一句字幕多問大模型一次有沒有聽錯的詞，改不改照 livefix.decide 的規則；
+# 改了就把原文換掉、重新翻譯，用 transcription_fix 事件送出（字幕畫面與逐字稿照編號換掉那一句）。
+# 排一個隊、一次一句，跟不上時丟掉舊的：不可以拖慢字幕本身的翻譯。
+class _PcgLiveFix:
+    KEEP = 300              # 記住最近幾句（改回去、答「對」時要找得到）
+    BACKLOG = 4             # 排隊超過這麼多句就丟掉最舊的
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.on = None
+        self.lines = {}
+        self.order = []
+        self.accepted, self.refused, self.asked = set(), set(), set()
+        self.known = None
+        self.queue = []
+        self.worker = None
+
+    def enabled(self):
+        if self.on is None:
+            try:
+                self.on = bool((_config.get("pcg_simple") or {}).get("live_fix", False))
+            except Exception:  # noqa: BLE001
+                self.on = False
+        return self.on and _pcg_llm_base(wait=False) is not None
+
+    def terms(self):
+        """詞庫與這場會議資料裡的詞：(小寫的集合, 給大模型看的清單)"""
+        if self.known is None:
+            words = []
+            g = _pcg_gloss()
+            for e in (g.entries if g else []):
+                words += [e.src] + ([e.dst] if e.dst else [])
+            try:
+                from group import meeting_notes as _mn
+                words += _mn.terms(_pcg_notes())
+            except Exception:  # noqa: BLE001
+                pass
+            seen, out = set(), []
+            for w in words:
+                if w and w.lower() not in seen:
+                    seen.add(w.lower())
+                    out.append(w)
+            self.known = (seen, out)
+        return self.known
+
+    def feed(self, event):
+        """每一句字幕（已經有編號）：記下來、排進去檢查"""
+        if not self.enabled():
+            return
+        eid, text = event.get("id"), (event.get("src_text") or "").strip()
+        if eid is None or not text:
+            return
+        with self.lock:
+            self.lines[eid] = {"src": text, "dst": event.get("dst_text") or "", "orig": (text, event.get("dst_text") or ""),
+                               "src_lang": event.get("src_lang") or "", "dst_lang": event.get("dst_lang") or "",
+                               "source": event.get("source"), "edits": []}
+            self.order.append(eid)
+            for old in self.order[:-self.KEEP]:
+                self.lines.pop(old, None)
+            self.order = self.order[-self.KEEP:]
+            self.queue.append(eid)
+            self.queue = self.queue[-self.BACKLOG:]
+            if self.worker is None or not self.worker.is_alive():
+                self.worker = threading.Thread(target=self._run, daemon=True, name="pcg-livefix")
+                self.worker.start()
+
+    def _run(self):
+        while True:
+            with self.lock:
+                if not self.queue:
+                    self.worker = None
+                    return
+                eid = self.queue.pop(0)
+            try:
+                self.check(eid)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def check(self, eid):
+        from group import livefix as _lf
+        line = self.lines.get(eid)
+        base = _pcg_llm_base()
+        if line is None or base is None:
+            return
+        known, listed = self.terms()
+        with self.lock:
+            idx = self.order.index(eid) if eid in self.order else len(self.order)
+            before = [self.lines[i]["src"] for i in self.order[max(0, idx - 3):idx] if i in self.lines]
+            accepted, refused = set(self.accepted), set(self.refused)
+        out = call_ollama_raw(_lf.prompt(line["src"], before, listed + [b for _a, b in accepted], base.meeting_topic or "",
+                                         line["src_lang"]),
+                              base.model, base.host, base.port, timeout=25, server_type=base.server_type)
+        todo = []
+        for frm, to, c in _lf.parse(out):
+            verdict = _lf.decide(frm, to, c, known, accepted, refused)
+            if verdict == "apply":
+                todo.append((frm, to))
+            elif verdict == "ask" and (frm.lower(), to.lower()) not in self.asked:
+                self.asked.add((frm.lower(), to.lower()))
+                _webui_send({"type": "pcg_fix_ask", "id": eid, "from": frm, "to": to})
+        if todo:
+            self.apply(eid, todo)
+
+    def apply(self, eid, edits):
+        """把這一句的原文換掉、重新翻譯、送出"""
+        from group import livefix as _lf
+        line = self.lines.get(eid)
+        if line is None:
+            return False
+        new_src, done = _lf.apply_edits(line["src"], edits)
+        if not done:
+            return False
+        new_dst = line["dst"]
+        a, b = _PCG_LABEL_LANG.get(line["src_lang"]), _PCG_LABEL_LANG.get(line["dst_lang"])
+        if line["dst"] and a and b and f"{a}2{b}" in NllbTranslator._DIRECTION_MAP:
+            try:
+                out = _pcg_extra.translator(f"{a}2{b}").translate(new_src)
+                if out and not isinstance(out, _TranslateFailed) and str(out).strip():
+                    new_dst = str(out).strip()
+            except Exception:  # noqa: BLE001
+                pass
+        line["src"], line["dst"] = new_src, new_dst
+        line["edits"] += [{"from": x, "to": y} for x, y in done]
+        _webui_send({"type": "transcription_fix", "id": eid, "src_text": new_src, "dst_text": new_dst,
+                     "orig_src": line["orig"][0], "edits": line["edits"]})
+        self.again(eid, line)
+        return True
+
+    def again(self, eid, line):
+        """有人在看別的語言：那幾種語言也照新的原文重翻"""
+        try:
+            _pcg_extra.spread({"id": eid, "src_lang": line["src_lang"], "dst_lang": line["dst_lang"],
+                               "src_text": line["src"], "source": line["source"]})
+        except Exception:  # noqa: BLE001
+            pass
+
+    def answer(self, frm, to, ok, eid=None):
+        """同仁的回答：對＝這一場都照改（並把問的那一句改掉）；不是／改回去＝不再改，改過的那一句換回原樣"""
+        frm, to = " ".join(str(frm or "").split()), " ".join(str(to or "").split())
+        if not frm or not to:
+            return
+        key = (frm.lower(), to.lower())
+        with self.lock:
+            if ok:
+                self.accepted.add(key)
+                self.refused.discard(key)
+            else:
+                self.refused.add(key)
+                self.accepted.discard(key)
+        line = self.lines.get(eid)
+        if line is None:
+            return
+        if ok:
+            self.apply(eid, [(frm, to)])
+        elif any(e["from"].lower() == key[0] and e["to"].lower() == key[1] for e in line["edits"]):
+            line["src"], line["dst"] = line["orig"]
+            line["edits"] = []
+            _webui_send({"type": "transcription_fix", "id": eid, "src_text": line["src"], "dst_text": line["dst"],
+                         "orig_src": line["orig"][0], "edits": []})
+            self.again(eid, line)
+
+
+_pcg_livefix = _PcgLiveFix()
 
 
 def _is_private_host(host):
@@ -12995,6 +13251,13 @@ class _AudioRecorder:
         self._free = None
         self.disk_stopped = False
         self._check_disk(force=True)
+        self._pcg_told = False
+
+    def _pcg_tell(self):
+        """集團版 r35：第一次寫入聲音時告訴 WebUI「錄音從現在開始、存在哪裡」——逐字稿點一句回放，
+        要把那一句換算成錄音裡的第幾秒。run 是這一次執行的編號：WebUI 靠它對回同一場字幕（這個事件可能比 started 早到）"""
+        self._pcg_told = True
+        _webui_send({"type": "pcg_rec", "t0": time.time(), "path": self._rel.replace(os.sep, "/"), "run": os.getpid()})
 
     def _write_header(self):
         """寫入或更新 WAV header（seek 回檔頭覆寫）"""
@@ -13081,6 +13344,8 @@ class _AudioRecorder:
         if self.disk_stopped:
             return
         import numpy as np
+        if not self._pcg_told:
+            self._pcg_tell()
         pcm = (float32_mono * 32767).clip(-32768, 32767).astype(np.int16)
         raw = pcm.tobytes()
         self._f.write(raw)
@@ -13092,6 +13357,8 @@ class _AudioRecorder:
         if self.disk_stopped:
             return
         import numpy as np
+        if not self._pcg_told:
+            self._pcg_tell()
         data = float32_data.astype(np.float32)
         pcm = (data * 32767).clip(-32768, 32767).astype(np.int16)
         raw = pcm.tobytes()

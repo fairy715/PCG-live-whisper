@@ -125,3 +125,28 @@ class Fallbacks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WizardLanguages(unittest.TestCase):
+    """r35：安裝畫面的語言檔放在版本庫（以前打包時才下載，下載不到就少了繁體中文和印地語）"""
+    NAMES = {"ChineseTraditional": "繁體中文", "Indonesian": "Bahasa Indonesia", "Vietnamese": "Tiếng Việt",
+             "Hindi": "<0939><093F><0902><0926><0940>"}
+
+    def test_the_four_files_are_here_and_read_as_utf8_by_any_inno_setup(self):
+        for name, shown in self.NAMES.items():
+            raw = (ROOT / "group" / "windows" / "lang" / f"{name}.isl").read_bytes()
+            self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), name)          # 有 BOM：不會被當成 Big5／1258 讀成亂碼
+            text = raw.decode("utf-8-sig")
+            self.assertIn("[LangOptions]", text, name)
+            self.assertIn(f"LanguageName={shown}", text, name)
+            self.assertIn("\nButtonNext=", text, name)
+
+    def test_the_installer_script_and_both_workflows_use_them_without_downloading(self):
+        iss = (ROOT / "group" / "windows" / "PCG-Setup.iss").read_text(encoding="utf-8-sig")
+        for name in self.NAMES:
+            self.assertIn(f'MessagesFile: "{{#LangDir}}\\{name}.isl"', iss)
+        for wf in ("release.yml", "windows-installer.yml"):
+            text = (ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8")
+            self.assertNotIn("Files/Languages", text, wf)                  # 不再從網路下載
+            self.assertIn("throw \"少了安裝畫面的語言檔", text, wf)          # 少一個就不打包
+        self.assertFalse((ROOT / "group" / "windows" / ".gitignore").exists())

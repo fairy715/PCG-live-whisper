@@ -503,6 +503,56 @@ Cách làm tham khảo phần bối cảnh bài nói, prompt phụ đề và c�
 
 Ý tưởng bố cục và ý tưởng "AI dịch và giải thích" tham khảo [SubKun Live Transcribe](https://subkun.com/zh-tw/live-transcribe/); mã, kiểu dáng và prompt được viết riêng cho bản tập đoàn. Mô hình nhận dạng của nó (IBM Granite Speech 5.0 TurboCTC, Apache-2.0) chỉ hỗ trợ tiếng Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý và Nhật, không có tiếng Trung, Indonesia, Việt hay Hindi, nên bản này chưa dùng.
 
+### Ghi chú trực tiếp, sửa từ nghe nhầm, nghe lại ghi âm từ bản ghi lời (r35)
+
+Mục "Khác" của trang cài đặt có thêm ba công tắc. Có hiệu lực từ phiên phụ đề kế tiếp sau khi lưu:
+
+| Công tắc | Mặc định | Cần | Tải thêm |
+|---|---|---|---|
+| Ghi chú trực tiếp | Bật | Chế độ máy chủ (LLM) | Khoảng một yêu cầu LLM thêm mỗi 1–2 phút |
+| Sửa từ nghe nhầm trong lúc họp | **Tắt** | Chế độ máy chủ (LLM) | **Thêm một yêu cầu cho mỗi câu phụ đề**, và thêm một lần dịch khi có sửa |
+| Ghi âm trong khi phụ đề trực tiếp | **Tắt** | Chế độ nào cũng được (kể cả chế độ cục bộ) | Dung lượng đĩa (MP3, vài chục MB mỗi giờ) |
+
+**Ghi chú trực tiếp**
+
+- Khi nào cập nhật: có ít nhất 4 câu phụ đề mới và đã 45 giây kể từ lần trước; hoặc có câu mới và đã 150 giây. Khi tạm dừng thì không cập nhật.
+- Nội dung gửi đi: các câu mới (tối đa 60), bản tóm tắt hiện tại cùng các quyết định và việc cần làm đã ghi, và 600 ký tự đầu của "tài liệu cuộc họp này". Gửi đến cùng máy chủ LLM mà IT đã cài, dùng **mô hình dịch** (đổi sang mô hình khác có thể khiến máy chủ gỡ mô hình dịch và phụ đề bị khựng).
+- Dùng một kênh nền riêng (`.pcg_bg`), nên mười mấy giây tóm tắt không chặn việc gõ trả lời hay "AI dịch lại và giải thích".
+- Ngôn ngữ của ghi chú: ngôn ngữ "phía tôi" của phiên đó (bên kia nói tiếng Indonesia và tôi đọc tiếng Trung → tiếng Trung).
+- Cuộc họp mà mọi người đều nói tiếng Trung (chỉ nhận dạng, không dịch) cũng có: engine kết nối đến cùng LLM theo tệp cài đặt. Nút "AI dịch lại và giải thích" của r34 trước đây bấm sẽ lỗi trong cuộc họp như vậy; nay đã sửa luôn.
+- Mọi người đang xem đều thấy (kể cả điện thoại, vẫn cần mật khẩu nhân viên). Được lưu trong tệp bản ghi lời của phiên và đính ở cuối bản tải về "Nguyên văn và bản dịch".
+- Giới hạn: mục mới được nối vào sau, mục cũ không bị viết lại; đoạn cuối trước khi phiên kết thúc có thể chưa kịp ghi. Muốn biên bản đầy đủ hãy dùng "Tạo biên bản cuộc họp".
+
+**Sửa từ nghe nhầm** (mặc định tắt; nên thử trước ở một cuộc họp)
+
+- Sau mỗi câu phụ đề, câu đó, ba câu trước và các thuật ngữ trong bảng thuật ngữ cùng "tài liệu cuộc họp này" được gửi cho LLM để liệt kê từ nghe nhầm. LLM chỉ đề xuất; quy tắc của chương trình quyết định:
+
+  | Trường hợp | Xử lý |
+  |---|---|
+  | Từ đề xuất có trong bảng thuật ngữ hoặc tài liệu cuộc họp và phát âm hoặc cách viết gần giống | Sửa ngay |
+  | Cả hai đều là chữ Hán, cùng số chữ, phát âm giống nhau (đồng âm) | Sửa ngay |
+  | Từ đề xuất trông như tên riêng (có chữ hoa hoặc chữ số) và phát âm gần giống, nhưng không có trong bảng thuật ngữ | Hỏi một lần trên máy tính phụ đề: "Có phải là … không?" |
+  | Các trường hợp khác (đổi nghĩa, thêm chữ, trau chuốt, dịch, từ tiếng Anh thông thường) | Giữ nguyên |
+
+- Câu được sửa sẽ được dịch lại và có nhãn "Đã sửa: A → B". Trên máy tính phụ đề, "Hoàn lại" khôi phục câu đó và cách sửa ấy không dùng lại trong phiên này. Cách sửa mà nhân viên xác nhận cũng chỉ có hiệu lực trong phiên đó — từ nào hay gặp nên thêm vào bảng thuật ngữ để ngay khi nhận dạng đã viết đúng.
+- Phát âm chữ Hán được so bằng bảng pinyin kèm theo (`group/data/pinyin.tsv`, hơn 20.000 chữ), nên "蘇卡布米" và Sukabumi được coi là phát âm gần giống.
+- Bản thân phụ đề không bao giờ bị chậm: việc kiểm tra chạy nền từng câu một, khi hàng chờ quá 4 câu thì bỏ câu cũ nhất (không kiểm tra). Mỗi lần kiểm tra chờ tối đa 25 giây.
+- Dữ liệu đi đến cùng nơi với việc dịch phụ đề (cùng LLM). Số yêu cầu LLM tăng khoảng gấp đôi, chi phí cũng vậy nếu dùng dịch vụ AI bên ngoài.
+
+**Ghi âm trong khi phụ đề trực tiếp, và trang bản ghi lời**
+
+- Khi bật, mỗi phiên trực tiếp cũng được ghi âm (tính năng ghi âm của dự án gốc) vào thư mục `recordings\` trong thư mục chương trình và chuyển thành MP3 khi kết thúc. **Không tải lên và không tự xóa**: bản ghi lời chỉ giữ 10 phiên gần nhất, nhưng tệp âm thanh vẫn còn, vì vậy hãy dọn định kỳ. Việc ghi âm tự dừng khi đĩa gần đầy; phụ đề không bị ảnh hưởng.
+- Sau phiên, "Mở bản ghi lời" trên màn hình phụ đề hoặc trang chính mở trang bản ghi lời mới (`/simple/live/view/<phiên>`, **chỉ trên máy tính phụ đề**): từng câu, ghi chú trực tiếp, các từ đã sửa, và — nếu có ghi âm — nút ▶ cạnh mỗi câu để phát từ đoạn đó.
+- Vị trí là ước tính: thời điểm nhận phụ đề, trừ thời gian nhận dạng và dịch cùng độ dài ước chừng của câu, rồi lùi thêm 1,5 giây. Thường bắt đầu sớm vài giây chứ không đúng ngay câu đó.
+- Ở chế độ hai chiều và chế độ lớp học, micro và âm thanh máy tính được ghi thành hai tệp riêng; trang tự đổi tệp theo người nói câu đó.
+- Hãy báo cho người tham dự trước khi ghi âm theo quy định của công ty.
+
+**Ngôn ngữ của trình cài đặt**: trình cài đặt nay có 繁體中文, English, Bahasa Indonesia, Tiếng Việt và हिन्दी. Đến r34, tệp ngôn ngữ tiếng Trung phồn thể và tiếng Hindi được tải về lúc đóng gói, không tìm thấy nên bị bỏ qua, vì vậy trình cài đặt chỉ có tiếng Anh, tiếng Indonesia và tiếng Việt. Các tệp nay nằm trong kho mã (`group/windows/lang/`), thiếu một tệp là không đóng gói.
+
+**Đã kiểm chứng đến đâu** (2026-11-29): kiểm thử đơn vị; WebUI thật, engine thay thế (kênh sự kiện và lớp ghi âm thật) và máy chủ LLM giả được thao tác trong trình duyệt (tự sửa, hỏi một lần, hoàn lại, cập nhật ghi chú và nhảy đến câu, nghe lại ghi âm sau khi kết thúc; giao diện tiếng Trung và tiếng Anh, chiều rộng điện thoại, chế độ phụ đề nền đen). **Chưa kiểm chứng**: LLM thật đề xuất và ghi chú chính xác đến đâu, máy chủ có chịu nổi thêm một yêu cầu cho mỗi câu không, vị trí nghe lại lệch bao nhiêu giây trong cuộc họp thật, và giao diện cài đặt tiếng Trung phồn thể, tiếng Hindi trên máy thật.
+
+"Tên mới thì hỏi một lần, chỉ sửa từ phát âm gần giống" và ghi chú trực tiếp tham khảo [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); bảng pinyin lấy từ dự án đó (xem `group/data/README.md`). Mã và prompt được viết riêng cho bản này.
+
 ## ③ Máy nhân viên cần phụ đề trực tiếp
 
 ### Windows

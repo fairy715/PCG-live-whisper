@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- PCG 集團版 r35：逐字稿畫面——即時字幕結束後，看這一場的每一句與即時紀要；
+     IT 開了「即時字幕同時錄音」的話，點一句就從錄音裡那一段開始播（位置是估算的，會早一兩秒）。
+     只能在收音的這台電腦上打開（/simple/live/view/<場次>）。資料來自 /api/simple/live/transcript/<場次>。 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCG Transcript</title>
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1d2330;--dim:#5d6676;--line:#dde1e7;--accent:#1f6feb;--accent-ink:#fff;--accent-soft:#e7f0ff;
+  --me:#e3f4ea;--me-line:#1a7f37;--err:#cf222e;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#171b23;--text:#e6e9ef;--dim:#98a1b2;--line:#2a303b;--accent:#4c8dff;--accent-ink:#0b0e13;
+  --accent-soft:#1a2740;--me:#13261b;--me-line:#4ac26b;--err:#ff6b6b;--warn:#d4a72c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 -apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans Devanagari","Nirmala UI",sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0}
+.sub{color:var(--dim);font-size:14px}
+.sp{flex:1}
+select,button{font:inherit}
+select{color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px;max-width:60vw}
+.btn{appearance:none;display:inline-flex;align-items:center;min-height:44px;border:0;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+.btn.ghost{background:none;border:1.5px solid var(--accent);color:var(--accent)}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.note{font-size:14px;color:var(--dim);margin:6px 0}
+.warn{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:14px}
+#player{position:sticky;top:0;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+#player audio{width:100%;display:block}
+#player .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+details>summary{cursor:pointer;font-weight:700;font-size:17px}
+#notes h4{margin:14px 0 6px;font-size:13px;color:var(--dim);letter-spacing:.04em}
+#notes p{margin:0;line-height:1.65}
+#notes ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+#notes li button{appearance:none;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;line-height:1.5}
+#notes li button[disabled]{cursor:default}#notes .who{color:var(--accent);font-weight:700;margin-right:6px}
+.lines{display:grid;gap:8px}
+.ln{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 14px}
+.ln.me{background:var(--me);border-left-color:var(--me-line)}
+.ln.on{outline:3px solid var(--accent);outline-offset:1px}
+.ln.flash{animation:pcg-flash 1.8s ease-out}
+@keyframes pcg-flash{0%,35%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 4px transparent}}
+@media (prefers-reduced-motion:reduce){.ln.flash{animation:none}}
+.ln .side{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:64px}
+.ln .t{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.ln .play{appearance:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);cursor:pointer;font-size:16px;line-height:1}
+.ln.on .play{background:var(--accent);color:var(--accent-ink)}
+.ln .p{font-size:19px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.ln .s{font-size:14.5px;color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 5px;margin-right:6px;background:var(--bg);color:var(--dim);vertical-align:middle}
+.fx{font-size:12.5px;color:var(--warn);margin-top:4px}
+.empty{color:var(--dim);text-align:center;margin:18vh 0;font-size:18px}
+.ver{color:var(--dim);font-size:12px}
+[hidden]{display:none!important}
+@media (max-width:560px){.wrap{padding:12px}.ln{padding:8px 10px;gap:4px 8px}.ln .side{min-width:52px}.ln .p{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1><span class="sub" id="what"></span>
+  <span class="sp"></span>
+  <select id="langSel" aria-label="Language"></select>
+  <a class="btn ghost" href="/simple" id="backBtn"></a>
+</header>
+<div class="wrap">
+  <div class="empty" id="msg" hidden></div>
+  <div id="body" hidden>
+    <div class="bar">
+      <select id="dlWhat" hidden aria-label="Transcript"></select><a class="btn" id="dlBtn" download></a>
+      <button class="btn ghost" id="minBtn" type="button" hidden></button>
+      <span class="note" id="info" style="margin:0"></span>
+    </div>
+    <p class="note warn" id="runNote" hidden></p>
+    <div class="card" id="player" hidden>
+      <audio id="au" controls preload="metadata"></audio>
+      <div class="row"><select id="track" hidden aria-label="Track"></select><span class="note" id="recNote" style="margin:0;flex:1;min-width:200px"></span></div>
+    </div>
+    <p class="note" id="noRec" hidden></p>
+    <details class="card" id="notes" hidden open><summary id="notesTitle"></summary><div id="notesBody"></div><p class="note" id="notesHint"></p></details>
+    <div class="lines" id="lines"></div>
+    <p class="ver" id="ver"></p>
+  </div>
+</div>
+<script>
+const LANGS=[['zh','繁體中文'],['en','English'],['id','Bahasa Indonesia'],['vi','Tiếng Việt'],['hi','हिन्दी']];
+const I18N={
+zh:{title:'逐字稿',back:'回到首頁',dl:'下載逐字稿',both:'原文與譯文對照',only:'只要{l}',min:'整理成會議紀錄',min_go:'已經開始整理，正在前往「錄音 → 會議紀錄」…',min_fail:'沒有送出：{e}',
+  info:'{n} 句',running:'這一場還在進行中，這裡是到目前為止的內容；重新整理頁面會看到新的句子。',
+  rec_note:'點一句左邊的 ▶ 就從那一段開始播。位置是估算的，會提早一兩秒開始。',rec_none:'這一場沒有錄音，所以不能回放。要回放，請 IT 在設定頁打開「即時字幕同時錄音」。',rec_gone:'這一場有錄音，但錄音檔已經不在這台電腦上。',
+  track_pc:'電腦播放的聲音',track_mic:'麥克風',play:'從這一句開始播放',fixed:'已改正：{a} → {b}（原本聽到的是：{o}）',typed:'打字',
+  notes_title:'即時紀要',notes_sum:'重點',notes_dec:'決定的事',notes_todo:'待辦事項',notes_topics:'談到的主題',notes_hint:'開會中由 AI 自動整理，可能有錯或漏掉；最後一小段可能來不及整理。點一條會跳到那一句。',
+  not_found:'找不到這一場的逐字稿（只留最近 10 場）。',local_only:'只能在收音的這台電腦上打開。',load_fail:'讀不到資料，請重新整理頁面。',
+  n_zh:'中文',n_en:'英文',n_ja:'日文',n_ko:'韓文',n_id:'印尼文',n_vi:'越南文',n_hi:'印地語',tr:'{a}轉錄'},
+en:{title:'Transcript',back:'Back to home',dl:'Download transcript',both:'Original and translation',only:'{l} only',min:'Turn into meeting minutes',min_go:'Started. Going to “Recording → Minutes”…',min_fail:'Not sent: {e}',
+  info:'{n} sentences',running:'This session is still running. This is the content so far; reload the page to see new sentences.',
+  rec_note:'Press ▶ next to a sentence to play from that part. The position is an estimate and starts a second or two early.',rec_none:'This session was not recorded, so it cannot be replayed. To replay, ask IT to turn on “Record audio during live subtitles” in settings.',rec_gone:'This session was recorded, but the audio file is no longer on this computer.',
+  track_pc:'Computer audio',track_mic:'Microphone',play:'Play from this sentence',fixed:'Corrected: {a} → {b} (originally heard: {o})',typed:'typed',
+  notes_title:'Live notes',notes_sum:'Summary',notes_dec:'Decisions',notes_todo:'To-dos',notes_topics:'Topics',notes_hint:'Written by AI during the meeting; they may be wrong or incomplete, and the last part may be missing. Click an item to jump to that sentence.',
+  not_found:'This transcript was not found (only the last 10 sessions are kept).',local_only:'This page can only be opened on the subtitle computer.',load_fail:'Could not load the data. Please reload the page.',
+  n_zh:'Chinese',n_en:'English',n_ja:'Japanese',n_ko:'Korean',n_id:'Indonesian',n_vi:'Vietnamese',n_hi:'Hindi',tr:'{a} transcription'},
+id:{title:'Transkrip',back:'Kembali ke beranda',dl:'Unduh transkrip',both:'Teks asli dan terjemahan',only:'Hanya {l}',min:'Jadikan notulen rapat',min_go:'Sudah dimulai. Menuju “Rekaman → Notulen”…',min_fail:'Tidak terkirim: {e}',
+  info:'{n} kalimat',running:'Sesi ini masih berjalan. Ini isi sampai saat ini; muat ulang halaman untuk melihat kalimat baru.',
+  rec_note:'Tekan ▶ di samping kalimat untuk memutar dari bagian itu. Posisinya perkiraan dan dimulai satu-dua detik lebih awal.',rec_none:'Sesi ini tidak direkam, jadi tidak bisa diputar ulang. Untuk memutar ulang, minta IT mengaktifkan “Rekam suara selama subtitle langsung” di pengaturan.',rec_gone:'Sesi ini direkam, tetapi berkas rekamannya sudah tidak ada di komputer ini.',
+  track_pc:'Suara komputer',track_mic:'Mikrofon',play:'Putar dari kalimat ini',fixed:'Diperbaiki: {a} → {b} (yang terdengar: {o})',typed:'diketik',
+  notes_title:'Catatan langsung',notes_sum:'Ringkasan',notes_dec:'Keputusan',notes_todo:'Tindak lanjut',notes_topics:'Topik',notes_hint:'Ditulis AI selama rapat; mungkin ada yang salah atau terlewat, dan bagian terakhir mungkin belum masuk. Klik salah satu butir untuk melompat ke kalimat itu.',
+  not_found:'Transkrip sesi ini tidak ditemukan (hanya 10 sesi terakhir yang disimpan).',local_only:'Halaman ini hanya bisa dibuka di komputer subtitle.',load_fail:'Data tidak bisa dimuat. Muat ulang halaman.',
+  n_zh:'Mandarin',n_en:'Inggris',n_ja:'Jepang',n_ko:'Korea',n_id:'Indonesia',n_vi:'Vietnam',n_hi:'Hindi',tr:'Transkripsi {a}'},
+vi:{title:'Bản ghi lời',back:'Về trang chính',dl:'Tải bản ghi lời',both:'Nguyên văn và bản dịch',only:'Chỉ {l}',min:'Tạo biên bản cuộc họp',min_go:'Đã bắt đầu. Đang chuyển đến “Ghi âm → Biên bản”…',min_fail:'Chưa gửi được: {e}',
+  info:'{n} câu',running:'Phiên này vẫn đang diễn ra. Đây là nội dung đến lúc này; tải lại trang để xem câu mới.',
+  rec_note:'Bấm ▶ bên cạnh một câu để phát từ đoạn đó. Vị trí là ước tính và bắt đầu sớm một hai giây.',rec_none:'Phiên này không được ghi âm nên không thể nghe lại. Muốn nghe lại, hãy nhờ IT bật “Ghi âm trong khi phụ đề trực tiếp” trong phần cài đặt.',rec_gone:'Phiên này có ghi âm, nhưng tệp ghi âm không còn trên máy tính này.',
+  track_pc:'Âm thanh máy tính',track_mic:'Micro',play:'Phát từ câu này',fixed:'Đã sửa: {a} → {b} (ban đầu nghe được: {o})',typed:'gõ',
+  notes_title:'Ghi chú trực tiếp',notes_sum:'Tóm tắt',notes_dec:'Quyết định',notes_todo:'Việc cần làm',notes_topics:'Chủ đề',notes_hint:'Do AI viết trong lúc họp; có thể sai hoặc sót, và đoạn cuối có thể chưa kịp ghi. Bấm vào một mục để nhảy đến câu đó.',
+  not_found:'Không tìm thấy bản ghi lời của phiên này (chỉ giữ 10 phiên gần nhất).',local_only:'Trang này chỉ mở được trên máy tính phụ đề.',load_fail:'Không tải được dữ liệu. Vui lòng tải lại trang.',
+  n_zh:'tiếng Trung',n_en:'tiếng Anh',n_ja:'tiếng Nhật',n_ko:'tiếng Hàn',n_id:'tiếng Indonesia',n_vi:'tiếng Việt',n_hi:'tiếng Hindi',tr:'Ghi {a}'},
+hi:{title:'ट्रांसक्रिप्ट',back:'होम पर वापस',dl:'ट्रांसक्रिप्ट डाउनलोड करें',both:'मूल और अनुवाद साथ-साथ',only:'केवल {l}',min:'मीटिंग मिनट्स बनाएँ',min_go:'शुरू हो गया। “रिकॉर्डिंग → मिनट्स” पर जा रहे हैं…',min_fail:'भेजा नहीं गया: {e}',
+  info:'{n} वाक्य',running:'यह सत्र अभी चल रहा है। यह अब तक की सामग्री है; नए वाक्य देखने के लिए पेज दोबारा लोड करें।',
+  rec_note:'किसी वाक्य के पास ▶ दबाएँ तो उसी हिस्से से चलेगा। जगह अनुमानित है और एक-दो सेकंड पहले से शुरू होती है।',rec_none:'इस सत्र की रिकॉर्डिंग नहीं हुई, इसलिए दोबारा नहीं सुना जा सकता। दोबारा सुनने के लिए IT से सेटिंग में “लाइव सबटाइटल के दौरान ऑडियो रिकॉर्ड करें” चालू करवाएँ।',rec_gone:'इस सत्र की रिकॉर्डिंग हुई थी, लेकिन ऑडियो फ़ाइल अब इस कंप्यूटर पर नहीं है।',
+  track_pc:'कंप्यूटर की आवाज़',track_mic:'माइक्रोफ़ोन',play:'इस वाक्य से चलाएँ',fixed:'सुधारा गया: {a} → {b} (पहले सुनाई दिया: {o})',typed:'टाइप किया',
+  notes_title:'लाइव नोट्स',notes_sum:'सार',notes_dec:'निर्णय',notes_todo:'करने योग्य काम',notes_topics:'विषय',notes_hint:'मीटिंग के दौरान AI ने लिखे हैं; इनमें गलती या कमी हो सकती है, और आखिरी हिस्सा छूट सकता है। किसी बिंदु पर क्लिक करें तो उस वाक्य पर पहुँचेंगे।',
+  not_found:'इस सत्र का ट्रांसक्रिप्ट नहीं मिला (केवल पिछले 10 सत्र रखे जाते हैं)।',local_only:'यह पेज केवल सबटाइटल वाले कंप्यूटर पर खुलता है।',load_fail:'डेटा लोड नहीं हुआ। कृपया पेज दोबारा लोड करें।',
+  n_zh:'चीनी',n_en:'अंग्रेज़ी',n_ja:'जापानी',n_ko:'कोरियाई',n_id:'इंडोनेशियाई',n_vi:'वियतनामी',n_hi:'हिंदी',tr:'{a} ट्रांसक्रिप्शन'}};
+
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function pickLang(){const s=store.get('pcg_lang');if(s&&I18N[s])return s;const n=(navigator.language||'').toLowerCase();return n.startsWith('zh')?'zh':I18N[n.slice(0,2)]?n.slice(0,2):'zh'}
+let lang=pickLang();
+const t=(k,v={})=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NATIVE={zh:'中文',en:'English',id:'Bahasa Indonesia',vi:'Tiếng Việt',hi:'हिन्दी',ja:'日本語',ko:'한국어'};
+const sid=(location.pathname.match(/\/view\/(\d{8}_\d{6})/)||[])[1]||'';
+let data=null,token=store.get('pcg_token')||'';
+function clientId(){let c=store.get('pcg_client');if(!c){c=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');store.set('pcg_client',c)}return c}
+function modeName(m){
+  if(!m)return '';let x;
+  if((x=m.match(/^([a-z]+)_([a-z]+)$/)))return `${t('n_'+x[1])} ↔ ${t('n_'+x[2])}`;
+  if((x=m.match(/^([a-z]+)2([a-z]+)$/)))return `${t('n_'+(x[1]==='nan'?'zh':x[1]))} → ${t('n_'+x[2])}`;
+  if(I18N.zh['n_'+m])return t('tr',{a:t('n_'+m)});
+  return m;
+}
+function fail(k){$('body').hidden=true;$('msg').hidden=false;$('msg').textContent=t(k);$('msg').dataset.k=k}
+function paint(){
+  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;document.title='PCG '+t('title');
+  $('title').textContent=t('title');$('backBtn').textContent=t('back');
+  if($('msg').dataset.k)$('msg').textContent=t($('msg').dataset.k);
+  if(!data)return;
+  const d=new Date(data.started*1000),p=n=>String(n).padStart(2,'0');
+  $('what').textContent=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}　${modeName(data.mode)}`;
+  $('info').textContent=t('info',{n:data.lines.length});$('runNote').hidden=!data.running;$('runNote').textContent=t('running');
+  // 下載：對照或只要一種語言（和字幕頁同一個網址）
+  const w=$('dlWhat'),keep=w.value,ls=data.langs||[];w.hidden=ls.length<2;
+  w.innerHTML=`<option value="">${esc(t('both'))}</option>`+ls.map(c=>`<option value="${esc(c)}">${esc(t('only',{l:NATIVE[c]||c}))}</option>`).join('');
+  w.value=ls.includes(keep)?keep:'';
+  $('dlBtn').textContent=t('dl');$('dlBtn').href='/simple/live/transcript/'+data.id+'.txt'+(w.value?'?lang='+w.value:'');
+  $('minBtn').hidden=!data.minutes||data.running;if(!$('minBtn').dataset.k)$('minBtn').textContent=t('min');
+  // 錄音
+  const ok=(data.recs||[]).filter(r=>r.ok);
+  $('player').hidden=!ok.length;$('noRec').hidden=!!ok.length;
+  $('noRec').textContent=t((data.recs||[]).length?'rec_gone':'rec_none');$('recNote').textContent=t('rec_note');
+  const tr=$('track');tr.hidden=ok.length<2;
+  tr.innerHTML=ok.map(r=>`<option value="${r.n}">${esc(t(/麥克風/.test(r.name)?'track_mic':'track_pc'))}</option>`).join('');
+  if(ok.length&&cur===null)setTrack(ok[0].n,false);tr.value=String(cur);
+  // 即時紀要
+  const n=data.notes,has=n&&(n.summary||['topics','decisions','todos'].some(k=>(n[k]||[]).length));
+  $('notes').hidden=!has;$('notesTitle').textContent=t('notes_title');$('notesHint').textContent=t('notes_hint');
+  if(has){
+    const list=(k,head)=>(n[k]||[]).length?`<h4>${esc(t(head))}</h4><ul>`+n[k].map(x=>`<li><button type="button"${x.at!=null?` data-at="${x.at}"`:' disabled'}>${x.who?`<span class="who">${esc(x.who)}</span>`:''}${esc(x.text)}</button></li>`).join('')+'</ul>':'';
+    $('notesBody').innerHTML=(n.summary?`<h4>${esc(t('notes_sum'))}</h4><p>${esc(n.summary)}</p>`:'')+list('decisions','notes_dec')+list('todos','notes_todo')+list('topics','notes_topics');
+    $('notesBody').lang=n.lang==='zh'?'zh-Hant':(n.lang||'');
+  }
+  // 每一句：我選的語言的版本放大字，其他版本小字
+  $('lines').innerHTML=data.lines.map((ln,i)=>{
+    const v=ln.v||[];let main=v.find(x=>x.lang===lang)||v[0];if(!main)return '';
+    const rest=v.filter(x=>x!==main).map(x=>`<div class="s"><span class="tag">${esc(x.tag)}</span>${esc(x.text)}</div>`).join('');
+    const f=ln.fixed&&(ln.fixed.edits||[]).length?`<div class="fx">${esc(t('fixed',{a:ln.fixed.edits[0].from,b:ln.fixed.edits[0].to,o:ln.fixed.orig||''}))}</div>`:'';
+    const can=ln.off!=null&&ln.rec!=null;
+    return `<div class="ln${ln.source==='mic'||ln.k==='t'?' me':''}" data-i="${i}" data-id="${ln.id??''}"><div class="side"><span class="t">${esc(ln.ts||'')}</span>`
+      +(can?`<button class="play" type="button" data-play="${i}" aria-label="${esc(t('play'))}" title="${esc(t('play'))}">▶</button>`:'')+`</div>`
+      +`<div><div class="p"><span class="tag">${esc(ln.k==='t'?t('typed'):main.tag)}</span>${esc(main.text)}</div>${rest}${f}</div></div>`;
+  }).join('');
+  mark();
+}
+/* 回放：點一句 → 換到那一句所在的錄音檔、跳到估算的位置開始播；播的時候標出正在播的那一句 */
+let cur=null;
+function setTrack(n,keep){
+  if(cur===n)return;cur=n;const au=$('au');
+  au.src='/simple/live/recording/'+data.id+'/'+n;if(!keep)au.load();$('track').value=String(n);
+}
+$('track').onchange=()=>{setTrack(+$('track').value,false);mark()};
+function playLine(i){
+  const ln=data.lines[i];if(!ln||ln.off==null)return;const au=$('au');
+  const go=()=>{try{au.currentTime=ln.off}catch(e){}au.play().catch(()=>{})};
+  if(cur!==ln.rec){setTrack(ln.rec,true);au.addEventListener('loadedmetadata',go,{once:true});au.load()}
+  else if(au.readyState>=1)go();
+  else{au.addEventListener('loadedmetadata',go,{once:true});au.load()}
+}
+function mark(){
+  if(!data)return;const au=$('au'),now=au.currentTime||0,playing=!au.paused&&!au.ended;let hit=-1;
+  if(playing||now>0)data.lines.forEach((ln,i)=>{if(ln.rec===cur&&ln.off!=null&&ln.off<=now+0.3)hit=i});
+  for(const el of $('lines').children){const on=+el.dataset.i===hit;if(el.classList.contains('on')!==on){el.classList.toggle('on',on);
+    if(on&&playing){const r=el.getBoundingClientRect();if(r.top<120||r.bottom>innerHeight-20)el.scrollIntoView({block:'center',behavior:'auto'})}}}
+}
+$('au').addEventListener('timeupdate',mark);$('au').addEventListener('pause',mark);
+$('lines').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)playLine(+b.dataset.play)});
+$('notesBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-at]');if(!b)return;
+  const el=$('lines').querySelector(`[data-id="${b.dataset.at}"]`);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+});
+$('dlWhat').onchange=()=>paint();
+$('minBtn').onclick=async()=>{
+  const b=$('minBtn');b.disabled=true;
+  let j={};try{j=await(await fetch('/api/simple/live/minutes',{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':clientId(),'X-Simple-Token':token},body:JSON.stringify({id:data.id})})).json()}catch(e){}
+  b.dataset.k='1';
+  if(!j.ok){$('info').textContent=t('min_fail',{e:j.error||j.code||''});b.disabled=false;b.dataset.k='';return}
+  $('info').textContent=t('min_go');store.set('pcg_tab','pFile');setTimeout(()=>{location.href='/simple'},1200);
+};
+$('langSel').innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('langSel').value=lang;
+$('langSel').onchange=()=>{lang=$('langSel').value;store.set('pcg_lang',lang);paint()};
+(async()=>{
+  paint();
+  if(!sid)return fail('not_found');
+  let r;try{r=await fetch('/api/simple/live/transcript/'+sid,{cache:'no-store'})}catch(e){return fail('load_fail')}
+  if(r.status===403)return fail('local_only');
+  let j={};try{j=await r.json()}catch(e){}
+  if(!j.ok)return fail(r.status===404?'not_found':'load_fail');
+  data=j;$('body').hidden=false;$('msg').hidden=true;
+  if(j.version)$('ver').textContent='PCG v'+j.version.version;
+  paint();
+})();
+</script>
+</body>
+</html>

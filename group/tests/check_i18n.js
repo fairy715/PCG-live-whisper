@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const ph = s => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
 let bad = 0;
-for (const page of ['simple.html', 'live.html', 'admin.html']) {
+for (const page of ['simple.html', 'live.html', 'admin.html', 'transcript.html']) {
   const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
   const src = html.match(/const I18N=\{[\s\S]*?\n?\}\};/)[0];
   const I18N = new Function(src + '; return I18N;')();

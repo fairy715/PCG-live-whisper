@@ -503,6 +503,56 @@ Pendekatannya mengikuti konteks naskah, prompt subtitle, dan jendela balasan dar
 
 Gagasan tata letak dan gagasan "AI menerjemahkan dan menjelaskan" mengikuti [SubKun Live Transcribe](https://subkun.com/zh-tw/live-transcribe/); kode, gaya, dan prompt ditulis sendiri untuk edisi grup. Model pengenalan suaranya (IBM Granite Speech 5.0 TurboCTC, Apache-2.0) hanya mendukung bahasa Inggris, Prancis, Jerman, Spanyol, Portugis, Italia, dan Jepang, tanpa Mandarin, Indonesia, Vietnam, atau Hindi, sehingga tidak dipakai pada versi ini.
 
+### Catatan langsung, memperbaiki kata yang salah dengar, memutar ulang rekaman dari transkrip (r35)
+
+Bagian "Lainnya" di halaman pengaturan punya tiga sakelar baru. Berlaku untuk sesi subtitle berikutnya setelah disimpan:
+
+| Sakelar | Bawaan | Syarat | Beban tambahan |
+|---|---|---|---|
+| Catatan langsung | Hidup | Mode server (LLM) | Sekitar satu permintaan LLM tambahan tiap 1–2 menit |
+| Perbaiki kata yang salah dengar selama rapat | **Mati** | Mode server (LLM) | **Satu permintaan tambahan per subtitle**, ditambah satu terjemahan lagi bila ada yang diperbaiki |
+| Rekam suara selama subtitle langsung | **Mati** | Semua mode (mode lokal juga) | Ruang disk (MP3, puluhan MB per jam) |
+
+**Catatan langsung**
+
+- Kapan diperbarui: minimal 4 subtitle baru dan 45 detik sejak pembaruan terakhir; atau ada subtitle baru dan sudah 150 detik. Saat dijeda tidak diperbarui.
+- Yang dikirim: kalimat baru (maksimal 60), ringkasan saat ini beserta keputusan dan tindak lanjut yang sudah dicatat, dan 600 karakter pertama "materi rapat ini". Dikirim ke server LLM yang sama, memakai **model terjemahan** (berganti model bisa membuat server melepas model terjemahan sehingga subtitle tersendat).
+- Memakai saluran latar belakang terpisah (`.pcg_bg`), jadi belasan detik merangkum tidak menghalangi balasan ketik maupun "AI menerjemahkan ulang dan menjelaskan".
+- Bahasa catatan: bahasa "sisi saya" pada sesi itu (lawan bicara berbahasa Indonesia dan saya membaca Mandarin → Mandarin).
+- Rapat yang semuanya berbahasa Mandarin (hanya pengenalan suara, tanpa terjemahan) juga mendapatkannya: mesin menyambung ke LLM yang sama dari berkas pengaturan. Tombol "AI menerjemahkan ulang dan menjelaskan" dari r34 sebelumnya gagal di rapat seperti itu; kini ikut diperbaiki.
+- Semua yang menonton bisa melihatnya (termasuk ponsel, tetap dengan kata sandi karyawan). Disimpan di berkas transkrip sesi itu dan dilampirkan di akhir unduhan transkrip "Teks asli dan terjemahan".
+- Batasan: butir baru ditambahkan di belakang dan yang lama tidak ditulis ulang; bagian terakhir sebelum sesi selesai mungkin belum masuk. Untuk notulen lengkap pakai "Jadikan notulen rapat".
+
+**Memperbaiki kata yang salah dengar** (bawaan mati; coba dulu di satu rapat)
+
+- Setelah setiap subtitle, kalimat itu, tiga kalimat sebelumnya, serta istilah dari glosarium dan "materi rapat ini" dikirim ke LLM untuk mendaftar kata yang salah dengar. LLM hanya mengusulkan; aturan program yang memutuskan:
+
+  | Keadaan | Tindakan |
+  |---|---|
+  | Kata usulan ada di glosarium atau materi rapat dan bunyi atau ejaannya mirip | Langsung diperbaiki |
+  | Keduanya aksara Mandarin, jumlah karakter sama, bunyinya sama (kata sebunyi) | Langsung diperbaiki |
+  | Kata usulan tampak seperti nama diri (ada huruf besar atau angka) dan bunyinya mirip, tetapi tidak ada di glosarium | Ditanyakan sekali di komputer subtitle: "Apakah maksudnya …?" |
+  | Lainnya (makna berubah, kata ditambah, dirapikan, diterjemahkan, kata Inggris biasa) | Dibiarkan |
+
+- Kalimat yang diperbaiki diterjemahkan ulang dan diberi tanda "Diperbaiki: A → B". Di komputer subtitle, "Kembalikan" memulihkannya dan perbaikan itu tidak dipakai lagi pada sesi tersebut. Perbaikan yang dibenarkan karyawan juga hanya berlaku untuk sesi itu — yang sering muncul sebaiknya dimasukkan ke glosarium agar sejak pengenalan suara sudah ditulis benar.
+- Bunyi aksara Mandarin dibandingkan dengan tabel pinyin bawaan (`group/data/pinyin.tsv`, lebih dari 20.000 karakter), sehingga "蘇卡布米" dan Sukabumi dianggap berbunyi mirip.
+- Subtitle sendiri tidak pernah melambat: pemeriksaan berjalan di latar belakang satu kalimat tiap kali, dan bila antrean lebih dari 4 kalimat yang paling lama dibuang (tidak diperiksa). Satu pemeriksaan menunggu paling lama 25 detik.
+- Tujuan data sama dengan terjemahan subtitle (LLM yang sama). Jumlah permintaan LLM kira-kira menjadi dua kali lipat, begitu pula biayanya bila memakai layanan AI eksternal.
+
+**Merekam selama subtitle langsung, dan halaman transkrip**
+
+- Bila hidup, setiap sesi langsung juga direkam (fitur rekam dari proyek asal) ke folder `recordings\` pada folder program dan diubah menjadi MP3 di akhir. **Tidak diunggah dan tidak dihapus otomatis**: transkrip hanya menyimpan 10 sesi terakhir, tetapi berkas suara tetap ada, jadi bersihkan secara berkala. Perekaman berhenti otomatis bila disk hampir penuh; subtitle tidak terpengaruh.
+- Setelah sesi selesai, "Buka transkrip" di layar subtitle atau beranda membuka halaman transkrip baru (`/simple/live/view/<sesi>`, **hanya di komputer subtitle**): setiap kalimat, catatan langsung, kata yang diperbaiki, dan — bila ada rekaman — tombol ▶ di samping tiap kalimat untuk memutar dari bagian itu.
+- Posisinya perkiraan: waktu subtitle diterima, dikurangi waktu pengenalan dan penerjemahan serta perkiraan panjang kalimat, lalu dimajukan 1,5 detik lagi. Biasanya mulai beberapa detik lebih awal, tidak tepat di kalimatnya.
+- Pada mode dua arah dan mode ruang kelas, mikrofon dan suara komputer direkam ke berkas terpisah; halaman berpindah berkas sesuai siapa yang mengucapkan kalimat itu.
+- Beri tahu peserta sebelum merekam sesuai aturan perusahaan.
+
+**Bahasa pemasang**: wizard instalasi kini menyediakan 繁體中文, English, Bahasa Indonesia, Tiếng Việt, dan हिन्दी. Sampai r34 berkas bahasa Mandarin Tradisional dan Hindi diunduh saat pembuatan paket, tidak ditemukan, lalu dilewati, sehingga wizard hanya punya bahasa Inggris, Indonesia, dan Vietnam. Berkasnya kini ada di repositori (`group/windows/lang/`), dan pembuatan paket gagal bila ada yang kurang.
+
+**Sejauh mana sudah diverifikasi** (2026-11-29): uji unit; WebUI asli, mesin pengganti (saluran peristiwa dan kelas perekam asli), dan server LLM tiruan yang dioperasikan di browser (perbaikan otomatis, tanya sekali, kembalikan, pembaruan catatan dan lompat ke kalimat, memutar ulang rekaman setelah selesai; antarmuka Mandarin dan Inggris, lebar ponsel, tampilan subtitle hitam). **Belum diverifikasi**: seberapa tepat usulan dan catatan dari LLM sungguhan, apakah server kuat dengan satu permintaan tambahan per subtitle, berapa detik selisih posisi putar ulang di rapat nyata, serta tampilan wizard Mandarin Tradisional dan Hindi di PC sungguhan.
+
+"Nama baru ditanyakan sekali, hanya memperbaiki kata yang bunyinya mirip" dan catatan langsung mengikuti [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); tabel pinyin berasal dari proyek itu (lihat `group/data/README.md`). Kode dan prompt ditulis sendiri untuk edisi ini.
+
 ## ③ Komputer karyawan yang perlu subtitle langsung
 
 ### Windows

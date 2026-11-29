@@ -21,7 +21,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 2. Xuất hiện cửa sổ màu xanh "Windows đã bảo vệ PC của bạn" ("Windows protected your PC"):
    * Bấm "Thông tin thêm" ("More info"), rồi bấm "Vẫn chạy" ("Run anyway").
    * Cửa sổ này luôn xuất hiện lần đầu vì bộ cài không có chứng chỉ ký mã.
-3. Nếu xuất hiện cửa sổ chọn ngôn ngữ, chọn ngôn ngữ rồi bấm "OK" (thường đã được chọn tự động theo ngôn ngữ Windows).
+3. Nếu xuất hiện cửa sổ chọn ngôn ngữ, chọn ngôn ngữ rồi bấm "OK" (thường đã được chọn tự động theo ngôn ngữ Windows). Từ r35 trình cài đặt có 繁體中文, English, Bahasa Indonesia, Tiếng Việt và हिन्दी.
 4. Vị trí cài đặt: mặc định `D:\PCG-live-whisper` (nếu không có ổ D thì là `C:\PCG-live-whisper`). Giữ nguyên, bấm nút tiếp theo rồi bấm cài đặt.
    * Không cần quyền quản trị viên và không cần mạng internet.
 5. Môi trường chạy và mô hình được cài đặt, mất khoảng 3–10 phút (20–30 phút trên máy có phần mềm diệt virus). Đừng đóng cửa sổ.

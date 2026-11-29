@@ -32,15 +32,12 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           if (-not (Test-Path $iscc)) { throw "找不到 ISCC.exe" }
 
-      - name: 下載安裝畫面的語言檔（繁中、印尼文、越南文、印地語）
+      - name: 檢查安裝畫面的語言檔（繁中、印尼文、越南文、印地語；放在 group/windows/lang，r35 起不再下載）
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force group/windows/lang | Out-Null
           foreach ($n in 'ChineseTraditional','Indonesian','Vietnamese','Hindi') {
-            try {
-              Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/$n.isl" -OutFile "group/windows/lang/$n.isl"
-              Write-Host "OK  $n"
-            } catch { Write-Host "略過 $n（$($_.Exception.Message)）" }
+            if (-not (Test-Path "group/windows/lang/$n.isl")) { throw "少了安裝畫面的語言檔 group/windows/lang/$n.isl" }
+            Write-Host "安裝畫面語言檔 OK  $n"
           }
 
       - name: 編譯 Setup.exe

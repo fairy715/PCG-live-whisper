@@ -21,7 +21,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 2. Muncul jendela biru "Windows melindungi PC Anda" ("Windows protected your PC"):
    * Klik "Info selengkapnya" ("More info"), lalu "Tetap jalankan" ("Run anyway").
    * Jendela ini selalu muncul pertama kali karena penginstal tidak memiliki sertifikat tanda tangan kode.
-3. Jika muncul jendela pilihan bahasa, pilih bahasa lalu klik "OK" (biasanya sudah dipilih otomatis sesuai bahasa Windows).
+3. Jika muncul jendela pilihan bahasa, pilih bahasa lalu klik "OK" (biasanya sudah dipilih otomatis sesuai bahasa Windows). Mulai r35 pemasang punya 繁體中文, English, Bahasa Indonesia, Tiếng Việt, dan हिन्दी.
 4. Lokasi instalasi: bawaan `D:\PCG-live-whisper` (`C:\PCG-live-whisper` jika tidak ada drive D). Biarkan saja, klik tombol lanjut lalu "Instal".
    * Tidak perlu hak administrator dan tidak perlu internet.
 5. Runtime dan model dipasang. Proses ini sekitar 3–10 menit (20–30 menit di komputer dengan antivirus). Jangan tutup jendela.

@@ -44,6 +44,7 @@ try:
     from group import transcript as transcript_mod
     from group import model_bench
     from group import explain as explain_mod
+    from group import livenotes
 except ImportError:                     # 測試時直接 import simple_routes
     import model_packs
     import diagnostics
@@ -55,6 +56,7 @@ except ImportError:                     # 測試時直接 import simple_routes
     import transcript as transcript_mod
     import model_bench
     import explain as explain_mod
+    import livenotes
 
 # 情境：同仁看到的是「錄音裡主要說什麼語言 → 拿到什麼」，背後對應主程式的模式代號
 DEFAULT_SCENARIOS = [
@@ -581,9 +583,54 @@ def parse_llm(text, keep_v1=False):
     return f"{scheme}://{hp}{path}", host, port, None
 
 
+_RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
+
+
+def parse_range(header, size):
+    """HTTP Range 標頭 → (開始, 結束)（含頭含尾）；沒有標頭回 None；範圍不對回 False"""
+    if not header:
+        return None
+    m = _RANGE_RE.match(str(header).strip())
+    if not m or (not m.group(1) and not m.group(2)) or size <= 0:
+        return False
+    if not m.group(1):                                # bytes=-500：最後 500 個位元組
+        n = int(m.group(2))
+        return (max(0, size - n), size - 1) if n > 0 else False
+    a = int(m.group(1))
+    b = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+    return (a, b) if a <= b and a < size else False
+
+
+def ranged_file(path, range_header, media_type):
+    """送出一個檔案，支援 Range（錄音回放要跳到中間：瀏覽器會只要其中一段）。
+    錄音進行中檔案還在變大：大小以這一刻為準"""
+    from fastapi.responses import Response, StreamingResponse
+    size = Path(path).stat().st_size
+    rng = parse_range(range_header, size)
+    base = {"Accept-Ranges": "bytes", "Cache-Control": "no-store"}
+    if rng is False:
+        return Response(status_code=416, headers={**base, "Content-Range": f"bytes */{size}"})
+    a, b = rng if rng else (0, size - 1)
+
+    def chunks():
+        left = b - a + 1
+        with open(path, "rb") as f:
+            f.seek(a)
+            while left > 0:
+                buf = f.read(min(262144, left))
+                if not buf:
+                    return
+                left -= len(buf)
+                yield buf
+    headers = {**base, "Content-Length": str(max(0, b - a + 1))}
+    if rng:
+        headers["Content-Range"] = f"bytes {a}-{b}/{size}"
+    return StreamingResponse(chunks(), status_code=206 if rng else 200, media_type=media_type, headers=headers)
+
+
 def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path, write_config,
              start_live=None, live_running=None, live_args=None, set_view_password=None, gpu_alive=None,
-             update_hooks=None, stop_live=None, reply=None, transcript=None):
+             update_hooks=None, stop_live=None, reply=None, transcript=None, reply_bg=None, broadcast=None):
     """把簡易版的路由掛到 WebUI 的 FastAPI app 上（webui.py 呼叫）。
     start_live(body)：用 WebUI 原本的方式啟動即時字幕；live_running()：WebUI 是否正在跑；
     stop_live()：停止即時字幕（首頁「字幕進行中」旁的停止按鈕）"""
@@ -873,6 +920,15 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         img = qrcode.make(u, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=2)
         return Response(img.to_string(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
+    def notes_on():
+        s = settings()
+        return bool(reply_bg is not None and transcript is not None and s.get("live_notes", True) is not False
+                    and profile(s, has_gpu())["engine"] == "llm")
+
+    def fix_on():
+        s = settings()
+        return bool(reply is not None and s.get("live_fix", False) and profile(s, has_gpu())["engine"] == "llm")
+
     @app.get("/api/simple/live")
     async def simple_live_info(request: Request):
         """即時字幕只能在自己的電腦上開（要抓這台電腦播出來的聲音）"""
@@ -892,6 +948,8 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 # 沒看懂？AI 重新翻譯並解釋（r34）：伺服器模式（有大模型）才有；看字幕的人都能按
                 "explain": bool(reply is not None and transcript is not None
                                 and profile(settings(), has_gpu())["engine"] == "llm"),
+                # 即時紀要、開會中改正聽錯的詞（r35）：伺服器模式而且 IT 沒有關掉／有打開
+                "notes": notes_on(), "fix": fix_on(),
                 "scenarios": [{k: s[k] for k in ("id", "title", "flag")}
                               | {"can_bidi": bool(s["bidi"]), "can_room": s["id"] in ROOM_SCENARIOS}
                               for s in LIVE_SCENARIOS]}
@@ -1215,8 +1273,101 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         task = _idle.get("task")
         if task is None or task.done():
             _idle["task"] = asyncio.create_task(_idle_loop())
+        task = _notes.get("task")
+        if task is None or task.done():
+            _notes["task"] = asyncio.create_task(_notes_loop())
 
     queue.idle_check, queue.idle_due = idle_check, idle_due      # 測試用
+
+    # ─── 即時紀要（r35，group/livenotes.py）：開會中每隔一兩分鐘把新的字幕交給大模型整理 ───
+    _notes = {"busy": False, "sid": None, "since": 0.0}
+
+    async def notes_tick(now=None):
+        """該整理就整理一次。回傳新的紀要；沒做回 None"""
+        import asyncio
+        now = time.time() if now is None else now
+        args = (live_args() if live_args else None) or []
+        if _notes["busy"] or not notes_on() or not (live_running and live_running()) or "--input" in args:
+            return None
+        if (Path(base_dir) / ".webui_pause").exists():
+            return None
+        header, lines = await asyncio.to_thread(transcript.current)
+        if header is None:
+            return None
+        if _notes["sid"] != transcript.sid:               # 新的一場：從這一場開始的時間算
+            _notes.update(sid=transcript.sid, since=header.get("started") or now)
+        cur = await asyncio.to_thread(transcript.notes) or {}
+        upto = cur.get("upto") or 0
+        new = [ln for ln in lines if ln.get("k") == "s" and (ln.get("id") or 0) > upto]
+        if not livenotes.due(len(new), now - max(_notes["since"], cur.get("t") or 0)):
+            return None
+        new = new[-livenotes.MAX_LINES:]
+        mode = args[args.index("--mode") + 1] if "--mode" in args[:-1] else ""
+        lang = (reply_mod.pair(mode) or {}).get("me") or "zh"
+        lang = lang if lang in livenotes.HEADS else "zh"
+        _notes["busy"] = True
+        try:
+            # 用翻譯的那個模型（已經載入）：換成別的模型，伺服器可能要先把翻譯的模型卸下來，字幕會卡住
+            ev = await reply_bg.ask(livenotes.prompt(cur, new, lang, meeting_notes.load(base_dir)), "", "",
+                                    timeout=110, kind="llm")
+        finally:
+            _notes["busy"] = False
+            _notes["since"] = now                         # 失敗也等一下再試，不要一直打大模型
+        got = livenotes.parse(ev.get("text")) if ev.get("ok") else None
+        if got is None or transcript.sid != _notes["sid"]:
+            return None
+        out = livenotes.merge(cur, got, new[-1]["id"], lang, now, valid={ln["id"] for ln in new})
+        await asyncio.to_thread(transcript.set_notes, out)
+        if broadcast is not None:
+            try:
+                await broadcast(json.dumps({"type": "pcg_notes", "notes": out}, ensure_ascii=False))
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+
+    async def _notes_loop():
+        import asyncio
+        while True:
+            await asyncio.sleep(15)
+            try:
+                await notes_tick()
+            except Exception:  # noqa: BLE001
+                pass
+
+    queue.notes_tick = notes_tick                                 # 測試用
+
+    @app.get("/api/simple/live/notes")
+    async def simple_live_notes(request: Request):
+        """目前的即時紀要：看字幕的人（含分享出去的手機）都能看"""
+        owner, err = auth(request)
+        if err:
+            return err
+        import asyncio
+        on = notes_on()
+        notes = await asyncio.to_thread(transcript.notes) if on and live_running and live_running() else None
+        return {"ok": True, "enabled": on, "notes": notes}
+
+    @app.post("/api/simple/live/fix")
+    async def simple_live_fix(request: Request, body: dict = {}):
+        """開會中改正聽錯的詞（r35）：同仁回答「是不是 ○○」（ok），或把自動改的那一句改回去（ok=false）"""
+        if not is_local(request):
+            return JSONResponse({"ok": False, "code": "local_only", "error": "只能在收音的這台電腦上使用"}, status_code=403)
+        args = (live_args() if live_args else None) or []
+        if reply is None or not (live_running and live_running()) or "--input" in args:
+            return JSONResponse({"ok": False, "code": "say_not_running", "error": "字幕進行中才能用"}, status_code=409)
+        frm, to = reply_mod.clean(body.get("from"))[:40], reply_mod.clean(body.get("to"))[:40]
+        if not frm or not to:
+            return JSONResponse({"ok": False, "code": "bad_request", "error": "少了要改的詞"}, status_code=400)
+        try:
+            line = int(body.get("id"))
+        except (TypeError, ValueError):
+            line = None
+        ev = await reply.ask("", frm, to, timeout=40, kind="fix_answer",
+                             extra={"ok": bool(body.get("ok")), "line": line})
+        if not ev.get("ok"):
+            return JSONResponse({"ok": False, "code": ev.get("code") or "fix_failed", "error": "沒有改成功，請再試一次"},
+                                status_code=504 if ev.get("code") == "say_timeout" else 502)
+        return {"ok": True}
 
     @app.post("/api/simple/say")
     async def simple_say(request: Request, body: dict = {}):
@@ -1306,7 +1457,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         # ?lang=zh|id|…（r34）：只要那一種語言的版本；不帶就是原文與譯文對照
         only = str(request.query_params.get("lang") or "").strip().lower()
         only = only if re.fullmatch(r"[a-z]{2,3}", only) else ""
-        text = await asyncio.to_thread(transcript.text, sid, only or None)
+        text = await asyncio.to_thread(transcript.text, sid, only or None, not only)     # 對照版最後面附即時紀要（r35）
         if text is None:
             return JSONResponse({"ok": False, "code": "not_found", "error": "找不到這一場的逐字稿"}, status_code=404)
         # 開頭加 BOM：舊版記事本、Excel 才會當成 UTF-8
@@ -1314,6 +1465,39 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         return Response(("\ufeff" + text).encode("utf-8"), media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}.txt"',
                                  "Cache-Control": "no-store"})
+
+    @app.get("/simple/live/view/{sid}", response_class=HTMLResponse)
+    async def simple_transcript_page(request: Request, sid: str):
+        """逐字稿畫面（r35）：這一場的每一句、即時紀要；有錄音的話點一句就回放那一段"""
+        if not is_local(request):
+            return HTMLResponse("<h3>Only on the subtitle computer / 只能在收音的這台電腦上打開</h3>", status_code=403)
+        return HTMLResponse(Path(__file__).with_name("transcript.html").read_text(encoding="utf-8"))
+
+    @app.get("/api/simple/live/transcript/{sid}")
+    async def simple_transcript_detail(request: Request, sid: str):
+        err = _local_only(request)
+        if err:
+            return err
+        import asyncio
+        d = await asyncio.to_thread(transcript.detail, sid)
+        if d is None:
+            return JSONResponse({"ok": False, "code": "not_found", "error": "找不到這一場的逐字稿"}, status_code=404)
+        running = bool(live_running and live_running()) and "--input" not in ((live_args() if live_args else None) or [])
+        d["running"] = bool(d["running"] and running)
+        return {"ok": True, **d, "minutes": bool(profile(settings(), has_gpu())["summarize"]),
+                "version": app_version(base_dir)}
+
+    @app.get("/simple/live/recording/{sid}/{n}")
+    async def simple_transcript_rec(request: Request, sid: str, n: int):
+        """這一場的錄音（只能在收音的這台電腦上聽）。支援 Range：瀏覽器要它才能跳到中間播"""
+        err = _local_only(request)
+        if err:
+            return err
+        import asyncio
+        f = await asyncio.to_thread(transcript.rec_path, sid, n)
+        if f is None:
+            return JSONResponse({"ok": False, "code": "not_found", "error": "找不到這一場的錄音"}, status_code=404)
+        return ranged_file(f, request.headers.get("range"), transcript_mod.REC_MIME.get(f.suffix.lower(), "audio/mpeg"))
 
     @app.post("/api/simple/live/minutes")
     async def simple_live_minutes(request: Request, body: dict = {}):
@@ -1521,6 +1705,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 "remote_bound": bound_all(), "can_restart": can_restart(),
                 "multi_lang": s.get("multi_lang", True) is not False,
                 "live_idle_min": idle_minutes(s),                      # 太久沒有字幕自動結束（r33；0＝不自動結束）
+                # r35：即時紀要（預設開）、開會中改正聽錯的詞（預設關：每一句多問大模型一次）、即時字幕同時錄音（預設關）
+                "live_notes": s.get("live_notes", True) is not False, "live_fix": bool(s.get("live_fix", False)),
+                "live_record": bool(s.get("live_record", False)),
                 "asr_usage": asr_api.usage_today(base_dir),            # 語音辨識 API 今天送了多少（r33，只算這台電腦）
                 "m2m_installed": (base_dir / "models" / "m2m100_418m" / "model.bin").is_file(),
                 "update_check": bool(s.get("update_check", True)),
@@ -1873,6 +2060,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 s.pop("llm_internal", None)
         if "multi_lang" in body:
             s["multi_lang"] = bool(body.get("multi_lang"))
+        for k in ("live_notes", "live_fix", "live_record"):           # r35
+            if k in body:
+                s[k] = bool(body.get(k))
         if "live_idle_min" in body:
             try:
                 s["live_idle_min"] = max(0, min(600, int(float(body.get("live_idle_min") or 0))))

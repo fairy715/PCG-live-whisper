@@ -216,6 +216,25 @@ Không cần ghi âm riêng: mỗi phiên phụ đề trực tiếp đều đư�
 
 ---
 
+## Xem ghi chú trong lúc họp, tên nghe nhầm được sửa, nghe lại một câu sau khi kết thúc (r35)
+
+Cả ba do IT bật trong phần cài đặt (ghi chú trực tiếp bật sẵn, hai mục còn lại tắt). Hai mục đầu cần LLM của công ty (chế độ máy chủ).
+
+- **Ghi chú trực tiếp**: màn hình phụ đề có nút "Ghi chú". Sau khi họp một hai phút, ở đó hiện các ý chính đến lúc này, quyết định, việc cần làm và chủ đề, rồi cập nhật mỗi một hai phút; chấm đỏ trên nút nghĩa là có nội dung mới.
+  - Vào họp muộn hoặc lỡ mất một đoạn? Hãy xem ghi chú trước; bấm vào một mục, màn hình nhảy đến câu phụ đề đó.
+  - Người xem bằng điện thoại cũng thấy.
+  - Ghi chú do AI viết trong lúc họp nên có thể sai hoặc sót, và đoạn cuối có thể chưa kịp ghi. Muốn có biên bản chính thức, bấm "Tạo biên bản cuộc họp" sau khi kết thúc.
+- **Tên và mã hàng nghe nhầm được sửa**: khi tên người, nhà máy hoặc mã hàng bị nghe thành từ khác, AI sửa lại dựa trên ngữ cảnh và "tài liệu cuộc họp này". Trên câu đó hiện "Đã sửa: A → B".
+  - Sửa sai: trên máy tính phụ đề bấm "Hoàn lại" bên cạnh, trong phiên này sẽ không sửa như vậy nữa.
+  - Tên mới không tự bị đổi. Màn hình hỏi một lần: "Nghe được 'A'. Có phải là 'B' không?" Bấm "Đúng" thì từ đó về sau trong phiên đều sửa; bấm "Không phải" thì không hỏi nữa. Nếu đang bận, cứ bỏ qua, lát nữa nó tự mất.
+  - Dán tên người tham dự, sản phẩm, mã hàng vào "tài liệu cuộc họp này" trước khi họp để sửa chính xác nhất.
+- **Nghe lại một câu sau khi kết thúc**: sau phiên, bấm "Mở bản ghi lời". Nếu phiên có ghi âm, mỗi câu có nút ▶ để phát từ đoạn đó, nhờ vậy nghe được chính xác người ta đã nói gì.
+  - Vị trí là ước tính và bắt đầu sớm vài giây; nghe tiếp một chút sẽ đến câu đó.
+  - Chỉ nghe được trên máy tính phụ đề. Không có ▶ nghĩa là phiên đó không ghi âm (IT chưa bật "Ghi âm trong khi phụ đề trực tiếp").
+  - Cũng trang đó hiển thị ghi chú trực tiếp và cho tải bản ghi lời.
+
+---
+
 ## Những trợ giúp trên màn hình (r29)
 
 - **Câu xác nhận trước khi bắt đầu**: phía trên nút có dòng “Bạn sẽ nghe: tiếng Trung → phụ đề: tiếng Việt”. Nếu không đúng ý bạn thì bước 3 đang bị ngược; hãy đổi lại rồi mới bắt đầu.

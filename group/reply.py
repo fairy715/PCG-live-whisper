@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 FILE_NAME = ".pcg_say"
+BG_FILE_NAME = ".pcg_bg"    # r35：背景通道（即時紀要一次要大模型算十幾秒，不可以擋到打字回覆）
 EVENT_PREFIX = '{"type": "pcg_reply"'
 MAX_TEXT = 300              # 一次最多打這麼多字（即時字幕的翻譯模型一次一句）
 TIMEOUT = 30.0              # 本機翻譯模型第一次用某個方向要載入，給它一點時間
@@ -40,9 +41,10 @@ def clean(text):
 
 
 class Desk:
-    def __init__(self, base_dir):
-        self.flag = Path(base_dir) / FILE_NAME
-        self.seq = int(time.time() * 1000) % 1_000_000_000      # 程式重開後編號不會跟上一次的重複
+    def __init__(self, base_dir, name=FILE_NAME, first=0):
+        """name、first（r35）：背景通道用另一個檔名、另一段編號（兩個通道的回覆都是 pcg_reply，靠編號分）"""
+        self.flag = Path(base_dir) / name
+        self.seq = first + int(time.time() * 1000) % 1_000_000_000      # 程式重開後編號不會跟上一次的重複
         self.waiting = {}
         self._lock = None
         self._clear()
@@ -58,10 +60,12 @@ class Desk:
         tmp.write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, self.flag)
 
-    async def ask(self, text, src, tgt, timeout=TIMEOUT, kind="say"):
+    async def ask(self, text, src, tgt, timeout=TIMEOUT, kind="say", extra=None):
         """請主程式把 text 從 src 翻成 tgt。回傳主程式的事件（{"ok": True, "text": …}）；
         沒有回應回 {"ok": False, "code": "say_timeout"}。一次一句：前一句還沒回來時排隊。
-        kind="explain"（r34）：text 是剛才那一段，請大模型重新翻譯成 tgt 並解釋（group/explain.py）"""
+        kind="explain"（r34）：text 是剛才那一段，請大模型重新翻譯成 tgt 並解釋（group/explain.py）
+        kind="llm"（r35）：text 是整段提示，直接問大模型；kind="fix_answer"（r35）：同仁對「是不是 ○○」的回答，
+        src／tgt 是原本的寫法與改成的詞，extra 帶 {"ok", "line"}"""
         if self._lock is None:
             self._lock = asyncio.Lock()
         async with self._lock:
@@ -70,8 +74,8 @@ class Desk:
             fut = asyncio.get_running_loop().create_future()
             self.waiting[rid] = fut
             try:
-                await asyncio.to_thread(self._write, {"id": rid, "kind": kind, "text": text, "src": src,
-                                                      "tgt": tgt, "at": time.time()})
+                await asyncio.to_thread(self._write, {**(extra or {}), "id": rid, "kind": kind, "text": text,
+                                                      "src": src, "tgt": tgt, "at": time.time()})
                 return await asyncio.wait_for(fut, timeout)
             except asyncio.TimeoutError:
                 return {"ok": False, "code": "say_timeout"}

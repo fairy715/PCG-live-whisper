@@ -2761,15 +2761,19 @@ try:
 
     from group import reply as _pcg_reply_mod
     _pcg_reply_desk = _pcg_reply_mod.Desk(BASE_DIR)
+    # r35：背景通道（即時紀要要大模型算十幾秒，另外走一條，不擋打字回覆）；編號用另一段，兩邊不會撞
+    _pcg_reply_bg = _pcg_reply_mod.Desk(BASE_DIR, _pcg_reply_mod.BG_FILE_NAME, first=2_000_000_000)
     from group import transcript as _pcg_transcript_mod
     _pcg_transcript = _pcg_transcript_mod.Recorder(BASE_DIR)
 
     def _pcg_on_event(msg):
-        _pcg_transcript.on_event(msg)            # 逐字稿（r33）：每一句字幕記下來
-        return _pcg_reply_desk.on_event(msg)     # 打字回覆（r32）的結果不轉給看字幕的人
+        mine = _pcg_transcript.on_event(msg)     # 逐字稿（r33）：每一句字幕記下來；錄音的位置（r35）只給它
+        _pcg_reply_bg.on_event(msg)              # 即時紀要（r35）的回覆
+        return _pcg_reply_desk.on_event(msg) or bool(mine)     # 打字回覆（r32）的結果不轉給看字幕的人
 
     _pcg_simple.register(app, BASE_DIR, _is_local, _pw_hash, _pw_match, CONFIG_FILE, _write_config,
                          reply=_pcg_reply_desk, transcript=_pcg_transcript,
+                         reply_bg=_pcg_reply_bg, broadcast=lambda m: broadcast(m),
                          start_live=_pcg_start_live,
                          live_running=lambda: _proc is not None and _proc.poll() is None,
                          live_args=lambda: list(_proc.args) if _proc is not None and _proc.poll() is None else None,

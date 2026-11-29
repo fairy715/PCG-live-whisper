@@ -8,6 +8,12 @@
 
 每一場存成 group_data/live/<開始時間>.jsonl（一行一個事件，邊開會邊寫，程式當掉也留得住），只留最近 10 場。
 下載的文字檔是原作者記錄檔的格式（[時:分:秒] [語言] 內容），可以直接交給主程式的 --summarize 產會議紀錄。
+
+r35 多記三種東西（一樣是一行一個事件）：
+  f  開會中改正聽錯的詞（group/livefix.py）：那一句換成改過的原文與譯文，留著原本的寫法
+  r  這一場的錄音從什麼時候開始、存在哪裡（IT 開了「即時字幕同時錄音」才有）：逐字稿的每一句換算成錄音裡的第幾秒，
+     點一句就從那裡開始播（位置是估算的：收到字幕的時間，扣掉辨識、翻譯花的時間和這一句大概的長度）
+  n  即時紀要（group/livenotes.py）：每整理一次記一筆，最後一筆是最新的
 """
 import json
 import re
@@ -42,6 +48,45 @@ def finishes(old, new):
     return k >= 2 and k * 2 >= len(o) and (k * 10 >= len(o) * 7 or k >= len(o) - tail)
 
 
+def _num(v):
+    try:
+        return max(0.0, float(v))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def speech_len(text):
+    """這一句講出來大概幾秒（估算錄音位置用）：中日韓文一個字約 0.25 秒，其他約每 14 個字母一秒；1～15 秒"""
+    s = str(text or "")
+    cjk = len(_CJK.findall(s))
+    return max(1.0, min(15.0, cjk * 0.25 + (len(s) - cjk) / 14.0))
+
+
+LEAD = 1.5                  # 回放時再提早這麼多秒開始（估算有誤差，寧可早一點）
+REC_EXT = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".opus")     # 錄音結束後主程式會把 WAV 轉檔（預設 MP3）
+REC_MIME = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
+            ".flac": "audio/flac", ".opus": "audio/ogg"}
+
+
+def offset(line, t0):
+    """這一句在錄音裡大約從第幾秒開始；算不出來回 None"""
+    if not t0 or not line.get("t"):
+        return None
+    off = line["t"] - t0 - _num(line.get("lag")) - speech_len(line.get("src")) - LEAD
+    return round(max(0.0, off), 1)
+
+
+def pick_rec(recs, source):
+    """這一句用哪一個錄音（雙向模式麥克風和電腦的聲音各錄一個檔）：回 recs 裡的位置；沒有錄音回 None"""
+    if not recs:
+        return None
+    want = "麥克風" if source == "mic" else "系統音訊"
+    for i, r in enumerate(recs):
+        if want in (r.get("path") or ""):
+            return i
+    return 0
+
+
 def mode_title(mode):
     """主程式的 --mode → 給人看的說明（印尼文 → 中文、印尼文 ↔ 中文、中文轉錄）"""
     m = str(mode or "")
@@ -62,6 +107,16 @@ def fold(raw):
             line = by_id.get(ev.get("id"))
             if line is not None and ev.get("text"):
                 line.setdefault("extra", {})[ev.get("tag") or ""] = ev["text"]
+            continue
+        if kind == "f":                               # r35：這一句被改正（edits 是空的＝改回去了）
+            line = by_id.get(ev.get("id"))
+            if line is not None:
+                line["src"] = ev.get("src") or line.get("src")
+                line["dst"] = ev.get("dst") if ev.get("dst") is not None else line.get("dst")
+                if ev.get("edits"):
+                    line["fixed"] = {"orig": ev.get("orig") or "", "edits": ev["edits"]}
+                else:
+                    line.pop("fixed", None)
             continue
         if kind not in ("s", "t"):
             continue
@@ -111,9 +166,13 @@ def langs_of(lines):
     return out
 
 
-def to_text(header, lines, only=None):
+def to_text(header, lines, only=None, notes=None):
     """逐字稿的文字檔（原作者記錄檔的格式，可以交給 --summarize）。
-    only＝語言代碼（r34）：每一句只留那一種語言的版本（原文或譯文），沒有那種語言的句子略過"""
+    only＝語言代碼（r34）：每一句只留那一種語言的版本（原文或譯文），沒有那種語言的句子略過。
+    notes＝即時紀要（r35）：接在最後面（交給 --summarize 的那一份不帶）"""
+    if notes:
+        from . import livenotes
+        return to_text(header, lines, only).rstrip("\n") + "\n" + livenotes.to_text(notes)
     if only:
         return _to_text_one(header, lines, only)
     out = []
@@ -150,6 +209,13 @@ def _to_text_one(header, lines, only):
     return "\n".join(out).rstrip() + "\n"
 
 
+def _last_notes(raw):
+    for ev in reversed(raw):
+        if ev.get("k") == "n" and isinstance(ev.get("notes"), dict):
+            return ev["notes"]
+    return None
+
+
 class Recorder:
     def __init__(self, base_dir):
         self.dir = Path(base_dir) / "group_data" / "live"
@@ -157,6 +223,8 @@ class Recorder:
         self.sid = None
         self.count = 0
         self.last = 0.0              # 最後一次有字幕（或這一場開始）的時間：太久沒有字幕自動結束（r33）看這個
+        self.run = None              # r35：主程式這一次執行的編號（started 帶來的）
+        self.rec_wait = []           # r35：比 started 早到的「錄音開始」，等這一場開始再記
 
     # ── 寫 ──
     def _path(self, sid):
@@ -172,8 +240,8 @@ class Recorder:
         except OSError:
             pass
 
-    def start(self, mode):
-        """新的一場（主程式送來 started）"""
+    def start(self, mode, run=None):
+        """新的一場（主程式送來 started）。run＝主程式這一次執行的編號"""
         with self.lock:
             now = time.time()
             sid = time.strftime("%Y%m%d_%H%M%S", time.localtime(now))
@@ -184,7 +252,11 @@ class Recorder:
             except OSError:
                 self.sid = None
                 return
-            self.sid, self.count, self.last = sid, 0, now
+            self.sid, self.count, self.last, self.run = sid, 0, now, run
+            for r in self.rec_wait:                    # 這一次執行先開始錄音、後送 started：現在補記
+                if run is not None and r.get("run") == run:
+                    self._append({"k": "r", "t0": r["t0"], "path": r["path"]})
+            self.rec_wait = []
             self._prune()
 
     def _prune(self):
@@ -199,13 +271,14 @@ class Recorder:
                 pass
 
     def on_event(self, line):
-        """WebUI 收到主程式的每一個事件都給這裡看一眼（只記，不攔）"""
+        """WebUI 收到主程式的每一個事件都給這裡看一眼。回 True＝這個事件只給這裡，不轉給看字幕的人（r35 的錄音位置）"""
         if not isinstance(line, str) or not line.startswith('{"type": "'):
             return
         head = line[10:32]
         if head.startswith("started"):
             try:
-                self.start(json.loads(line).get("mode"))
+                ev = json.loads(line)
+                self.start(ev.get("mode"), ev.get("run"))
             except ValueError:
                 pass
         elif head.startswith("transcription_extra"):
@@ -215,6 +288,14 @@ class Recorder:
                 return
             with self.lock:
                 self._append({"k": "x", "id": ev.get("id"), "tag": ev.get("lang"), "text": ev.get("text")})
+        elif head.startswith("transcription_fix"):
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                return
+            with self.lock:
+                self._append({"k": "f", "id": ev.get("id"), "src": ev.get("src_text"), "dst": ev.get("dst_text"),
+                              "orig": ev.get("orig_src"), "edits": ev.get("edits") or []})
         elif head.startswith("transcription"):
             try:
                 ev = json.loads(line)
@@ -226,7 +307,20 @@ class Recorder:
                 self.last = time.time()
                 self._append({"k": "s", "t": time.time(), "ts": ev.get("timestamp"), "id": ev.get("id"),
                               "source": ev.get("source"), "src_tag": ev.get("src_lang"), "src": ev.get("src_text"),
-                              "dst_tag": ev.get("dst_lang"), "dst": ev.get("dst_text")})
+                              "dst_tag": ev.get("dst_lang"), "dst": ev.get("dst_text"),
+                              "lag": _num(ev.get("asr_time")) + _num(ev.get("translate_time"))})
+        elif head.startswith("pcg_rec"):
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                return True
+            rec = {"t0": _num(ev.get("t0")) or time.time(), "path": str(ev.get("path") or ""), "run": ev.get("run")}
+            with self.lock:
+                if self.sid is not None and rec["run"] == self.run:
+                    self._append({"k": "r", "t0": rec["t0"], "path": rec["path"]})
+                else:                                 # 這一場的 started 還沒到（或是別一次執行的）：先留著
+                    self.rec_wait = (self.rec_wait + [rec])[-4:]
+            return True                               # 檔案路徑不用送給看字幕的人
 
     def typed(self, src, tgt, text, out):
         """打字回覆（r32）的一句"""
@@ -268,18 +362,99 @@ class Recorder:
             if n:
                 out.append({"id": sid, "started": header.get("started") or 0, "mode": header.get("mode") or "",
                             "title": mode_title(header.get("mode")), "lines": n, "current": sid == self.sid,
-                            "langs": langs_of(fold(raw))})
+                            "langs": langs_of(fold(raw)),
+                            "rec": any(r.get("k") == "r" and self._rec_file(r.get("path")) for r in raw),
+                            "notes": _last_notes(raw) is not None})
         return out
 
-    def text(self, sid, only=None):
-        """某一場的逐字稿文字；沒有這一場（或沒有內容）回 None。only＝只留這一種語言（r34）"""
+    def text(self, sid, only=None, notes=False):
+        """某一場的逐字稿文字；沒有這一場（或沒有內容）回 None。only＝只留這一種語言（r34）；
+        notes＝最後面附上即時紀要（r35）"""
         if not _ID_RE.match(str(sid or "")):
             return None
         header, raw = self._read(sid)
         lines = fold(raw) if header is not None else []
         if not lines or (only and only not in langs_of(lines)):
             return None
-        return to_text(header, lines, only)
+        return to_text(header, lines, only, _last_notes(raw) if notes else None)
+
+    # ── r35：即時紀要 ──
+    def set_notes(self, notes):
+        with self.lock:
+            self._append({"k": "n", "t": time.time(), "notes": notes})
+
+    def notes(self, sid=None):
+        """某一場（沒給＝正在進行的這一場）最新的即時紀要；沒有回 None"""
+        sid = sid or self.sid
+        if not _ID_RE.match(str(sid or "")):
+            return None
+        header, raw = self._read(sid)
+        return _last_notes(raw) if header is not None else None
+
+    def current(self):
+        """正在進行的這一場：(開頭那一筆, 每一句)；沒有回 (None, [])"""
+        if self.sid is None:
+            return None, []
+        header, raw = self._read(self.sid)
+        return (header, fold(raw)) if header is not None else (None, [])
+
+    # ── r35：逐字稿畫面（點一句回放） ──
+    def _rec_file(self, rel):
+        """主程式報的錄音路徑 → 現在真的在的檔案（錄完會轉檔，副檔名會變）；只認 recordings 資料夾裡的"""
+        base = self.dir.parent.parent
+        root = (base / "recordings").resolve()
+        try:
+            p = (base / str(rel or "")).resolve()
+        except (OSError, ValueError):
+            return None
+        if root not in p.parents:
+            return None
+        for ext in REC_EXT:
+            q = p.with_suffix(ext)
+            if q.is_file() and q.suffix.lower() in REC_MIME:
+                # 轉檔中 WAV 和 MP3 會同時存在：WAV 還在就用 WAV（MP3 還沒寫完）
+                return q
+        return None
+
+    def detail(self, sid):
+        """逐字稿畫面要的全部：每一句（含在錄音裡大約第幾秒）、錄音、即時紀要；沒有這一場回 None"""
+        if not _ID_RE.match(str(sid or "")):
+            return None
+        header, raw = self._read(sid)
+        lines = fold(raw) if header is not None else []
+        if not lines:
+            return None
+        recs = [r for r in raw if r.get("k") == "r"]
+        files = [self._rec_file(r.get("path")) for r in recs]
+        out = []
+        for ln in lines:
+            row = {"k": ln.get("k"), "id": ln.get("id"), "source": ln.get("source") or "",
+                   "ts": ln.get("ts") or time.strftime("%H:%M:%S", time.localtime(ln.get("t") or 0)),
+                   "v": [{"lang": c, "tag": tag, "text": text} for c, tag, text in _versions(ln)]}
+            if ln.get("fixed"):
+                row["fixed"] = ln["fixed"]
+            i = pick_rec(recs, ln.get("source")) if ln.get("k") == "s" else None
+            if i is not None and files[i] is not None:
+                off = offset(ln, recs[i].get("t0"))
+                if off is not None:
+                    row["rec"], row["off"] = i, off
+            out.append(row)
+        return {"id": sid, "started": header.get("started") or 0, "mode": header.get("mode") or "",
+                "title": mode_title(header.get("mode")), "running": sid == self.sid, "lines": out,
+                "langs": langs_of(lines), "notes": _last_notes(raw),
+                "recs": [{"n": i, "ok": f is not None, "name": f.name if f is not None else ""}
+                         for i, f in enumerate(files)]}
+
+    def rec_path(self, sid, n):
+        """某一場的第 n 個錄音檔；沒有回 None"""
+        if not _ID_RE.match(str(sid or "")):
+            return None
+        header, raw = self._read(sid)
+        recs = [r for r in raw if r.get("k") == "r"] if header is not None else []
+        try:
+            return self._rec_file(recs[int(n)].get("path")) if 0 <= int(n) < len(recs) else None
+        except (TypeError, ValueError):
+            return None
 
     def recent(self):
         """正在進行的這一場的每一句（給「AI 重新翻譯並解釋」拿剛才那一段，r34）；沒有就是空的"""

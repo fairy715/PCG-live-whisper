@@ -88,7 +88,13 @@ class SimpleFlow(unittest.TestCase):
         self.said = []
 
         class _Desk:                      # 打字回覆（r32）：假的主程式，照方向回一句
-            async def ask(_s, text, src, tgt, timeout=30, kind="say"):
+            async def ask(_s, text, src, tgt, timeout=30, kind="say", extra=None):
+                if kind == "fix_answer":               # r35：同仁對「是不是 ○○」的回答
+                    self.said.append((kind, src, tgt, extra))
+                    return {"ok": src != "FAIL"}
+                if kind == "llm":                      # r35：即時紀要（背景通道）
+                    self.said.append((kind, text))
+                    return self.llm_says
                 self.said.append((text, src, tgt) if kind == "say" else (kind, text, tgt))
                 if kind == "explain":                  # r34：沒看懂？AI 重新翻譯並解釋
                     return {"ok": False, "code": "say_timeout"} if "TIMEOUT" in text else \
@@ -103,13 +109,18 @@ class SimpleFlow(unittest.TestCase):
             live_args=lambda: self.args,
             set_view_password=self.view_pw.append, gpu_alive=lambda h, p: self.gpu_up,
             update_hooks={"github_fetch": self._no_github, "launch": self.launched.append}, stop_live=stop_live,
-            reply=_Desk(), transcript=self.tr)
+            reply=_Desk(), transcript=self.tr, reply_bg=_Desk(), broadcast=self._broadcast)
         self.c = TestClient(app)
         self.h = {"X-Client-Id": "browserA1234"}
 
     @staticmethod
     def _no_github(url):
         raise OSError("offline")
+
+    llm_says = {"ok": False, "code": "say_timeout"}
+
+    async def _broadcast(self, msg):
+        self.__dict__.setdefault("sent", []).append(json.loads(msg))
 
     def tearDown(self):
         shutil.rmtree(self.base, ignore_errors=True)
@@ -445,6 +456,133 @@ class SimpleFlow(unittest.TestCase):
         self.assertEqual(self.c.get(f"/simple/live/transcript/{sid}.txt?lang=vi").status_code, 404)
         self.assertIn("Selamat pagi", self.c.get(f"/simple/live/transcript/{sid}.txt?lang=../x").content.decode("utf-8-sig"))
 
+    def test_live_notes_are_written_during_the_meeting(self):
+        """r35：即時紀要——伺服器模式、字幕進行中，新的句子夠多就請大模型整理一次；看字幕的人都看得到"""
+        import asyncio
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        tick = lambda now=None: asyncio.run(self.q.notes_tick(now))
+        self._session(*[(f"Kalimat {i}", f"第 {i} 句") for i in range(1, 6)])
+        self.assertFalse(self.c.get("/api/simple/live").json()["notes"])            # 本機模式沒有大模型
+        self.assertIsNone(tick(time.time() + 300))
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "password_hash": "h:staff1"}}), encoding="utf-8")
+        self.assertTrue(self.c.get("/api/simple/live").json()["notes"])
+        self.assertEqual(self.c.get("/api/simple/live/notes", headers=self.h).json(), {"ok": True, "enabled": True, "notes": None})
+        self.assertIsNone(tick(time.time() + 5))                                    # 才剛開始：等一下再整理
+        self.assertEqual(self.said, [])
+        self.assertIsNone(tick(time.time() + 60))                                   # 大模型沒有回應：這次沒有紀要
+        self.assertEqual(self.said[-1][0], "llm")
+        self.assertIn("#5 [14:30:04] 第 5 句", self.said[-1][1])
+        self.llm_says = {"ok": True, "text": '{"summary":"談了五句。","topics":[{"title":"開場","at":1}],'
+                                             '"decisions":[],"todos":[{"text":"確認出貨","who":"Budi","at":77}]}'}
+        self.assertIsNone(tick(time.time() + 70))                                   # 剛失敗過：不會馬上再打一次
+        now = time.time() + 200
+        out = tick(now)
+        self.assertEqual((out["summary"], out["upto"], out["lang"]), ("談了五句。", 5, "zh"))
+        self.assertEqual(out["todos"], [{"text": "確認出貨", "at": None, "who": "Budi"}])      # 亂填的句子編號拿掉
+        self.assertEqual(self.sent[-1], {"type": "pcg_notes", "notes": out})
+        self.assertIsNone(tick(now + 300))                                          # 沒有新的句子：不整理
+        self.tr.on_event(json.dumps({"type": "transcription", "source": "main", "src_lang": "ID", "src_text": "Terima kasih",
+                                     "dst_lang": "中", "dst_text": "謝謝", "timestamp": "14:31:00", "id": 6}))
+        self.llm_says = {"ok": True, "text": '{"summary":"談了六句。","topics":[],"decisions":[{"text":"星期五出貨","at":6}]}'}
+        n = len(self.said)
+        self.assertIsNone(tick(now + 50))                                           # 只多一句：再等一下
+        out = tick(now + 200)                                                       # 很久沒整理：一句也整理
+        self.assertEqual(len(self.said), n + 1)
+        self.assertIn("談了五句。", self.said[-1][1])                               # 上一版的摘要交給大模型接著寫
+        self.assertNotIn("第 5 句", self.said[-1][1])                               # 只給新的句子
+        self.assertEqual((out["summary"], out["upto"]), ("談了六句。", 6))
+        self.assertEqual([x["text"] for x in out["topics"]], ["開場"])               # 舊的重點留著
+        # 分享出去的手機：要同仁密碼；有密碼就看得到
+        self.local = False
+        phone = {"X-Client-Id": "phoneD345678"}
+        self.assertEqual(self.c.get("/api/simple/live/notes", headers=phone).status_code, 401)
+        got = self.c.get("/api/simple/live/notes", headers={**phone, "X-Simple-Token": "staff1"}).json()
+        self.assertEqual(got["notes"]["summary"], "談了六句。")
+        self.local = True
+        # 下載的逐字稿最後面附紀要；只要一種語言的版本、交給大模型整理會議紀錄的那一份不附
+        sid = self.tr.sid
+        self.assertIn("- 星期五出貨", self.c.get(f"/simple/live/transcript/{sid}.txt").content.decode("utf-8-sig"))
+        self.assertNotIn("即時紀要", self.c.get(f"/simple/live/transcript/{sid}.txt?lang=zh").content.decode("utf-8-sig"))
+        # IT 關掉了、按了暫停、處理錄音檔：都不整理
+        self.tr.on_event(json.dumps({"type": "transcription", "source": "main", "src_lang": "ID", "src_text": "Lagi",
+                                     "dst_lang": "中", "dst_text": "再來", "timestamp": "14:32:00", "id": 7}))
+        (self.base / ".webui_pause").write_text("1")
+        self.assertIsNone(tick(now + 900))
+        (self.base / ".webui_pause").unlink()
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "live_notes": False}}), encoding="utf-8")
+        self.assertIsNone(tick(now + 900))
+        self.assertFalse(self.c.get("/api/simple/live").json()["notes"])
+        self.assertEqual(self.c.get("/api/simple/live/notes", headers=self.h).json()["notes"], None)
+
+    def test_fix_answers_go_to_the_engine_only_from_this_computer(self):
+        """r35：開會中改正聽錯的詞——同仁回答「是不是 ○○」或按「改回去」，交給主程式"""
+        post = lambda **b: self.c.post("/api/simple/live/fix", json=b)
+        self.assertEqual(post(id=3, **{"from": "布迪", "to": "Budi", "ok": True}).json()["code"], "say_not_running")
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        self.assertFalse(self.c.get("/api/simple/live").json()["fix"])              # 預設關
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "live_fix": True}}), encoding="utf-8")
+        self.assertTrue(self.c.get("/api/simple/live").json()["fix"])
+        self.assertTrue(post(id="3", **{"from": " 布迪 ", "to": "Budi", "ok": True}).json()["ok"])
+        self.assertEqual(self.said[-1], ("fix_answer", "布迪", "Budi", {"ok": True, "line": 3}))
+        self.assertTrue(post(**{"from": "寶城", "to": "寶成"}).json()["ok"])         # 改回去；沒有句子編號也可以
+        self.assertEqual(self.said[-1], ("fix_answer", "寶城", "寶成", {"ok": False, "line": None}))
+        self.assertEqual(post(id=1, **{"from": "", "to": "Budi"}).status_code, 400)
+        self.assertEqual(post(id=1, **{"from": "FAIL", "to": "x"}).status_code, 502)
+        self.local = False
+        self.assertEqual(post(id=1, **{"from": "a", "to": "b"}).status_code, 403)
+
+    def test_transcript_page_and_recording_replay(self):
+        """r35：逐字稿畫面——每一句、即時紀要；有錄音的話點一句回放（瀏覽器會只要檔案的其中一段）"""
+        sid = self._session(("Selamat pagi", "早安"), ("Terima kasih", "謝謝"))
+        (self.base / "recordings").mkdir()
+        audio = bytes(range(256)) * 40
+        (self.base / "recordings" / "錄音_印尼翻中_20261129_143000.wav").write_bytes(audio)
+        self.assertEqual(self.c.get(f"/simple/live/recording/{sid}/0").status_code, 404)     # 這一場還沒有錄音
+        self.tr.on_event(json.dumps({"type": "pcg_rec", "t0": time.time() - 30, "run": None,
+                                     "path": "recordings/錄音_印尼翻中_20261129_143000.wav"}, ensure_ascii=False))
+        self.tr.set_notes({"summary": "打招呼。", "lang": "zh", "upto": 2, "topics": [{"text": "開場", "at": 1}]})
+        self.assertIn("PCG", self.c.get(f"/simple/live/view/{sid}").text)
+        d = self.c.get(f"/api/simple/live/transcript/{sid}").json()
+        self.assertEqual((d["ok"], d["mode"], len(d["lines"]), d["langs"]), (True, "id2zh", 2, ["id", "zh"]))
+        self.assertEqual(d["recs"], [{"n": 0, "ok": True, "name": "錄音_印尼翻中_20261129_143000.wav"}])
+        self.assertEqual(d["lines"][0]["rec"], 0)
+        self.assertGreaterEqual(d["lines"][0]["off"], 0)
+        self.assertEqual(d["notes"]["topics"], [{"text": "開場", "at": 1}])
+        self.assertFalse(d["running"])                                              # 沒有在跑字幕
+        self.assertTrue(self.c.get("/api/simple/live/transcripts").json()["sessions"][0]["rec"])
+        r = self.c.get(f"/simple/live/recording/{sid}/0")
+        self.assertEqual((r.status_code, r.headers["accept-ranges"], r.headers["content-type"], r.content),
+                         (200, "bytes", "audio/wav", audio))
+        r = self.c.get(f"/simple/live/recording/{sid}/0", headers={"Range": "bytes=1000-1999"})
+        self.assertEqual((r.status_code, r.headers["content-range"], r.content),
+                         (206, f"bytes 1000-1999/{len(audio)}", audio[1000:2000]))
+        r = self.c.get(f"/simple/live/recording/{sid}/0", headers={"Range": "bytes=-16"})
+        self.assertEqual((r.status_code, r.content), (206, audio[-16:]))
+        self.assertEqual(self.c.get(f"/simple/live/recording/{sid}/0", headers={"Range": "bytes=999999-"}).status_code, 416)
+        self.assertEqual(self.c.get(f"/simple/live/recording/{sid}/1").status_code, 404)
+        self.assertEqual(self.c.get("/api/simple/live/transcript/20200101_000000").status_code, 404)
+        # 只能在收音的這台電腦上看、聽
+        self.local = False
+        self.assertEqual(self.c.get(f"/simple/live/view/{sid}").status_code, 403)
+        self.assertEqual(self.c.get(f"/api/simple/live/transcript/{sid}").status_code, 403)
+        self.assertEqual(self.c.get(f"/simple/live/recording/{sid}/0").status_code, 403)
+
+    def test_pages_keep_the_r35_guards(self):
+        """r35：問一次、改回去只在收音的這台電腦；紀要按鈕只在有大模型時出現；回放的位置來自伺服器的估算"""
+        live = (ROOT / "group" / "live.html").read_text(encoding="utf-8")
+        view = (ROOT / "group" / "transcript.html").read_text(encoding="utf-8")
+        admin = (ROOT / "group" / "admin.html").read_text(encoding="utf-8")
+        self.assertIn("function onFixAsk(ev){if(!state.local||", live)
+        self.assertIn("state.local&&state.running&&!state.ended?`<button type=\"button\" data-fx=", live)
+        self.assertIn("const on=!!state.notesOn&&(state.running||!!state.notes)&&!state.ended", live)
+        self.assertIn("else if(ev.type==='transcription_fix')onFix(ev);", live)
+        self.assertIn("au.currentTime=ln.off", view)
+        self.assertIn("'/simple/live/recording/'+data.id+'/'+n", view)
+        for box in ("liveNotes", "liveFix", "liveRec"):
+            self.assertIn(f'id="{box}"', admin)
+
     def test_pages_keep_the_r34_guards(self):
         """r34：大字區與清單的順序、AI 解釋只在有大模型時出現、音量條沒有資料時不顯示"""
         live = (ROOT / "group" / "live.html").read_text(encoding="utf-8")
@@ -729,6 +867,27 @@ class AdminPage(SimpleFlow):
         # 改密碼要舊密碼
         self.assertEqual(self.post("/api/simple/admin/password", {"new": "newpass2"}).status_code, 401)
         self.assertTrue(self.post("/api/simple/admin/password", {"new": "newpass2"}, "itpass1").json()["ok"])
+
+    def test_it_switches_for_notes_corrections_and_recording(self):
+        """r35：IT 設定頁的三個開關——即時紀要預設開，改正聽錯的詞、同時錄音預設關"""
+        self.post("/api/simple/admin/password", {"new": "itpass1"})
+        tok = {"X-IT-Token": "itpass1"}
+        st = self.c.get("/api/simple/admin/state", headers=tok).json()["state"]
+        self.assertEqual((st["live_notes"], st["live_fix"], st["live_record"]), (True, False, False))
+        r = self.post("/api/simple/admin/save", {"backend": "local", "live_notes": False, "live_fix": True,
+                                                  "live_record": True}, "itpass1")
+        self.assertTrue(r.json()["ok"], r.text)
+        s = json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"]
+        self.assertEqual((s["live_notes"], s["live_fix"], s["live_record"]), (False, True, True))
+        st = self.c.get("/api/simple/admin/state", headers=tok).json()["state"]
+        self.assertEqual((st["live_notes"], st["live_fix"], st["live_record"]), (False, True, True))
+        r = self.c.post("/api/simple/live", json={"scenario": "id"})
+        self.assertTrue(r.json()["ok"], r.text)
+        self.assertTrue(self.started[-1]["record"])                                 # 開始字幕時交代主程式錄音
+        # 沒帶這幾個欄位的存檔（舊的頁面）不會動到它們
+        self.assertTrue(self.post("/api/simple/admin/save", {"backend": "local"}, "itpass1").json()["ok"])
+        s = json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"]
+        self.assertEqual((s["live_notes"], s["live_fix"], s["live_record"]), (False, True, True))
 
     def test_save_switches_to_server(self):
         self.post("/api/simple/admin/password", {"new": "itpass1"})
