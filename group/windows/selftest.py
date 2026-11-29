@@ -387,9 +387,12 @@ def live_fix_check():
         finally:
             t._pcg_tr_note["building"] = False
         fx.check(1)
-        ev = t._webui_queue.get_nowait()
-        if ev.get("type") != "transcription_fix" or ev.get("src_text") != "訂單星期五送到寶成的倉庫":
-            raise RuntimeError(f"沒有照規則改正：{ev}")
+        got = []                                     # 佇列裡還有載入模型的進度事件：只看改正的那一個
+        while not t._webui_queue.empty():
+            got.append(t._webui_queue.get_nowait())
+        ev = next((e for e in got if e.get("type") == "transcription_fix"), None)
+        if ev is None or ev.get("src_text") != "訂單星期五送到寶成的倉庫":
+            raise RuntimeError(f"沒有照規則改正：{ev or got}")
         if not str(ev.get("dst_text") or "").strip() or ev["dst_text"] == "x":
             raise RuntimeError(f"改正後沒有重新翻譯：{ev}")
     finally:
