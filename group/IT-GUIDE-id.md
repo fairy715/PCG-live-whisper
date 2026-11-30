@@ -553,6 +553,23 @@ Bagian "Lainnya" di halaman pengaturan punya tiga sakelar baru. Berlaku untuk se
 
 "Nama baru ditanyakan sekali, hanya memperbaiki kata yang bunyinya mirip" dan catatan langsung mengikuti [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); tabel pinyin berasal dari proyek itu (lihat `group/data/README.md`). Kode dan prompt ditulis sendiri untuk edisi ini.
 
+### Menyambungkan gateway AI perusahaan, dan memilih model suara dari daftar (r36)
+
+Bila perusahaan punya gateway AI yang kompatibel dengan OpenAI (misalnya dibuat dengan LiteLLM, menyediakan model teks dan model suara dari alamat yang sama), tidak perlu mengubah program. Cukup isi di halaman pengaturan:
+
+| Yang disambungkan | Tempatnya | Caranya |
+|---|---|---|
+| Model teks untuk terjemahan dan notulen | "LLM", jenis "Layanan AI eksternal (OpenAI, DeepSeek, Gemini…)" | Isi alamat gateway sampai `/v1`, isi kunci, centang "Ini server di dalam perusahaan" → "Uji koneksi LLM" → pilih "Model terjemahan" dan "Model notulen (ringkasan)" dari daftar tarik-turun |
+| Model pengenalan suara | "API pengenalan suara", centang "Gunakan API untuk pengenalan suara" | Alamat yang sama (sampai `/v1`), isi kunci, centang "Ini layanan di dalam perusahaan" → "Uji koneksi" → pilih pada "Model di server" |
+
+- **Model suara cukup dipilih** (baru di r36): saat "Uji koneksi", program sekaligus meminta daftar model dari server (`GET /models`) dan menampilkannya di "Model di server". Nama yang tampak seperti pengenalan suara (transcribe, whisper, asr, stt…) di bagian atas, sisanya di "Model lain"; yang dipilih langsung terisi di kolom "Model". Sebelumnya nama harus diketik, padahal nama model di gateway dibuat sendiri dan mudah salah ketik.
+- Menguji dengan "Model" kosong: bila nama bawaan (`gpt-4o-transcribe`) tidak ada di server ini, program tidak mencobanya; Anda diminta memilih dari daftar lalu menguji sekali lagi.
+- Bila server tidak punya API `/models` atau kuncinya salah, daftar tidak muncul dan nama diketik seperti biasa. Bila alamat diubah, daftar disembunyikan (itu milik server lain).
+- Selalu centang "Ini … di dalam perusahaan": gateway memakai nama domain, dan tanpa centang akan dianggap layanan eksternal sehingga karyawan melihat pemberitahuan "dikirim ke luar perusahaan".
+- **Yang tidak bisa**: model suara yang berupa streaming realtime (Realtime API lewat WebSocket, bukan `/audio/transcriptions`) belum didukung. Untuk model teks berjenis penalaran, program tidak mengirim "tingkat penalaran", sehingga terjemahan bisa lambat; laporkan bila subtitle tertinggal.
+
+**Sejauh mana sudah diverifikasi** (2026-11-30): uji unit; gateway tiruan yang dioperasikan di browser (uji dengan kolom kosong → pilih model → uji lagi berhasil, kunci salah, alamat diubah; antarmuka Mandarin, Inggris, dan Indonesia). Satu lokasi melaporkan "Uji koneksi" berhasil ke gateway LiteLLM perusahaan; **mutu pengenalan dan kecepatan terjemahan di rapat nyata belum dilaporkan**.
+
 ## ③ Komputer karyawan yang perlu subtitle langsung
 
 ### Windows

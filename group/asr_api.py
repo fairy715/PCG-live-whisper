@@ -10,6 +10,7 @@ IT 設定頁填「網址、金鑰、模型」之後，語音辨識改交給這�
 import io
 import ipaddress
 import json
+import re
 import uuid
 import wave
 from urllib import error as _uerr
@@ -213,6 +214,45 @@ def chunks(spans, total, max_s=MAX_CHUNK_S, pad=0.2):
     if cur_s is not None:
         out.append((cur_s, cur_e, False))
     return [((s, e) if hard else (max(0, s - padn), min(total, e + padn))) for s, e, hard in out if e > s]
+
+
+# 名稱看起來是語音辨識用的模型（閘道通常把文字模型和語音模型列在一起）：選單裡排前面
+_SPEECH_NAME = re.compile(r"transcri|whisper|speech|asr|stt|audio|voice", re.I)
+_TEXT_NAME = re.compile(r"text|chat|translat|embed|llm", re.I)     # 例如 transcribe-text-xxx 是整理文字用的，不是辨識聲音
+MODELS_MAX = 300
+
+
+def speech_like(name):
+    """只看名稱猜的，用來排順序；猜錯也只是排在後面那一組，一樣選得到"""
+    s = str(name or "")
+    return bool(_SPEECH_NAME.search(s)) and not _TEXT_NAME.search(s)
+
+
+def list_models(cfg, timeout=10, opener=None):
+    """伺服器上有哪些模型（OpenAI 相容的 GET /models；r36）：IT 設定頁用選的，不用自己打模型名稱。
+    名稱像語音辨識的排前面，其餘照伺服器給的順序。查不到（沒有這支 API、金鑰不對、連不上）回 []"""
+    req = _ureq.Request(clean_url(cfg.get("url")) + "/models", method="GET")
+    req.add_header("Accept", "application/json")
+    req.add_header("User-Agent", "pcg-meeting-translator")
+    if cfg.get("key"):
+        req.add_header("Authorization", "Bearer " + str(cfg["key"]))
+    try:
+        with (opener or _ureq.urlopen)(req, timeout=timeout) as resp:
+            data = json.loads(resp.read(4 * 1024 * 1024).decode("utf-8", "replace"))
+    except Exception:  # noqa: BLE001
+        return []
+    rows = data.get("data") if isinstance(data, dict) else data
+    out, seen = [], set()
+    for row in rows if isinstance(rows, list) else []:
+        name = row.get("id") or row.get("name") if isinstance(row, dict) else row
+        name = str(name or "").strip()
+        if not name or len(name) > 80 or name in seen or any(c in name for c in "\r\n\t\"<>"):
+            continue
+        seen.add(name)
+        out.append(name)
+        if len(out) >= MODELS_MAX:
+            break
+    return [m for m in out if speech_like(m)] + [m for m in out if not speech_like(m)]
 
 
 def test(cfg, opener=None):

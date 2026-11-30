@@ -202,6 +202,7 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
           <label class="f"><span data-t="asr_api_model"></span><input type="text" id="asrApiModel" maxlength="80" list="asrModels" placeholder="gpt-4o-transcribe"></label>
           <label class="f"><span id="asrKeyLabel"></span><input type="password" id="asrKey" autocomplete="off" placeholder="sk-… / gsk_…"></label>
         </div>
+        <label class="f" id="asrPickWrap" hidden><span id="asrPickLabel"></span><select id="asrPick"></select></label>
         <datalist id="asrModels"><option value="gpt-4o-transcribe"><option value="gpt-4o-mini-transcribe"><option value="whisper-1"><option value="whisper-large-v3-turbo"><option value="whisper-large-v3"></datalist>
         <label class="check" id="asrClearWrap" hidden><input type="checkbox" id="asrClear"><span data-t="asr_clear_key"></span></label>
         <label class="check"><input type="checkbox" id="asrInternal"><span data-t="asr_internal"></span></label>
@@ -321,6 +322,7 @@ zh:{test_llm:"測試大模型連線",test_gpu:"測試 GPU 伺服器",test_nothin
   models_offline:'不能上網的電腦：把發布頁「model-packs」的 catalog.json 與模型包檔案放到上方「更新」的公司共用資料夾（或它的 models 子資料夾）。',
   m_lang:'語言',m_live:'即時字幕',m_file:'錄音檔',m_mt:'本機翻譯',m_builtin:'內建（照上方的本機模型）',m_m2m:'M2M100（內建，快）',
   live_notes:'即時紀要：開會中自動整理重點、決定的事和待辦（伺服器模式）',live_notes_note:'字幕畫面多一個「紀要」按鈕，每隔一兩分鐘把新的字幕交給大模型整理，點其中一條會跳到那一句；字幕結束後跟逐字稿一起留著。用的是翻譯的那個大模型，大約每分鐘多一次請求。本機模式沒有大模型，不會出現。',live_fix:'開會中改正聽錯的詞（伺服器模式；每一句字幕會多問大模型一次）',live_fix_note:'人名、廠區、料號、同音字聽錯時，大模型參考前後文、詞庫和「這場會議的資料」提出修正；只有讀音或拼法相近、而且是詞庫裡的詞或同音字才直接改，新的名字會先在字幕機上問一次「是不是 ○○」。改過的句子有標記，可以改回去。大模型的請求量會加倍，伺服器不夠快時字幕不會變慢，只是來不及檢查的句子就不改。預設關閉，建議先在一場會議試過再全面打開。',live_rec:'即時字幕同時錄音（字幕結束後，逐字稿可以點一句回放那一段）',live_rec_note:'錄音存在這台電腦程式資料夾的 recordings 裡，不會上傳、也不會自動刪除，請定期清理。只能在收音的這台電腦上聽。開會錄音請依公司規定先告知與會者。磁碟空間快滿時會自動停止錄音，字幕不受影響。',
+  asr_pick:'伺服器上的模型（{n} 個）：用選的就好，不用自己打',asr_pick_ph:'請選擇…',asr_pick_other:'其他模型',asr_pick_first:'已經連上伺服器。請先從下面「伺服器上的模型」選一個語音辨識的模型，再按一次「測試連線」。',
   idle_min:'太久沒有字幕就自動結束（分鐘，0＝不自動結束）',idle_note:'字幕機忘了關會一直佔著 CPU 和顯示卡；用語音辨識 API 時還會一直用額度。超過這個時間沒有新的字幕就自動結束，畫面會說明原因。同仁按了「暫停」的時間不算。',asr_usage:'今天這台電腦已經送出 {n} 次、約 {m} 分鐘的聲音；碰到用量上限 {k} 次。額度是整個帳號共用的，其他電腦送的不算在這裡。',m_bench_note:'實測錯誤率（越低越好）：公開的朗讀錄音、每種語言 {n} 句（{d}）。實際會議會比較高，模型之間的排名可以參考。內建的 Whisper small：{r}',m_bench:'實測錯誤率：{r}',m_bench_one:'{l} {a}%',m_bench_vs:'（內建 {b}%）',m_bench_cpu:'沒有顯示卡時，處理時間是聲音長度的 {x} 倍',m_bench_slow:'：一般電腦很難跟上即時字幕，建議有 NVIDIA 顯示卡',m_bench_sep:'、',m_lang_zhen:'中英夾雜',
   m_none_inst:'還沒有安裝模型包',m_none_avail:'清單是空的（按「重新整理清單」）',m_install:'安裝',m_update:'更新',m_remove:'移除',
   m_confirm_remove:'確定要移除「{n}」？用到它的語言會改回內建模型。',m_dl:'下載中 {a}／{b} MB',m_inst_ing:'安裝中…',m_failed:'安裝失敗：{e}',
@@ -373,6 +375,7 @@ en:{test_llm:"Test the LLM connection",test_gpu:"Test the GPU server",test_nothi
   models_offline:'Computers without internet: put catalog.json and the pack files from the "model-packs" release page in the shared folder set under Updates (or its models subfolder).',
   m_lang:'Language',m_live:'Live subtitles',m_file:'Recordings',m_mt:'Local translation',m_builtin:'Built-in (local models above)',m_m2m:'M2M100 (built-in, fast)',
   live_notes:'Live notes: summarize key points, decisions and to-dos during the meeting (server mode)',live_notes_note:'The subtitle screen gets a “Notes” button. Every minute or two the new subtitles are sent to the LLM to be summarized; click an item to jump to that sentence. The notes are kept with the transcript after the session. It uses the translation model, about one extra request per minute. Not shown in local mode, which has no LLM.',live_fix:'Correct misheard words during the meeting (server mode; one extra LLM request per subtitle)',live_fix_note:'When a name, site, part number or homophone is misheard, the LLM proposes a correction using the context, the glossary and the “meeting materials”. It is applied directly only when the sound or spelling is close and the word is in the glossary or is a homophone; a new name is first asked once on the subtitle computer (“Is it …?”). Corrected sentences are marked and can be reverted. LLM requests double; if the server is not fast enough subtitles are not delayed, sentences that cannot be checked in time are simply left as they are. Off by default; try it in one meeting before enabling it everywhere.',live_rec:'Record audio during live subtitles (afterwards, click a sentence in the transcript to replay that part)',live_rec_note:'Recordings are saved in the recordings folder of the program on this computer. They are not uploaded and not deleted automatically; clean them up regularly. They can only be played on the subtitle computer. Tell participants before recording, as company rules require. Recording stops automatically when the disk is nearly full; subtitles are not affected.',
+  asr_pick:'Models on the server ({n}): just pick one, no typing needed',asr_pick_ph:'Choose…',asr_pick_other:'Other models',asr_pick_first:'Connected to the server. Pick a speech recognition model under “Models on the server” below, then click “Test connection” again.',
   idle_min:'End automatically after this long without subtitles (minutes, 0 = never)',idle_note:'A subtitle computer left on keeps using the CPU and graphics card, and with the speech recognition API it keeps using quota. After this long without a new subtitle the session ends and the screen says why. Time while staff have pressed “Pause” does not count.',asr_usage:'Today this computer has sent {n} requests, about {m} minutes of audio, and hit the usage limit {k} times. The quota is shared by the whole account; other computers are not counted here.',m_bench_note:'Measured error rate (lower is better): public read-speech recordings, {n} sentences per language ({d}). Real meetings are higher; the ranking between models is a useful guide. Built-in Whisper small: {r}',m_bench:'Measured error rate: {r}',m_bench_one:'{l} {a}%',m_bench_vs:' (built-in {b}%)',m_bench_cpu:'Without a graphics card, processing takes {x}× the audio length',m_bench_slow:': hard to keep up with live subtitles on an ordinary computer; an NVIDIA card is recommended',m_bench_sep:', ',m_lang_zhen:'Mixed Chinese-English',
   m_none_inst:'No model packs installed yet',m_none_avail:'The list is empty (click “Refresh list”)',m_install:'Install',m_update:'Update',m_remove:'Remove',
   m_confirm_remove:'Remove “{n}”? Languages that use it go back to the built-in model.',m_dl:'Downloading {a} / {b} MB',m_inst_ing:'Installing…',m_failed:'Install failed: {e}',
@@ -425,6 +428,7 @@ id:{test_llm:"Uji koneksi LLM",test_gpu:"Uji server GPU",test_nothing:"Alamat be
   models_offline:'Komputer tanpa internet: taruh catalog.json dan file paket dari halaman rilis "model-packs" di folder bersama yang diatur di Pembaruan (atau subfolder models-nya).',
   m_lang:'Bahasa',m_live:'Subtitle langsung',m_file:'Rekaman',m_mt:'Terjemahan lokal',m_builtin:'Bawaan (model lokal di atas)',m_m2m:'M2M100 (bawaan, cepat)',
   live_notes:'Catatan langsung: merangkum poin penting, keputusan, dan tindak lanjut selama rapat (mode server)',live_notes_note:'Layar subtitle mendapat tombol “Catatan”. Setiap satu-dua menit subtitle baru dikirim ke LLM untuk dirangkum; klik salah satu butir untuk melompat ke kalimat itu. Catatan disimpan bersama transkrip setelah sesi selesai. Memakai model terjemahan, sekitar satu permintaan tambahan per menit. Tidak muncul di mode lokal karena tidak ada LLM.',live_fix:'Perbaiki kata yang salah dengar selama rapat (mode server; satu permintaan LLM tambahan per subtitle)',live_fix_note:'Bila nama, lokasi pabrik, nomor part, atau kata sebunyi salah dengar, LLM mengusulkan perbaikan berdasarkan konteks, glosarium, dan “materi rapat ini”. Langsung diperbaiki hanya bila bunyi atau ejaannya mirip dan katanya ada di glosarium atau merupakan kata sebunyi; nama baru ditanyakan dulu sekali di komputer subtitle (“Apakah maksudnya …?”). Kalimat yang diperbaiki diberi tanda dan bisa dikembalikan. Permintaan ke LLM menjadi dua kali lipat; bila server kurang cepat subtitle tidak melambat, kalimat yang tidak sempat diperiksa dibiarkan apa adanya. Bawaan mati; coba dulu di satu rapat sebelum diaktifkan untuk semua.',live_rec:'Rekam suara selama subtitle langsung (setelah selesai, klik satu kalimat di transkrip untuk memutar ulang bagian itu)',live_rec_note:'Rekaman disimpan di folder recordings pada folder program di komputer ini. Tidak diunggah dan tidak dihapus otomatis; bersihkan secara berkala. Hanya bisa didengar di komputer subtitle. Beri tahu peserta sebelum merekam sesuai aturan perusahaan. Perekaman berhenti otomatis bila disk hampir penuh; subtitle tidak terpengaruh.',
+  asr_pick:'Model di server ({n}): cukup pilih, tidak perlu mengetik',asr_pick_ph:'Pilih…',asr_pick_other:'Model lain',asr_pick_first:'Sudah tersambung ke server. Pilih model pengenalan suara pada “Model di server” di bawah, lalu klik “Uji koneksi” sekali lagi.',
   idle_min:'Akhiri otomatis bila sekian lama tidak ada subtitle (menit, 0 = tidak pernah)',idle_note:'Komputer subtitle yang lupa dimatikan terus memakai CPU dan kartu grafis; dengan API pengenalan suara, kuota juga terus terpakai. Bila selama ini tidak ada subtitle baru, sesi diakhiri dan layar menjelaskan alasannya. Waktu saat karyawan menekan “Jeda” tidak dihitung.',asr_usage:'Hari ini komputer ini sudah mengirim {n} permintaan, sekitar {m} menit suara, dan {k} kali mencapai batas pemakaian. Kuota dipakai bersama satu akun; komputer lain tidak dihitung di sini.',m_bench_note:'Tingkat kesalahan hasil uji (makin rendah makin baik): rekaman bacaan publik, {n} kalimat per bahasa ({d}). Rapat sebenarnya lebih tinggi; urutan antarmodel bisa dijadikan acuan. Whisper small bawaan: {r}',m_bench:'Tingkat kesalahan hasil uji: {r}',m_bench_one:'{l} {a}%',m_bench_vs:' (bawaan {b}%)',m_bench_cpu:'Tanpa kartu grafis, waktu proses {x}× panjang suara',m_bench_slow:': sulit mengikuti subtitle langsung di komputer biasa; disarankan memakai kartu NVIDIA',m_bench_sep:', ',m_lang_zhen:'Campuran Mandarin-Inggris',
   m_none_inst:'Belum ada paket model yang terpasang',m_none_avail:'Daftar kosong (klik “Muat ulang daftar”)',m_install:'Pasang',m_update:'Perbarui',m_remove:'Hapus',
   m_confirm_remove:'Hapus “{n}”? Bahasa yang memakainya kembali ke model bawaan.',m_dl:'Mengunduh {a} / {b} MB',m_inst_ing:'Memasang…',m_failed:'Pemasangan gagal: {e}',
@@ -448,7 +452,7 @@ function applyLang(){
   $('loginTitle').textContent=t(firstTime?'set_pw_title':'login_title');$('loginNote').textContent=t(firstTime?'set_pw_note':'login_note');
   $('loginBtn').textContent=t(firstTime?'set_pw_btn':'login');
   $('staffPwLabel').textContent=t(state&&state.staff_password_set?'staff_pw_set':'staff_pw');
-  if(state){glInfo();asrVis()}
+  if(state){glInfo();asrVis();asrPickFill()}
   styleVis();
 }
 $('langSel').value=lang;$('langSel').onchange=()=>{lang=$('langSel').value;applyLang();if(typeof renderModels==='function')renderModels();if(state&&!$('rsBtn').disabled)rsShow()};
@@ -597,14 +601,29 @@ function asrVis(){
   $('asrKeyLabel').textContent=t(set?'asr_key_set':'asr_key');$('asrClearWrap').hidden=!set;
   destPaint();
 }
-['asrOn','asrInternal'].forEach(id=>$(id).addEventListener('change',asrVis));$('asrUrl').addEventListener('input',asrVis);
+['asrOn','asrInternal'].forEach(id=>$(id).addEventListener('change',asrVis));$('asrUrl').addEventListener('input',()=>{asrPickFill(null);asrVis()});
+/* r36：伺服器上的模型用選的——按「測試連線」時順便向伺服器要模型清單（公司的閘道模型名稱是自己取的）。
+   名稱像語音辨識的排前面；選了就填進「模型」欄位。網址改了，清單就收起來（那是別台伺服器的） */
+let asrPickList=null;
+function asrPickFill(j){
+  if(j!==undefined)asrPickList=j&&(j.models||[]).length?{models:j.models,speech:j.speech||0}:null;
+  const w=$('asrPickWrap'),s=$('asrPick'),L=asrPickList;w.hidden=!L;if(!L)return;
+  $('asrPickLabel').textContent=t('asr_pick',{n:L.models.length});
+  const opt=m=>`<option value="${escH(m)}">${escH(m)}</option>`,a=L.models.slice(0,L.speech),b=L.models.slice(L.speech);
+  s.innerHTML=`<option value="">${escH(t('asr_pick_ph'))}</option>`+a.map(opt).join('')+(a.length&&b.length?`<option disabled>── ${escH(t('asr_pick_other'))} ──</option>`:'')+b.map(opt).join('');
+  const cur=$('asrApiModel').value.trim();s.value=L.models.includes(cur)?cur:'';
+  $('asrModels').innerHTML=L.models.map(m=>`<option value="${escH(m)}">`).join('');
+}
+$('asrPick').onchange=()=>{const v=$('asrPick').value;if(!v)return;const f=$('asrApiModel');f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}))};
+$('asrApiModel').addEventListener('input',()=>{if(asrPickList)$('asrPick').value=asrPickList.models.includes($('asrApiModel').value.trim())?$('asrApiModel').value.trim():''});
 // 按服務的按鈕：填網址；模型是空的、或是別家服務的模型名稱時，換成這一家的第一個（自己填的名稱不動）
-document.querySelectorAll('[data-asr]').forEach(b=>b.onclick=()=>{$('asrUrl').value=b.dataset.asr;const own=b.dataset.models.split(','),m=$('asrApiModel').value.trim();if(!m||(ASR_KNOWN.includes(m)&&!own.includes(m)))$('asrApiModel').value=own[0];$('asrInternal').checked=false;asrVis()});
+document.querySelectorAll('[data-asr]').forEach(b=>b.onclick=()=>{asrPickFill(null);$('asrUrl').value=b.dataset.asr;const own=b.dataset.models.split(','),m=$('asrApiModel').value.trim();if(!m||(ASR_KNOWN.includes(m)&&!own.includes(m)))$('asrApiModel').value=own[0];$('asrInternal').checked=false;asrVis()});
 const asrBody=()=>({asr_api_enabled:$('asrOn').checked,asr_api_url:$('asrUrl').value,asr_api_model:$('asrApiModel').value,asr_api_key:$('asrKey').value,clear_asr_api_key:$('asrClear').checked,asr_api_internal:$('asrInternal').checked,llm_internal:$('llmInternal').checked});
 $('asrTest').onclick=async()=>{
   const b=$('asrTest'),r=$('asrRes');b.disabled=true;b.innerHTML='<span class="busy">'+ULI.connecting+escH(t('asr_testing'))+'</span>';r.hidden=true;
   const j=await api('/api/simple/admin/asr-test',asrBody());
-  b.disabled=false;b.textContent=t('asr_test');r.hidden=false;r.className='res '+(j.ok?'ok':'err');
+  b.disabled=false;b.textContent=t('asr_test');r.hidden=false;r.className='res '+(j.ok?'ok':j.code==='asr_pick_first'?'warn':'err');
+  asrPickFill(j);
   r.textContent=j.ok?t('asr_ok'):(j.code&&I18N.zh[j.code]?t(j.code):t(j.status===401||j.status===403?'asr_fail_401':j.status===404?'asr_fail_404':j.status===429?'asr_fail_429':'asr_fail',{m:(j.status?'HTTP '+j.status+' ':'')+(j.message||'')}));
 };
 function glInfo(){

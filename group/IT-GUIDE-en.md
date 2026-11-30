@@ -551,6 +551,23 @@ The "Other" section of the settings page has three new switches. They apply to t
 
 "Ask once for a new name, only correct words that sound alike" and the live notes follow [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); the pinyin table comes from that project (see `group/data/README.md`). The code and prompts were written for this edition.
 
+### Connecting a company AI gateway, and picking the speech model from a list (r36)
+
+If the company runs an OpenAI-compatible AI gateway (for example one built with LiteLLM, serving text and speech models from the same address), no code change is needed. Fill it in on the settings page:
+
+| What to connect | Where | How |
+|---|---|---|
+| Text model for translation and minutes | "LLM", type "External AI service (OpenAI, DeepSeek, Gemini…)" | Enter the gateway address up to `/v1`, the key, tick "This is a server inside the company" → "Test the LLM connection" → choose "Translation model" and "Minutes (summary) model" from the drop-down |
+| Speech recognition model | "Speech recognition API", tick "Use an API for speech recognition" | The same address (up to `/v1`), the key, tick "This is a service inside the company" → "Test connection" → choose under "Models on the server" |
+
+- **Pick the speech model from a list** (new in r36): "Test connection" also asks the server for its models (`GET /models`) and lists them under "Models on the server". Names that look like speech recognition (transcribe, whisper, asr, stt…) come first, the rest under "Other models"; choosing one fills the "Model" field. Before, the name had to be typed, and gateway model names are custom and easy to mistype.
+- Testing with "Model" left empty: if the built-in default name (`gpt-4o-transcribe`) is not on this server, the program does not try it; it asks you to pick one from the list and test again.
+- If the server has no `/models` API or the key is wrong, no list appears and you type the name as before. Changing the address hides the list (it belonged to another server).
+- Always tick "This is … inside the company": a gateway uses a domain name, and without the tick it is treated as an external service and staff see a "sent outside the company" notice.
+- **What does not work**: a speech model that is realtime streaming (the WebSocket Realtime API rather than `/audio/transcriptions`) is not supported. For a reasoning-type text model the program does not send a "reasoning effort", so translation may be slow; report it if subtitles cannot keep up.
+
+**How far this was verified** (2026-11-30): unit tests; a fake gateway driven in a browser (test with the field empty → pick a model → test again successfully, wrong key, changed address; Chinese, English and Indonesian UI). One site reported "Test connection" succeeding against a company LiteLLM gateway; **recognition quality and translation speed in real meetings have not been reported yet**.
+
 ## ③ Staff computers that need live subtitles
 
 ### Windows

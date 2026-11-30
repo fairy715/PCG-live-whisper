@@ -37,11 +37,25 @@ class FakeApi:
 
     def __init__(self):
         self.calls, self.mode, self.key, self.retry_after = [], "ok", "sk-test", "7"
+        self.models, self.gets = None, []
         outer = self
 
         class H(BaseHTTPRequestHandler):
             def log_message(self, *a):
                 pass
+
+            def do_GET(self):                           # r36：模型清單（GET /models）
+                outer.gets.append({"path": self.path, "auth": self.headers.get("Authorization")})
+                code, obj = 404, {"error": {"message": "not found"}}
+                if self.path.endswith("/models") and outer.models is not None:
+                    code, obj = 200, outer.models
+                    if outer.key and self.headers.get("Authorization") != "Bearer " + outer.key:
+                        code, obj = 401, {"error": {"message": "Incorrect API key provided"}}
+                raw = obj if isinstance(obj, bytes) else json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
 
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
@@ -128,6 +142,26 @@ class Client(unittest.TestCase):
 
     def tearDown(self):
         self.api.close()
+
+    def test_models_on_the_server_are_listed_with_speech_ones_first(self):
+        """r36：IT 設定頁的模型用選的——向伺服器要清單（公司的閘道把文字模型和語音模型列在一起，名稱是自己取的）"""
+        self.assertEqual(asr_api.list_models(self.cfg), [])                 # 伺服器沒有這支 API
+        self.api.models = {"object": "list", "data": [
+            {"id": "chat-text-a"}, {"id": "transcribe-live-a"}, {"id": "gpt-x"}, {"id": "whisper-large-v3"},
+            {"id": "transcribe-live-a"}, {"id": "x" * 90}, {"id": "bad<name>"}, {"id": ""}, "plain-stt", {"name": "by-name"}, 7]}
+        self.assertEqual(asr_api.list_models(self.cfg),
+                         ["transcribe-live-a", "whisper-large-v3", "plain-stt", "chat-text-a", "gpt-x", "by-name", "7"])
+        self.assertEqual(self.api.gets[-1], {"path": "/v1/models", "auth": "Bearer sk-test"})
+        self.assertEqual(asr_api.list_models({**self.cfg, "url": self.api.url + "/audio/transcriptions"})[0], "transcribe-live-a")
+        self.assertEqual(asr_api.list_models({**self.cfg, "key": "wrong"}), [])           # 金鑰不對
+        self.api.models = b"<html>login</html>"
+        self.assertEqual(asr_api.list_models(self.cfg), [])                 # 不是 JSON
+        self.api.models = [{"id": "a-asr"}, {"id": "b"}]                    # 直接回陣列的伺服器
+        self.assertEqual(asr_api.list_models(self.cfg), ["a-asr", "b"])
+        self.assertEqual(asr_api.list_models({"url": "http://127.0.0.1:9/v1", "key": ""}, timeout=2), [])   # 連不上
+        self.assertTrue(asr_api.speech_like("Transcribe-Live"))
+        self.assertFalse(asr_api.speech_like("deepseek-chat"))
+        self.assertFalse(asr_api.speech_like("transcribe-text-a"))          # 名稱有 text：整理文字用的，排到後面那一組
 
     def test_post_sends_openai_fields(self):
         data = asr_api.post(self.cfg, self.wav, "id", "寶成, MES")
@@ -307,12 +341,14 @@ class Routes(unittest.TestCase):
         self.cfg.write_text(json.dumps({"remote_whisper": {"host": "10.0.0.9"},
                                         "pcg_simple": {"it_password_hash": "h:itpass1"}}), encoding="utf-8")
         self.tested = []
+        self.models = []
         app = FastAPI()
         simple_routes.register(
             app, self.base, lambda r: True, lambda raw: "h:" + raw, lambda raw, h: h == "h:" + (raw or ""),
             self.cfg, lambda c: self.cfg.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8"),
             gpu_alive=lambda h, p: True,
             update_hooks={"github_fetch": self._off, "models_fetch": self._off,
+                          "asr_models": lambda cfg: list(self.models),
                           "asr_test": lambda cfg: self.tested.append(cfg) or {"ok": True, "status": 200, "message": ""}})
         self.c = TestClient(app)
         self.h = {"X-IT-Token": "itpass1"}
@@ -387,6 +423,29 @@ class Routes(unittest.TestCase):
         self.assertTrue(simple_routes.asr_api_on(s))
         self.save(asr_api_enabled=False)
         self.assertEqual(self.c.get("/api/simple/config", headers={"X-Client-Id": "browserA1234"}).json()["asr_scope"], "")
+
+    def test_connection_test_lists_the_servers_models_so_it_can_pick_one(self):
+        """r36：測試連線順便回伺服器上的模型；模型沒填、預設名稱這台也沒有時，不亂試，請 IT 先選一個"""
+        url = "https://gateway.example.com/v1"
+        post = lambda **b: self.c.post("/api/simple/admin/asr-test", headers=self.h,
+                                       json={"asr_api_url": url, "asr_api_internal": True, **b}).json()
+        self.models = ["transcribe-live-a", "whisper-1", "chat-text-a"]
+        r = post(asr_api_model="")
+        self.assertEqual((r["ok"], r["code"], r["models"], r["speech"], r["scope"]),
+                         (False, "asr_pick_first", ["transcribe-live-a", "whisper-1", "chat-text-a"], 2, "internal"))
+        self.assertEqual(self.tested, [])                                   # 沒有拿別家的預設模型去試
+        r = post(asr_api_model="transcribe-live-a")
+        self.assertEqual((r["ok"], r["models"][0]), (True, "transcribe-live-a"))
+        self.assertEqual(self.tested[-1]["model"], "transcribe-live-a")
+        self.models = ["gpt-4o-transcribe", "gpt-x"]                        # 預設的名稱這台有：照舊直接測
+        self.assertTrue(post(asr_api_model="")["ok"])
+        self.assertEqual(self.tested[-1]["model"], "gpt-4o-transcribe")
+        self.models = []                                                    # 查不到清單（伺服器沒有這支 API）：照舊
+        r = post(asr_api_model="")
+        self.assertEqual((r["ok"], r["models"], r["speech"]), (True, [], 0))
+        admin = (ROOT / "group" / "admin.html").read_text(encoding="utf-8")
+        self.assertIn('<select id="asrPick">', admin)
+        self.assertIn("$('asrUrl').addEventListener('input',()=>{asrPickFill(null);asrVis()})", admin)     # 換了網址清單就收起來
 
     def test_connection_test_uses_saved_key_and_needs_it_password(self):
         self.save(asr_api_enabled=True, asr_api_url="https://api.openai.com/v1", asr_api_key="sk-saved")

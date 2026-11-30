@@ -1773,11 +1773,19 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         if bad:
             return {"ok": False, "code": bad, "status": 0, "message": ""}
         key = str(body.get("asr_api_key") or "").strip() or str(settings().get("asr_api_key") or "").strip()
-        cfg = {"url": url, "model": str(body.get("asr_api_model") or "").strip() or asr_api.default_model(url), "key": key}
+        asked = str(body.get("asr_api_model") or "").strip()
+        cfg = {"url": url, "model": asked or asr_api.default_model(url), "key": key}
         import asyncio
+        # r36：順便問伺服器有哪些模型，頁面上用選的（公司的閘道模型名稱是自己取的，不用照著打）
+        models = await asyncio.to_thread((update_hooks or {}).get("asr_models") or asr_api.list_models, cfg)
+        extra = {"scope": asr_api.scope(url, internal), "models": models,
+                 "speech": sum(1 for m in models if asr_api.speech_like(m))}
+        if not asked and models and cfg["model"] not in models:
+            # 模型沒填、內建的預設名稱這台伺服器也沒有：不用試了，請 IT 先從清單選一個
+            return {"ok": False, "code": "asr_pick_first", "status": 0, "message": "", **extra}
         res = await asyncio.to_thread((update_hooks or {}).get("asr_test") or asr_api.test, cfg)
         return {"ok": bool(res.get("ok")), "status": res.get("status") or 0, "message": str(res.get("message") or "")[:300],
-                "scope": asr_api.scope(url, internal)}
+                **extra}
 
     @app.post("/api/simple/admin/test")
     async def admin_test(request: Request, body: dict = {}):

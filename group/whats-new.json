@@ -1,34 +1,24 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的 rN，發布流程才會附上；每次發布前更新這個檔",
- "release": "r35",
+ "release": "r36",
  "zh": [
-  "字幕畫面多了「紀要」：開會中自動整理重點、決定的事和待辦，點一條就跳到那一句（公司有接大模型時才有）",
-  "聽錯的人名、料號會自動改正並標示「已改正」，可以改回去；沒看過的新名字會先問一次（要 IT 打開）",
-  "字幕結束後按「打開逐字稿」：看每一句和紀要；有錄音的話，點一句就從那一段開始播（要 IT 打開錄音）",
-  "安裝畫面現在有繁體中文和印地語"
+  "IT 設定頁：語音辨識 API 的模型可以從伺服器的清單選，不用自己打名稱（給 IT 用，同仁的操作沒有改變）",
+  "IT 必讀新增「接公司內部的 AI 閘道」的填法：辨識和翻譯可以交給公司自己的模型（由 IT 設定）"
  ],
  "en": [
-  "The subtitle screen has “Notes”: key points, decisions and to-dos are summarized during the meeting, and clicking an item jumps to that sentence (only when the company’s LLM is connected)",
-  "Misheard names and part numbers are corrected and marked “Corrected”, and can be undone; a new name is asked about once first (IT has to turn this on)",
-  "After the session, “Open transcript” shows every sentence and the notes; if it was recorded, click a sentence to play from that part (IT has to turn recording on)",
-  "The installer now has Traditional Chinese and Hindi"
+  "IT settings: the speech recognition API model can be picked from the server’s list instead of typing its name (for IT; nothing changes for staff)",
+  "The IT guide now explains how to connect a company AI gateway, so recognition and translation can use the company’s own models (set up by IT)"
  ],
  "id": [
-  "Layar subtitle punya “Catatan”: poin penting, keputusan, dan tindak lanjut dirangkum selama rapat, dan klik salah satu butir untuk melompat ke kalimat itu (hanya bila LLM perusahaan tersambung)",
-  "Nama dan nomor part yang salah dengar diperbaiki dan diberi tanda “Diperbaiki”, serta bisa dikembalikan; nama baru ditanyakan dulu sekali (perlu diaktifkan IT)",
-  "Setelah sesi selesai, “Buka transkrip” menampilkan setiap kalimat dan catatan; bila direkam, klik satu kalimat untuk memutar dari bagian itu (rekaman perlu diaktifkan IT)",
-  "Pemasang kini punya bahasa Mandarin Tradisional dan Hindi"
+  "Pengaturan IT: model API pengenalan suara bisa dipilih dari daftar di server, tidak perlu mengetik namanya (untuk IT; tidak ada perubahan bagi karyawan)",
+  "Panduan IT kini menjelaskan cara menyambungkan gateway AI perusahaan, sehingga pengenalan dan terjemahan bisa memakai model milik perusahaan (diatur oleh IT)"
  ],
  "vi": [
-  "Màn hình phụ đề có “Ghi chú”: ý chính, quyết định và việc cần làm được tóm tắt trong lúc họp, bấm vào một mục để nhảy đến câu đó (chỉ khi công ty đã kết nối LLM)",
-  "Tên và mã hàng nghe nhầm được sửa và gắn nhãn “Đã sửa”, có thể hoàn lại; tên mới sẽ được hỏi một lần trước (cần IT bật)",
-  "Sau phiên, “Mở bản ghi lời” hiển thị từng câu và ghi chú; nếu có ghi âm, bấm vào một câu để phát từ đoạn đó (cần IT bật ghi âm)",
-  "Trình cài đặt nay có tiếng Trung phồn thể và tiếng Hindi"
+  "Cài đặt IT: mô hình của API nhận dạng giọng nói có thể chọn từ danh sách trên máy chủ, không cần gõ tên (dành cho IT; thao tác của nhân viên không đổi)",
+  "Hướng dẫn IT có thêm cách kết nối cổng AI nội bộ của công ty, để nhận dạng và dịch dùng mô hình của chính công ty (do IT cài đặt)"
  ],
  "hi": [
-  "सबटाइटल स्क्रीन पर “नोट्स”: मीटिंग के दौरान मुख्य बातें, निर्णय और करने योग्य काम अपने-आप लिखे जाते हैं, किसी बिंदु पर क्लिक करें तो उस वाक्य पर पहुँचेंगे (केवल तब, जब कंपनी का LLM जुड़ा हो)",
-  "गलत सुने गए नाम और पार्ट नंबर सुधारे जाते हैं और उन पर “सुधारा गया” लिखा आता है, इसे वापस भी किया जा सकता है; नया नाम पहले एक बार पूछा जाता है (IT को चालू करना होगा)",
-  "सत्र के बाद “ट्रांसक्रिप्ट खोलें” में हर वाक्य और नोट्स दिखते हैं; रिकॉर्डिंग हो तो किसी वाक्य पर क्लिक करके वहीं से सुनें (रिकॉर्डिंग IT को चालू करनी होगी)",
-  "इंस्टॉलर में अब पारंपरिक चीनी और हिंदी भी हैं"
+  "IT सेटिंग: स्पीच रिकग्निशन API का मॉडल सर्वर की सूची से चुना जा सकता है, नाम टाइप करने की ज़रूरत नहीं (IT के लिए; कर्मचारियों के लिए कुछ नहीं बदला)",
+  "IT गाइड में अब कंपनी के AI गेटवे को जोड़ने का तरीका है, ताकि रिकग्निशन और अनुवाद कंपनी के अपने मॉडल से हो सकें (IT सेट करता है)"
  ]
 }
