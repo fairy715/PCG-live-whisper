@@ -116,6 +116,7 @@ Pengaturan disimpan di `config.json` yang sama (kata sandi berupa hash), dengan 
 |---|---|---|---|
 | Open WebUI grup | Sekarang (luna, deepseek) | Alamat Open WebUI yang dibuka di browser | Wajib |
 | Server internal | Setelah RTX Spark / DGX Spark tersedia, atau Ollama, vLLM sendiri | `host:11434` | Biasanya tidak perlu |
+| Gateway AI perusahaan (r37) | Gateway internal yang kompatibel OpenAI seperti LiteLLM; untuk gateway grup pakai "Pengaturan sekali klik" di bagian atas | Alamat gateway sampai `/v1` | Wajib |
 | Layanan AI eksternal | OpenAI, DeepSeek, Google Gemini, OpenRouter, dll. | Klik tombol untuk mengisi base URL | Wajib |
 
 Server GPU (pengenalan suara) terpisah dari LLM; kombinasi apa pun bisa, misalnya LLM di Open WebUI grup dan pengenalan suara di RTX Spark sendiri.
@@ -553,22 +554,42 @@ Bagian "Lainnya" di halaman pengaturan punya tiga sakelar baru. Berlaku untuk se
 
 "Nama baru ditanyakan sekali, hanya memperbaiki kata yang bunyinya mirip" dan catatan langsung mengikuti [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); tabel pinyin berasal dari proyek itu (lihat `group/data/README.md`). Kode dan prompt ditulis sendiri untuk edisi ini.
 
-### Menyambungkan gateway AI perusahaan, dan memilih model suara dari daftar (r36)
+### Menyambungkan gateway AI perusahaan: pengaturan sekali klik, dan memilih model suara dari daftar (r36, r37)
 
-Bila perusahaan punya gateway AI yang kompatibel dengan OpenAI (misalnya dibuat dengan LiteLLM, menyediakan model teks dan model suara dari alamat yang sama), tidak perlu mengubah program. Cukup isi di halaman pengaturan:
+**Gateway AI grup: pengaturan sekali klik** (r37)
 
-| Yang disambungkan | Tempatnya | Caranya |
-|---|---|---|
-| Model teks untuk terjemahan dan notulen | "LLM", jenis "Layanan AI eksternal (OpenAI, DeepSeek, Gemini…)" | Isi alamat gateway sampai `/v1`, isi kunci, centang "Ini server di dalam perusahaan" → "Uji koneksi LLM" → pilih "Model terjemahan" dan "Model notulen (ringkasan)" dari daftar tarik-turun |
-| Model pengenalan suara | "API pengenalan suara", centang "Gunakan API untuk pengenalan suara" | Alamat yang sama (sampai `/v1`), isi kunci, centang "Ini layanan di dalam perusahaan" → "Uji koneksi" → pilih pada "Model di server" |
+Di bagian atas halaman pengaturan ada kotak baru "Gateway AI grup: pengaturan sekali klik". Tempel kunci lalu klik "Terapkan dan uji"; halaman diatur menjadi:
 
-- **Model suara cukup dipilih** (baru di r36): saat "Uji koneksi", program sekaligus meminta daftar model dari server (`GET /models`) dan menampilkannya di "Model di server". Nama yang tampak seperti pengenalan suara (transcribe, whisper, asr, stt…) di bagian atas, sisanya di "Model lain"; yang dipilih langsung terisi di kolom "Model". Sebelumnya nama harus diketik, padahal nama model di gateway dibuat sendiri dan mudah salah ketik.
+| Butir | Diatur menjadi |
+|---|---|
+| Mode | Mode server |
+| Jenis dan alamat LLM | Gateway AI perusahaan; `https://llm-gateway.pouchen.com/v1` |
+| Model terjemahan, model notulen | `transcribe-text-pcbit` |
+| API pengenalan suara | Aktif, alamat yang sama, model `transcribe-live-pcbit`, "Ini layanan di dalam perusahaan" dicentang |
+| Kunci | Kunci yang ditempel diisikan ke LLM dan pengenalan suara sekaligus (kosong = pakai kunci yang tersimpan) |
+
+Setelah itu kedua koneksi diuji. Bila keduanya berhasil, klik "Simpan" di bagian bawah dan selesai; bila ada yang gagal, penyebabnya tertulis di bagiannya.
+
+- Alamat dan dua nama model ada di dalam program (sesuai yang diumumkan platform AI grup). **Kunci tidak ada di program**: minta kepada pengelola platform AI grup; kunci hanya disimpan di komputer itu.
+- Bila nama model di gateway berubah, uji akan menyatakan model tidak ditemukan: pilih model terjemahan dari daftar tarik-turun dan model suara pada "Model di server", lalu simpan.
+- Karyawan melihat "di dalam perusahaan", tanpa pemberitahuan data keluar perusahaan.
+
+**Jenis LLM baru "Gateway AI perusahaan (kompatibel OpenAI, mis. LiteLLM)"** (r37)
+
+- Untuk layanan internal di balik gateway seperti LiteLLM: jalurnya kompatibel OpenAI (`/v1/chat/completions`, `/v1/models`) tetapi dianggap di dalam perusahaan. Isi alamat sampai `/v1`; kunci wajib.
+- Bedanya: "Layanan AI eksternal" selalu dianggap di luar perusahaan apa pun alamatnya; "Server internal" untuk Ollama dan vLLM dan mengenali jenis server secara otomatis.
+- **Koreksi panduan r36**: r36 menulis pilih "Layanan AI eksternal" lalu centang "Ini server di dalam perusahaan". Jenis itu tidak punya kotak centang tersebut, dan bila diikuti halaman karyawan menampilkan "layanan AI eksternal". Pada komputer yang sudah diatur begitu di r36, ubah jenisnya menjadi "Gateway AI perusahaan" lalu simpan lagi (atau pakai pengaturan sekali klik).
+
+**Model suara cukup dipilih** (r36)
+
+- "Uji koneksi" pada "API pengenalan suara" sekaligus meminta daftar model dari server (`GET /models`) dan menampilkannya di "Model di server". Nama yang tampak seperti pengenalan suara (transcribe, whisper, asr, stt…) di bagian atas, sisanya di "Model lain"; yang dipilih langsung terisi di kolom "Model".
 - Menguji dengan "Model" kosong: bila nama bawaan (`gpt-4o-transcribe`) tidak ada di server ini, program tidak mencobanya; Anda diminta memilih dari daftar lalu menguji sekali lagi.
-- Bila server tidak punya API `/models` atau kuncinya salah, daftar tidak muncul dan nama diketik seperti biasa. Bila alamat diubah, daftar disembunyikan (itu milik server lain).
-- Selalu centang "Ini … di dalam perusahaan": gateway memakai nama domain, dan tanpa centang akan dianggap layanan eksternal sehingga karyawan melihat pemberitahuan "dikirim ke luar perusahaan".
-- **Yang tidak bisa**: model suara yang berupa streaming realtime (Realtime API lewat WebSocket, bukan `/audio/transcriptions`) belum didukung. Untuk model teks berjenis penalaran, program tidak mengirim "tingkat penalaran", sehingga terjemahan bisa lambat; laporkan bila subtitle tertinggal.
+- Bila server tidak punya API `/models` atau kuncinya salah, daftar tidak muncul dan nama diketik seperti biasa. Bila alamat diubah, daftar disembunyikan.
+- Di sisi pengenalan suara, centang "Ini layanan di dalam perusahaan": gateway memakai nama domain, dan tanpa centang akan dianggap layanan eksternal.
 
-**Sejauh mana sudah diverifikasi** (2026-11-30): uji unit; gateway tiruan yang dioperasikan di browser (uji dengan kolom kosong → pilih model → uji lagi berhasil, kunci salah, alamat diubah; antarmuka Mandarin, Inggris, dan Indonesia). Satu lokasi melaporkan "Uji koneksi" berhasil ke gateway LiteLLM perusahaan; **mutu pengenalan dan kecepatan terjemahan di rapat nyata belum dilaporkan**.
+**Yang tidak bisa**: model suara yang berupa streaming realtime (Realtime API lewat WebSocket, bukan `/audio/transcriptions`) belum didukung. Untuk model teks berjenis penalaran, program tidak mengirim "tingkat penalaran", sehingga terjemahan bisa lambat; laporkan bila subtitle tertinggal.
+
+**Sejauh mana sudah diverifikasi** (2026-12-01): uji unit; gateway tiruan yang dioperasikan di browser (tanpa kunci, dengan kunci dan kedua uji berhasil, simpan, muat ulang, kunci salah; antarmuka Mandarin, Inggris, dan Indonesia); berkas pengaturan yang tersimpan dicocokkan dengan alamat yang dipanggil mesin (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). Satu lokasi melaporkan "Uji koneksi" API pengenalan suara berhasil ke gateway grup. **Belum diverifikasi**: kami tidak bisa menjangkau gateway grup, sehingga uji sisi LLM serta mutu pengenalan dan kecepatan terjemahan di rapat nyata belum dilaporkan.
 
 ## ③ Komputer karyawan yang perlu subtitle langsung
 

@@ -424,6 +424,48 @@ class Routes(unittest.TestCase):
         self.save(asr_api_enabled=False)
         self.assertEqual(self.c.get("/api/simple/config", headers={"X-Client-Id": "browserA1234"}).json()["asr_scope"], "")
 
+    def test_company_gateway_type_counts_as_inside_the_company(self):
+        """r37：類型「公司內部的 AI 閘道」＝OpenAI 相容的路徑＋公司內部；「外部 AI 服務」不管位址都算外部"""
+        self.assertEqual(simple_routes.llm_scope("openai", "gw.corp.example", gateway=True), "internal")
+        self.assertEqual(simple_routes.llm_scope("openai", "gw.corp.example", internal=True), "external")   # 舊的勾選不算
+        self.assertEqual(simple_routes.llm_scope("openai", "10.0.0.6"), "external")
+        body = {"backend": "server", "llm_url": "https://gw.corp.example/v1", "llm_api_style": "openai", "llm_api_key": "sk-gw",
+                "llm_model": "text-a", "summary_model": "text-a", "asr_api_enabled": True,
+                "asr_api_url": "https://gw.corp.example/v1", "asr_api_model": "speech-a", "asr_api_key": "sk-gw",
+                "asr_api_internal": True}
+        post = lambda **kw: self.c.post("/api/simple/admin/save", headers=self.h, json={**body, **kw})
+        r = post(llm_gateway=True, llm_internal=False)
+        self.assertTrue(r.json()["ok"], r.text)
+        st = r.json()["state"]
+        self.assertEqual((st["llm_api_style"], st["llm_gateway"], st["llm_scope"], st["asr_api"]["scope"]),
+                         ("openai", True, "internal", "internal"))
+        cfg = json.loads(self.cfg.read_text(encoding="utf-8"))
+        self.assertEqual((cfg["llm_api_style"], cfg["llm_url"], cfg["pcg_simple"]["llm_gateway"]),
+                         ("openai", "https://gw.corp.example/v1", True))
+        staff = self.c.get("/api/simple/config", headers={"X-Client-Id": "browserA1234"}).json()
+        self.assertEqual((staff["data_scope"], staff["asr_scope"]), ("internal", "internal"))       # 同仁頁面不會出現送到外部的提醒
+        self.assertNotIn("sk-gw", r.text)
+        st = post(llm_gateway=False).json()["state"]                       # 改成「外部 AI 服務」：就是外部
+        self.assertEqual((st["llm_gateway"], st["llm_scope"]), (False, "external"))
+        self.assertNotIn("llm_gateway", json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"])
+        post(llm_gateway=True)
+        st = post(llm_api_style="auto", llm_gateway=True).json()["state"]  # 換成別的類型：標記拿掉
+        self.assertFalse(st["llm_gateway"])
+        self.assertNotIn("llm_gateway", json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"])
+        post(llm_gateway=True)
+        r = self.c.post("/api/simple/admin/save", headers=self.h, json={k: v for k, v in body.items()})    # 舊的頁面沒帶這一欄：不動
+        self.assertTrue(r.json()["state"]["llm_gateway"])
+
+    def test_one_click_setup_for_the_group_gateway_is_on_the_page(self):
+        """r37：集團 AI 閘道一鍵設定——網址與兩個模型寫在頁面裡，金鑰不寫；送出去的類型是 openai＋llm_gateway"""
+        admin = (ROOT / "group" / "admin.html").read_text(encoding="utf-8")
+        self.assertIn("const GW={url:'https://llm-gateway.pouchen.com/v1',text:'transcribe-text-pcbit',speech:'transcribe-live-pcbit'}", admin)
+        self.assertIn('<option value="gateway" data-t="style_gw">', admin)
+        self.assertIn("const llmApiStyle=()=>$('llmStyle').value==='gateway'?'openai':$('llmStyle').value;", admin)
+        self.assertIn("llm_gateway:$('llmStyle').value==='gateway',llm_internal:$('llmStyle').value==='auto'&&$('llmInternal').checked", admin)
+        self.assertIn("if(st==='openwebui'||st==='gateway')return false;", admin)          # 資料去向：公司內部
+        self.assertNotRegex(admin, r"sk-[A-Za-z0-9]{16,}")                                 # 沒有任何金鑰
+
     def test_connection_test_lists_the_servers_models_so_it_can_pick_one(self):
         """r36：測試連線順便回伺服器上的模型；模型沒填、預設名稱這台也沒有時，不亂試，請 IT 先選一個"""
         url = "https://gateway.example.com/v1"

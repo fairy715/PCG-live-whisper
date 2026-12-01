@@ -118,6 +118,7 @@ Phần "Updates" trên trang cài đặt IT:
 |---|---|---|---|
 | Open WebUI của tập đoàn | Hiện tại (luna, deepseek) | Địa chỉ mở Open WebUI trên trình duyệt | Bắt buộc |
 | Máy chủ nội bộ | Khi có RTX Spark / DGX Spark, hoặc Ollama, vLLM tự dựng | `máy:11434` | Thường không cần |
+| Cổng AI nội bộ của công ty (r37) | Cổng nội bộ tương thích OpenAI như LiteLLM; với cổng của tập đoàn hãy dùng "One-click setup" ở đầu trang | Địa chỉ cổng đến `/v1` | Bắt buộc |
 | Dịch vụ AI bên ngoài | OpenAI, DeepSeek, Google Gemini, OpenRouter, v.v. | Bấm nút để điền base URL | Bắt buộc |
 
 Máy chủ GPU (nhận dạng giọng nói) tách riêng với LLM; kết hợp tùy ý, ví dụ LLM dùng Open WebUI của tập đoàn, nhận dạng dùng RTX Spark riêng.
@@ -553,22 +554,44 @@ Mục "Khác" của trang cài đặt có thêm ba công tắc. Có hiệu lực
 
 "Tên mới thì hỏi một lần, chỉ sửa từ phát âm gần giống" và ghi chú trực tiếp tham khảo [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); bảng pinyin lấy từ dự án đó (xem `group/data/README.md`). Mã và prompt được viết riêng cho bản này.
 
-### Kết nối cổng AI nội bộ của công ty, và chọn mô hình giọng nói từ danh sách (r36)
+### Kết nối cổng AI nội bộ của công ty: cài đặt một lần bấm, và chọn mô hình giọng nói từ danh sách (r36, r37)
 
-Nếu công ty có cổng AI tương thích OpenAI (ví dụ dựng bằng LiteLLM, cung cấp cả mô hình văn bản lẫn mô hình giọng nói từ cùng một địa chỉ) thì không cần sửa chương trình, chỉ cần điền ở trang cài đặt (trang cài đặt IT có tiếng Trung, tiếng Anh và tiếng Indonesia; tên mục dưới đây theo bản tiếng Anh):
+Trang cài đặt IT có tiếng Trung, tiếng Anh và tiếng Indonesia; tên mục dưới đây theo bản tiếng Anh.
 
-| Cần kết nối | Ở đâu | Cách điền |
-|---|---|---|
-| Mô hình văn bản để dịch và làm biên bản | "LLM", loại "External AI service (OpenAI, DeepSeek, Gemini…)" | Điền địa chỉ cổng đến `/v1`, điền khóa, đánh dấu "This is a server inside the company" → "Test the LLM connection" → chọn "Translation model" và "Minutes (summary) model" từ danh sách thả xuống |
-| Mô hình nhận dạng giọng nói | "Speech recognition API", đánh dấu "Use an API for speech recognition" | Cùng địa chỉ đó (đến `/v1`), điền khóa, đánh dấu "This is a service inside the company" → "Test connection" → chọn ở "Models on the server" |
+**Group AI gateway: one-click setup** (r37)
 
-- **Mô hình giọng nói chỉ cần chọn** (mới ở r36): khi bấm "Test connection", chương trình đồng thời hỏi máy chủ danh sách mô hình (`GET /models`) và hiện ở "Models on the server". Tên trông giống nhận dạng giọng nói (transcribe, whisper, asr, stt…) xếp trước, phần còn lại ở "Other models"; chọn xong là tự điền vào ô "Model". Trước đây phải gõ tên, mà tên mô hình trên cổng do công ty tự đặt nên dễ gõ sai.
+Ở đầu trang cài đặt có thêm khung "Group AI gateway: one-click setup". Dán khóa rồi bấm "Apply and test"; trang sẽ được đặt thành:
+
+| Mục | Đặt thành |
+|---|---|
+| Chế độ | Chế độ máy chủ (Server mode) |
+| Loại và địa chỉ LLM | Company AI gateway; `https://llm-gateway.pouchen.com/v1` |
+| Mô hình dịch, mô hình biên bản | `transcribe-text-pcbit` |
+| Speech recognition API | Bật, cùng địa chỉ, mô hình `transcribe-live-pcbit`, đánh dấu "This is a service inside the company" |
+| Khóa | Khóa vừa dán được điền cho cả LLM lẫn nhận dạng giọng nói (để trống = dùng khóa đã lưu) |
+
+Sau đó chương trình thử cả hai kết nối. Cả hai thành công thì bấm "Save" ở cuối trang là xong; nếu một bên không được, lý do hiện ở phần tương ứng.
+
+- Địa chỉ và hai tên mô hình nằm trong chương trình (theo công bố của nền tảng AI tập đoàn). **Khóa không nằm trong chương trình**: xin từ người quản trị nền tảng AI tập đoàn; khóa chỉ lưu trên máy tính đó.
+- Nếu mô hình trên cổng bị đổi tên, phép thử sẽ báo không tìm thấy mô hình: chọn mô hình dịch từ danh sách thả xuống và mô hình giọng nói ở "Models on the server", rồi lưu.
+- Nhân viên thấy "trong nội bộ công ty", không có thông báo dữ liệu gửi ra ngoài.
+
+**Loại LLM mới "Company AI gateway (OpenAI-compatible, e.g. LiteLLM)"** (r37)
+
+- Dành cho dịch vụ nội bộ đứng sau cổng như LiteLLM: đường dẫn tương thích OpenAI (`/v1/chat/completions`, `/v1/models`) nhưng được tính là trong nội bộ công ty. Điền địa chỉ đến `/v1`; bắt buộc có khóa.
+- Khác biệt: "External AI service" luôn bị tính là ngoài công ty dù điền địa chỉ nào; "Internal server" dành cho Ollama, vLLM và tự nhận biết loại máy chủ.
+- **Đính chính hướng dẫn r36**: r36 viết chọn "External AI service" rồi đánh dấu "This is a server inside the company". Loại đó không có ô đánh dấu này, làm theo thì trang nhân viên hiện "dịch vụ AI bên ngoài". Máy nào đã cài như vậy ở r36, hãy đổi loại thành "Company AI gateway" rồi lưu lại (hoặc dùng cài đặt một lần bấm).
+
+**Mô hình giọng nói chỉ cần chọn** (r36)
+
+- Khi bấm "Test connection" ở "Speech recognition API", chương trình đồng thời hỏi máy chủ danh sách mô hình (`GET /models`) và hiện ở "Models on the server". Tên trông giống nhận dạng giọng nói (transcribe, whisper, asr, stt…) xếp trước, phần còn lại ở "Other models"; chọn xong là tự điền vào ô "Model".
 - Thử khi ô "Model" để trống: nếu tên mặc định (`gpt-4o-transcribe`) không có trên máy chủ này, chương trình không thử với tên đó mà yêu cầu chọn một mô hình trong danh sách rồi thử lại.
-- Nếu máy chủ không có API `/models` hoặc khóa sai thì danh sách không hiện, vẫn gõ tên như cũ. Đổi địa chỉ thì danh sách được ẩn đi (đó là của máy chủ khác).
-- Luôn đánh dấu "This is … inside the company": cổng dùng tên miền, nếu không đánh dấu sẽ bị coi là dịch vụ bên ngoài và nhân viên thấy thông báo "gửi ra ngoài công ty".
-- **Trường hợp không kết nối được**: mô hình giọng nói dạng truyền trực tiếp thời gian thực (Realtime API qua WebSocket, không phải `/audio/transcriptions`) hiện chưa hỗ trợ. Với mô hình văn bản dạng suy luận, chương trình không gửi "mức suy luận" nên bản dịch có thể chậm; hãy báo lại nếu phụ đề không theo kịp.
+- Nếu máy chủ không có API `/models` hoặc khóa sai thì danh sách không hiện, vẫn gõ tên như cũ. Đổi địa chỉ thì danh sách được ẩn đi.
+- Ở phần nhận dạng giọng nói, hãy đánh dấu "This is a service inside the company": cổng dùng tên miền, nếu không đánh dấu sẽ bị coi là dịch vụ bên ngoài.
 
-**Đã kiểm chứng đến đâu** (2026-11-30): kiểm thử đơn vị; cổng giả được thao tác trong trình duyệt (thử khi để trống → chọn mô hình → thử lại thành công, khóa sai, đổi địa chỉ; giao diện tiếng Trung, tiếng Anh, tiếng Indonesia). Có một nơi báo "Test connection" thành công với cổng LiteLLM của công ty; **chất lượng nhận dạng và tốc độ dịch trong cuộc họp thật chưa có phản hồi**.
+**Trường hợp không kết nối được**: mô hình giọng nói dạng truyền trực tiếp thời gian thực (Realtime API qua WebSocket, không phải `/audio/transcriptions`) hiện chưa hỗ trợ. Với mô hình văn bản dạng suy luận, chương trình không gửi "mức suy luận" nên bản dịch có thể chậm; hãy báo lại nếu phụ đề không theo kịp.
+
+**Đã kiểm chứng đến đâu** (2026-12-01): kiểm thử đơn vị; cổng giả được thao tác trong trình duyệt (chưa có khóa, có khóa và cả hai phép thử thành công, lưu, tải lại, khóa sai; giao diện tiếng Trung, tiếng Anh, tiếng Indonesia); tệp cài đặt đã lưu được đối chiếu với địa chỉ mà engine gọi (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). Có một nơi báo "Test connection" của API nhận dạng giọng nói thành công với cổng của tập đoàn. **Chưa kiểm chứng**: chúng tôi không kết nối được tới cổng của tập đoàn, nên phép thử phía LLM, chất lượng nhận dạng và tốc độ dịch trong cuộc họp thật chưa có phản hồi.
 
 ## ③ Máy nhân viên cần phụ đề trực tiếp
 

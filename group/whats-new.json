@@ -1,24 +1,24 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的 rN，發布流程才會附上；每次發布前更新這個檔",
- "release": "r36",
+ "release": "r37",
  "zh": [
-  "IT 設定頁：語音辨識 API 的模型可以從伺服器的清單選，不用自己打名稱（給 IT 用，同仁的操作沒有改變）",
-  "IT 必讀新增「接公司內部的 AI 閘道」的填法：辨識和翻譯可以交給公司自己的模型（由 IT 設定）"
+  "IT 設定頁多了「集團 AI 閘道：一鍵設定」：貼金鑰、按一下，翻譯和語音辨識就設好並測試（給 IT 用）",
+  "翻譯和語音辨識交給集團的 AI 閘道時，頁面會顯示資料留在公司內部（同仁的操作沒有改變）"
  ],
  "en": [
-  "IT settings: the speech recognition API model can be picked from the server’s list instead of typing its name (for IT; nothing changes for staff)",
-  "The IT guide now explains how to connect a company AI gateway, so recognition and translation can use the company’s own models (set up by IT)"
+  "IT settings now have “Group AI gateway: one-click setup”: paste the key, click once, and translation and speech recognition are set up and tested (for IT)",
+  "When translation and speech recognition use the group AI gateway, the page shows that data stays inside the company (nothing changes for staff)"
  ],
  "id": [
-  "Pengaturan IT: model API pengenalan suara bisa dipilih dari daftar di server, tidak perlu mengetik namanya (untuk IT; tidak ada perubahan bagi karyawan)",
-  "Panduan IT kini menjelaskan cara menyambungkan gateway AI perusahaan, sehingga pengenalan dan terjemahan bisa memakai model milik perusahaan (diatur oleh IT)"
+  "Pengaturan IT kini punya “Gateway AI grup: pengaturan sekali klik”: tempel kunci, klik sekali, terjemahan dan pengenalan suara langsung diatur dan diuji (untuk IT)",
+  "Bila terjemahan dan pengenalan suara memakai gateway AI grup, halaman menunjukkan bahwa data tetap di dalam perusahaan (tidak ada perubahan bagi karyawan)"
  ],
  "vi": [
-  "Cài đặt IT: mô hình của API nhận dạng giọng nói có thể chọn từ danh sách trên máy chủ, không cần gõ tên (dành cho IT; thao tác của nhân viên không đổi)",
-  "Hướng dẫn IT có thêm cách kết nối cổng AI nội bộ của công ty, để nhận dạng và dịch dùng mô hình của chính công ty (do IT cài đặt)"
+  "Cài đặt IT có thêm “Cổng AI tập đoàn: cài đặt một lần bấm”: dán khóa, bấm một lần là dịch và nhận dạng giọng nói được cài và thử xong (dành cho IT)",
+  "Khi dịch và nhận dạng giọng nói dùng cổng AI của tập đoàn, trang hiển thị rằng dữ liệu ở trong nội bộ công ty (thao tác của nhân viên không đổi)"
  ],
  "hi": [
-  "IT सेटिंग: स्पीच रिकग्निशन API का मॉडल सर्वर की सूची से चुना जा सकता है, नाम टाइप करने की ज़रूरत नहीं (IT के लिए; कर्मचारियों के लिए कुछ नहीं बदला)",
-  "IT गाइड में अब कंपनी के AI गेटवे को जोड़ने का तरीका है, ताकि रिकग्निशन और अनुवाद कंपनी के अपने मॉडल से हो सकें (IT सेट करता है)"
+  "IT सेटिंग में अब “ग्रुप AI गेटवे: एक क्लिक सेटअप” है: कुंजी चिपकाएँ, एक बार क्लिक करें, अनुवाद और स्पीच रिकग्निशन सेट होकर जाँच भी हो जाती है (IT के लिए)",
+  "जब अनुवाद और स्पीच रिकग्निशन ग्रुप AI गेटवे से होते हैं, तो पेज दिखाता है कि डेटा कंपनी के भीतर रहता है (कर्मचारियों के लिए कुछ नहीं बदला)"
  ]
 }

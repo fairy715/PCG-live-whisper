@@ -119,11 +119,21 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
       <div id="m2mWarn" class="res warn" hidden data-t="m2m_missing"></div>
     </div>
 
+    <div class="card" id="cGw">
+      <h2 data-t="gw_title"></h2>
+      <p class="note" id="gwNote"></p>
+      <div class="row" style="grid-template-columns:1fr auto;align-items:end">
+        <label class="f" style="margin-bottom:0"><span data-t="gw_key"></span><input type="password" id="gwKey" autocomplete="off" data-t-ph="gw_key_ph"></label>
+        <button class="btn" id="gwGo" type="button" data-t="gw_go"></button>
+      </div>
+      <div id="gwRes" class="res" hidden></div>
+    </div>
+
     <div class="card" id="cServer">
       <h2 data-t="servers_title"></h2>
       <h3 class="sub" data-t="llm_section"></h3>
       <label class="f"><span data-t="llm_style"></span>
-        <select id="llmStyle"><option value="openwebui" data-t="style_owui"></option><option value="auto" data-t="style_auto"></option><option value="openai" data-t="style_ext"></option></select></label>
+        <select id="llmStyle"><option value="openwebui" data-t="style_owui"></option><option value="auto" data-t="style_auto"></option><option value="gateway" data-t="style_gw"></option><option value="openai" data-t="style_ext"></option></select></label>
       <div id="extWarn" class="res warn out" hidden data-t="ext_warn"></div>
       <div class="presets" id="presets" hidden>
         <button type="button" class="chip" data-u="https://api.openai.com/v1">OpenAI</button>
@@ -280,6 +290,8 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
 </div>
 
 <script>
+/* r37：集團 AI 閘道（LiteLLM，OpenAI 相容）。使用者 2026-12-01 決定直接寫進程式；金鑰不寫，由 IT 在設定頁貼上 */
+const GW={url:'https://llm-gateway.pouchen.com/v1',text:'transcribe-text-pcbit',speech:'transcribe-live-pcbit'};
 const I18N={
 zh:{test_llm:"測試大模型連線",test_gpu:"測試 GPU 伺服器",test_nothing:"還沒有填位址",model_missing:"「{m}」不在這台伺服器的模型清單裡，請確認名稱（可以從欄位的下拉清單選）",pw_again:"再輸入一次",pw_short:"密碼至少要 6 個字",cancel_btn:"取消",m_err_github:"這台電腦現在連不到 GitHub，下面只列出公司共用資料夾裡的模型包。不能上網的電腦這是正常的。",m_err_share:"公司共用資料夾裡的模型清單（catalog.json）讀不了，請確認檔案是完整的。",dest_title:"資料送到哪裡（照下面現在填的值）",dest_audio:"聲音",dest_text:"文字",dest_local:"只在這台電腦",dest_gpu:"公司的 GPU 伺服器（{h}）",dest_api_int:"公司內部的辨識服務（{h}）",dest_api_ext:"送到公司外部：{h}",dest_group:"集團 AI 平台（{h}）",dest_int:"公司內部的伺服器（{h}）",dest_ext:"送到公司外部：{h}",llm_internal:"這是公司內部的伺服器（文字不會送出公司）",llm_warn:"這個位址看起來不在公司內部的網路。同仁頁面會顯示「公司外部的 AI 服務」。如果它確實是公司內部的伺服器，請勾下面這一項。",rv_warn:"注意：還沒有設定同仁密碼。開啟後，同一個網路上的任何人掃 QR Code 都看得到會議的字幕。請在下面設定同仁密碼。",unsaved:"有變更還沒儲存",sum_gl:"{n} 個詞",sum_none:"還沒有填",sum_upd_on:"自動檢查",sum_upd_off:"不自動檢查",sum_models:"已安裝 {n} 個",multi_lang:"多語字幕：看字幕的人可以選自己的語言",multi_lang_note:"分享出去的字幕（QR Code）或這台的字幕畫面選了中文、印尼文、越南文、印地語、英文，而這一句沒有那種語言時，這台會另外翻一份。語音辨識不會增加，只多翻譯：本機模式在這台的 CPU（有 NVIDIA 加速包就用顯示卡），伺服器模式在大模型伺服器。沒人選的語言不翻；電腦較弱時可以關掉。改了之後，下一場字幕開始生效。",
   asr_title:"語音辨識 API（選填）",asr_note:"把語音辨識交給 API（OpenAI 相容的 /audio/transcriptions）：OpenAI、Groq（有免費額度），或公司內部的辨識服務（例如 RTX Spark）。通常比這台電腦的小模型準，筆電也不用跑辨識。API 連不上、金鑰不對或用量達到上限時，那一段會自動改回這台電腦辨識，字幕不會斷。開啟後優先於 GPU 伺服器。",asr_on:"語音辨識交給 API",asr_url:"API 網址（到 /v1 為止）",asr_api_model:"模型",asr_key:"金鑰（API key）",asr_key_set:"金鑰：已設定（要換才填）",asr_clear_key:"刪除已存的金鑰",asr_internal:"這是公司內部的服務（聲音不會送出公司）",asr_ext_warn:"注意：開啟後，會議的聲音會送到公司外部的服務；付費的服務依用量計費，免費額度有用量上限（每台開字幕的電腦各算一份）。請先確認符合公司資料規範；機密會議請關閉，或改用公司內部的服務。",asr_test:"測試連線",asr_testing:"測試中…",asr_ok:"連線成功：網址、金鑰、模型都可以用。",asr_fail:"連線失敗：{m}",asr_fail_401:"金鑰不對或沒有權限（{m}）",asr_fail_404:"網址或模型名稱不對（{m}）",asr_fail_429:"連得上，但用量達到上限（{m}）。過幾分鐘再試；上限期間會自動改用這台電腦辨識。",asr_groq:"Groq（有免費額度）",asr_groq_note:"Groq：Whisper large-v3，有免費額度，但每分鐘、每天有用量上限（整個帳號共用，多台電腦同時用很快就滿）；達到上限時那幾段會自動改回這台電腦辨識。聲音會送出公司。金鑰申請：",bad_asr_url:"語音辨識 API 的網址格式不正確（例如 https://api.openai.com/v1）",asr_url_https:"外部的語音辨識服務要用 https 網址",bad_asr_model:"模型名稱格式不正確",bad_asr_key:"金鑰格式不正確",asr_key_required:"外部的語音辨識服務要填金鑰",
@@ -323,6 +335,7 @@ zh:{test_llm:"測試大模型連線",test_gpu:"測試 GPU 伺服器",test_nothin
   m_lang:'語言',m_live:'即時字幕',m_file:'錄音檔',m_mt:'本機翻譯',m_builtin:'內建（照上方的本機模型）',m_m2m:'M2M100（內建，快）',
   live_notes:'即時紀要：開會中自動整理重點、決定的事和待辦（伺服器模式）',live_notes_note:'字幕畫面多一個「紀要」按鈕，每隔一兩分鐘把新的字幕交給大模型整理，點其中一條會跳到那一句；字幕結束後跟逐字稿一起留著。用的是翻譯的那個大模型，大約每分鐘多一次請求。本機模式沒有大模型，不會出現。',live_fix:'開會中改正聽錯的詞（伺服器模式；每一句字幕會多問大模型一次）',live_fix_note:'人名、廠區、料號、同音字聽錯時，大模型參考前後文、詞庫和「這場會議的資料」提出修正；只有讀音或拼法相近、而且是詞庫裡的詞或同音字才直接改，新的名字會先在字幕機上問一次「是不是 ○○」。改過的句子有標記，可以改回去。大模型的請求量會加倍，伺服器不夠快時字幕不會變慢，只是來不及檢查的句子就不改。預設關閉，建議先在一場會議試過再全面打開。',live_rec:'即時字幕同時錄音（字幕結束後，逐字稿可以點一句回放那一段）',live_rec_note:'錄音存在這台電腦程式資料夾的 recordings 裡，不會上傳、也不會自動刪除，請定期清理。只能在收音的這台電腦上聽。開會錄音請依公司規定先告知與會者。磁碟空間快滿時會自動停止錄音，字幕不受影響。',
   asr_pick:'伺服器上的模型（{n} 個）：用選的就好，不用自己打',asr_pick_ph:'請選擇…',asr_pick_other:'其他模型',asr_pick_first:'已經連上伺服器。請先從下面「伺服器上的模型」選一個語音辨識的模型，再按一次「測試連線」。',
+  style_gw:'公司內部的 AI 閘道（OpenAI 相容，例如 LiteLLM）',url_gw:'填閘道的網址到 /v1 為止。這個類型會當成公司內部的伺服器：同仁頁面顯示「公司內部」，不會出現送到公司外部的提醒。集團的閘道可以用最上面的「一鍵設定」。',key_gw:'金鑰向閘道的管理者（集團 AI 平台）申請。金鑰只存在這台電腦，不會顯示出來。',gw_title:'集團 AI 閘道：一鍵設定',gw_note:'貼上金鑰、按「套用並測試」，這一頁會設成：伺服器模式；翻譯與會議紀錄交給集團 AI 閘道（{h}）的 {t}；語音辨識交給它的 {s}；兩邊都算公司內部。測試成功後，按最下面的「儲存」就完成了。',gw_key:'金鑰（貼一次，翻譯和語音辨識共用）',gw_key_ph:'留空＝用已經存的金鑰',gw_go:'套用並測試',gw_need_key:'設定已經填好，但還沒有金鑰。請貼上金鑰再按一次「套用並測試」。',gw_testing:'已經填好，正在測試翻譯和語音辨識的連線…',gw_ok:'翻譯和語音辨識都連線成功。請按最下面的「儲存」，同仁就能開始用。',gw_part:'翻譯：{a}；語音辨識：{b}。沒成功的那一項，下面對應的區塊有原因。',gw_pass:'成功',gw_bad:'沒有成功',
   idle_min:'太久沒有字幕就自動結束（分鐘，0＝不自動結束）',idle_note:'字幕機忘了關會一直佔著 CPU 和顯示卡；用語音辨識 API 時還會一直用額度。超過這個時間沒有新的字幕就自動結束，畫面會說明原因。同仁按了「暫停」的時間不算。',asr_usage:'今天這台電腦已經送出 {n} 次、約 {m} 分鐘的聲音；碰到用量上限 {k} 次。額度是整個帳號共用的，其他電腦送的不算在這裡。',m_bench_note:'實測錯誤率（越低越好）：公開的朗讀錄音、每種語言 {n} 句（{d}）。實際會議會比較高，模型之間的排名可以參考。內建的 Whisper small：{r}',m_bench:'實測錯誤率：{r}',m_bench_one:'{l} {a}%',m_bench_vs:'（內建 {b}%）',m_bench_cpu:'沒有顯示卡時，處理時間是聲音長度的 {x} 倍',m_bench_slow:'：一般電腦很難跟上即時字幕，建議有 NVIDIA 顯示卡',m_bench_sep:'、',m_lang_zhen:'中英夾雜',
   m_none_inst:'還沒有安裝模型包',m_none_avail:'清單是空的（按「重新整理清單」）',m_install:'安裝',m_update:'更新',m_remove:'移除',
   m_confirm_remove:'確定要移除「{n}」？用到它的語言會改回內建模型。',m_dl:'下載中 {a}／{b} MB',m_inst_ing:'安裝中…',m_failed:'安裝失敗：{e}',
@@ -376,6 +389,7 @@ en:{test_llm:"Test the LLM connection",test_gpu:"Test the GPU server",test_nothi
   m_lang:'Language',m_live:'Live subtitles',m_file:'Recordings',m_mt:'Local translation',m_builtin:'Built-in (local models above)',m_m2m:'M2M100 (built-in, fast)',
   live_notes:'Live notes: summarize key points, decisions and to-dos during the meeting (server mode)',live_notes_note:'The subtitle screen gets a “Notes” button. Every minute or two the new subtitles are sent to the LLM to be summarized; click an item to jump to that sentence. The notes are kept with the transcript after the session. It uses the translation model, about one extra request per minute. Not shown in local mode, which has no LLM.',live_fix:'Correct misheard words during the meeting (server mode; one extra LLM request per subtitle)',live_fix_note:'When a name, site, part number or homophone is misheard, the LLM proposes a correction using the context, the glossary and the “meeting materials”. It is applied directly only when the sound or spelling is close and the word is in the glossary or is a homophone; a new name is first asked once on the subtitle computer (“Is it …?”). Corrected sentences are marked and can be reverted. LLM requests double; if the server is not fast enough subtitles are not delayed, sentences that cannot be checked in time are simply left as they are. Off by default; try it in one meeting before enabling it everywhere.',live_rec:'Record audio during live subtitles (afterwards, click a sentence in the transcript to replay that part)',live_rec_note:'Recordings are saved in the recordings folder of the program on this computer. They are not uploaded and not deleted automatically; clean them up regularly. They can only be played on the subtitle computer. Tell participants before recording, as company rules require. Recording stops automatically when the disk is nearly full; subtitles are not affected.',
   asr_pick:'Models on the server ({n}): just pick one, no typing needed',asr_pick_ph:'Choose…',asr_pick_other:'Other models',asr_pick_first:'Connected to the server. Pick a speech recognition model under “Models on the server” below, then click “Test connection” again.',
+  style_gw:'Company AI gateway (OpenAI-compatible, e.g. LiteLLM)',url_gw:'Enter the gateway address up to /v1. This type is treated as a server inside the company: staff see “inside the company” and no notice about data leaving the company. For the group gateway, use “One-click setup” at the top.',key_gw:'Ask the gateway administrator (the group AI platform) for a key. The key is stored only on this computer and is never shown.',gw_title:'Group AI gateway: one-click setup',gw_note:'Paste the key and click “Apply and test”. This page is set to: server mode; translation and minutes use {t} on the group AI gateway ({h}); speech recognition uses its {s}; both count as inside the company. When the tests pass, click “Save” at the bottom and you are done.',gw_key:'Key (paste once; shared by translation and speech recognition)',gw_key_ph:'Empty = use the saved key',gw_go:'Apply and test',gw_need_key:'The settings are filled in, but there is no key yet. Paste the key and click “Apply and test” again.',gw_testing:'Filled in. Testing the translation and speech recognition connections…',gw_ok:'Translation and speech recognition both connected. Click “Save” at the bottom and staff can start using it.',gw_part:'Translation: {a}; speech recognition: {b}. The reason for the one that failed is shown in its section below.',gw_pass:'OK',gw_bad:'failed',
   idle_min:'End automatically after this long without subtitles (minutes, 0 = never)',idle_note:'A subtitle computer left on keeps using the CPU and graphics card, and with the speech recognition API it keeps using quota. After this long without a new subtitle the session ends and the screen says why. Time while staff have pressed “Pause” does not count.',asr_usage:'Today this computer has sent {n} requests, about {m} minutes of audio, and hit the usage limit {k} times. The quota is shared by the whole account; other computers are not counted here.',m_bench_note:'Measured error rate (lower is better): public read-speech recordings, {n} sentences per language ({d}). Real meetings are higher; the ranking between models is a useful guide. Built-in Whisper small: {r}',m_bench:'Measured error rate: {r}',m_bench_one:'{l} {a}%',m_bench_vs:' (built-in {b}%)',m_bench_cpu:'Without a graphics card, processing takes {x}× the audio length',m_bench_slow:': hard to keep up with live subtitles on an ordinary computer; an NVIDIA card is recommended',m_bench_sep:', ',m_lang_zhen:'Mixed Chinese-English',
   m_none_inst:'No model packs installed yet',m_none_avail:'The list is empty (click “Refresh list”)',m_install:'Install',m_update:'Update',m_remove:'Remove',
   m_confirm_remove:'Remove “{n}”? Languages that use it go back to the built-in model.',m_dl:'Downloading {a} / {b} MB',m_inst_ing:'Installing…',m_failed:'Install failed: {e}',
@@ -429,6 +443,7 @@ id:{test_llm:"Uji koneksi LLM",test_gpu:"Uji server GPU",test_nothing:"Alamat be
   m_lang:'Bahasa',m_live:'Subtitle langsung',m_file:'Rekaman',m_mt:'Terjemahan lokal',m_builtin:'Bawaan (model lokal di atas)',m_m2m:'M2M100 (bawaan, cepat)',
   live_notes:'Catatan langsung: merangkum poin penting, keputusan, dan tindak lanjut selama rapat (mode server)',live_notes_note:'Layar subtitle mendapat tombol “Catatan”. Setiap satu-dua menit subtitle baru dikirim ke LLM untuk dirangkum; klik salah satu butir untuk melompat ke kalimat itu. Catatan disimpan bersama transkrip setelah sesi selesai. Memakai model terjemahan, sekitar satu permintaan tambahan per menit. Tidak muncul di mode lokal karena tidak ada LLM.',live_fix:'Perbaiki kata yang salah dengar selama rapat (mode server; satu permintaan LLM tambahan per subtitle)',live_fix_note:'Bila nama, lokasi pabrik, nomor part, atau kata sebunyi salah dengar, LLM mengusulkan perbaikan berdasarkan konteks, glosarium, dan “materi rapat ini”. Langsung diperbaiki hanya bila bunyi atau ejaannya mirip dan katanya ada di glosarium atau merupakan kata sebunyi; nama baru ditanyakan dulu sekali di komputer subtitle (“Apakah maksudnya …?”). Kalimat yang diperbaiki diberi tanda dan bisa dikembalikan. Permintaan ke LLM menjadi dua kali lipat; bila server kurang cepat subtitle tidak melambat, kalimat yang tidak sempat diperiksa dibiarkan apa adanya. Bawaan mati; coba dulu di satu rapat sebelum diaktifkan untuk semua.',live_rec:'Rekam suara selama subtitle langsung (setelah selesai, klik satu kalimat di transkrip untuk memutar ulang bagian itu)',live_rec_note:'Rekaman disimpan di folder recordings pada folder program di komputer ini. Tidak diunggah dan tidak dihapus otomatis; bersihkan secara berkala. Hanya bisa didengar di komputer subtitle. Beri tahu peserta sebelum merekam sesuai aturan perusahaan. Perekaman berhenti otomatis bila disk hampir penuh; subtitle tidak terpengaruh.',
   asr_pick:'Model di server ({n}): cukup pilih, tidak perlu mengetik',asr_pick_ph:'Pilih…',asr_pick_other:'Model lain',asr_pick_first:'Sudah tersambung ke server. Pilih model pengenalan suara pada “Model di server” di bawah, lalu klik “Uji koneksi” sekali lagi.',
+  style_gw:'Gateway AI perusahaan (kompatibel OpenAI, mis. LiteLLM)',url_gw:'Isi alamat gateway sampai /v1. Jenis ini dianggap server di dalam perusahaan: karyawan melihat “di dalam perusahaan” dan tidak ada pemberitahuan data keluar perusahaan. Untuk gateway grup, pakai “Pengaturan sekali klik” di bagian atas.',key_gw:'Minta kunci kepada pengelola gateway (platform AI grup). Kunci hanya disimpan di komputer ini dan tidak ditampilkan.',gw_title:'Gateway AI grup: pengaturan sekali klik',gw_note:'Tempel kunci lalu klik “Terapkan dan uji”. Halaman ini diatur menjadi: mode server; terjemahan dan notulen memakai {t} di gateway AI grup ({h}); pengenalan suara memakai {s}; keduanya dianggap di dalam perusahaan. Setelah uji berhasil, klik “Simpan” di bagian bawah dan selesai.',gw_key:'Kunci (tempel sekali; dipakai terjemahan dan pengenalan suara)',gw_key_ph:'Kosong = pakai kunci yang tersimpan',gw_go:'Terapkan dan uji',gw_need_key:'Pengaturan sudah terisi, tetapi kuncinya belum ada. Tempel kunci lalu klik “Terapkan dan uji” sekali lagi.',gw_testing:'Sudah terisi. Sedang menguji koneksi terjemahan dan pengenalan suara…',gw_ok:'Terjemahan dan pengenalan suara sama-sama tersambung. Klik “Simpan” di bagian bawah, lalu karyawan bisa mulai memakainya.',gw_part:'Terjemahan: {a}; pengenalan suara: {b}. Penyebab yang gagal ada di bagiannya di bawah.',gw_pass:'berhasil',gw_bad:'gagal',
   idle_min:'Akhiri otomatis bila sekian lama tidak ada subtitle (menit, 0 = tidak pernah)',idle_note:'Komputer subtitle yang lupa dimatikan terus memakai CPU dan kartu grafis; dengan API pengenalan suara, kuota juga terus terpakai. Bila selama ini tidak ada subtitle baru, sesi diakhiri dan layar menjelaskan alasannya. Waktu saat karyawan menekan “Jeda” tidak dihitung.',asr_usage:'Hari ini komputer ini sudah mengirim {n} permintaan, sekitar {m} menit suara, dan {k} kali mencapai batas pemakaian. Kuota dipakai bersama satu akun; komputer lain tidak dihitung di sini.',m_bench_note:'Tingkat kesalahan hasil uji (makin rendah makin baik): rekaman bacaan publik, {n} kalimat per bahasa ({d}). Rapat sebenarnya lebih tinggi; urutan antarmodel bisa dijadikan acuan. Whisper small bawaan: {r}',m_bench:'Tingkat kesalahan hasil uji: {r}',m_bench_one:'{l} {a}%',m_bench_vs:' (bawaan {b}%)',m_bench_cpu:'Tanpa kartu grafis, waktu proses {x}× panjang suara',m_bench_slow:': sulit mengikuti subtitle langsung di komputer biasa; disarankan memakai kartu NVIDIA',m_bench_sep:', ',m_lang_zhen:'Campuran Mandarin-Inggris',
   m_none_inst:'Belum ada paket model yang terpasang',m_none_avail:'Daftar kosong (klik “Muat ulang daftar”)',m_install:'Pasang',m_update:'Perbarui',m_remove:'Hapus',
   m_confirm_remove:'Hapus “{n}”? Bahasa yang memakainya kembali ke model bawaan.',m_dl:'Mengunduh {a} / {b} MB',m_inst_ing:'Memasang…',m_failed:'Pemasangan gagal: {e}',
@@ -453,6 +468,7 @@ function applyLang(){
   $('loginBtn').textContent=t(firstTime?'set_pw_btn':'login');
   $('staffPwLabel').textContent=t(state&&state.staff_password_set?'staff_pw_set':'staff_pw');
   if(state){glInfo();asrVis();asrPickFill()}
+  $('gwNote').textContent=t('gw_note',{h:hostOf(GW.url),t:GW.text,s:GW.speech});
   styleVis();
 }
 $('langSel').value=lang;$('langSel').onchange=()=>{lang=$('langSel').value;applyLang();if(typeof renderModels==='function')renderModels();if(state&&!$('rsBtn').disabled)rsShow()};
@@ -513,7 +529,7 @@ function showMain(){
   foldInit();applyLang();$('llmInternal').checked=!!state.llm_internal;
   document.querySelector(`input[name=backend][value=${state.backend}]`).checked=true;
   $('gpuHost').value=state.gpu_host||'';$('gpuPort').value=state.gpu_port||8978;
-  $('llmUrl').value=state.llm_url||'';$('llmStyle').value=state.llm_url?(state.llm_api_style||'auto'):'openwebui';
+  $('llmUrl').value=state.llm_url||'';$('llmStyle').value=state.llm_url?(state.llm_api_style==='openai'&&state.llm_gateway?'gateway':(state.llm_api_style||'auto')):'openwebui';
   $('llmKey').value='';$('clearKey').checked=false;$('clearKeyWrap').hidden=!state.llm_api_key_set;
   $('llmModel').value=state.llm_model||'';$('sumModel').value=state.summary_model||'';
   $('asrModel').value=state.asr_model||'large-v3-turbo';
@@ -552,7 +568,7 @@ const ASR_KNOWN=[...document.querySelectorAll('[data-asr]')].flatMap(b=>b.datase
 /* r29：資料去向狀態列——照畫面上現在填的值算（還沒儲存也看得到結果），外送一律橘色 */
 const hostOf=u=>{try{return new URL(/^[a-z]+:\/\//i.test(u)?u:'http://'+u).hostname}catch(e){return ''}};
 const privHost=h=>!h||h==='localhost'||h.endsWith('.local')||!h.includes('.')||/^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
-function llmExternal(){const st=$('llmStyle').value;if(st==='openai')return true;if(st==='openwebui')return false;
+function llmExternal(){const st=$('llmStyle').value;if(st==='openai')return true;if(st==='openwebui'||st==='gateway')return false;
   return !$('llmInternal').checked&&!privHost(hostOf($('llmUrl').value.trim()))}
 function destPaint(){
   const server=document.querySelector('input[name=backend]:checked')?.value==='server';
@@ -618,7 +634,7 @@ $('asrPick').onchange=()=>{const v=$('asrPick').value;if(!v)return;const f=$('as
 $('asrApiModel').addEventListener('input',()=>{if(asrPickList)$('asrPick').value=asrPickList.models.includes($('asrApiModel').value.trim())?$('asrApiModel').value.trim():''});
 // 按服務的按鈕：填網址；模型是空的、或是別家服務的模型名稱時，換成這一家的第一個（自己填的名稱不動）
 document.querySelectorAll('[data-asr]').forEach(b=>b.onclick=()=>{asrPickFill(null);$('asrUrl').value=b.dataset.asr;const own=b.dataset.models.split(','),m=$('asrApiModel').value.trim();if(!m||(ASR_KNOWN.includes(m)&&!own.includes(m)))$('asrApiModel').value=own[0];$('asrInternal').checked=false;asrVis()});
-const asrBody=()=>({asr_api_enabled:$('asrOn').checked,asr_api_url:$('asrUrl').value,asr_api_model:$('asrApiModel').value,asr_api_key:$('asrKey').value,clear_asr_api_key:$('asrClear').checked,asr_api_internal:$('asrInternal').checked,llm_internal:$('llmInternal').checked});
+const asrBody=()=>({asr_api_enabled:$('asrOn').checked,asr_api_url:$('asrUrl').value,asr_api_model:$('asrApiModel').value,asr_api_key:$('asrKey').value,clear_asr_api_key:$('asrClear').checked,asr_api_internal:$('asrInternal').checked,...llmFlags()});
 $('asrTest').onclick=async()=>{
   const b=$('asrTest'),r=$('asrRes');b.disabled=true;b.innerHTML='<span class="busy">'+ULI.connecting+escH(t('asr_testing'))+'</span>';r.hidden=true;
   const j=await api('/api/simple/admin/asr-test',asrBody());
@@ -641,14 +657,37 @@ function liveAutoNote(){
   }
 }
 function styleVis(){
-  const st=$('llmStyle').value,k={openwebui:'owui',auto:'auto',openai:'ext'}[st]||'auto';
+  const st=$('llmStyle').value,k={openwebui:'owui',auto:'auto',openai:'ext',gateway:'gw'}[st]||'auto';
   $('llmUrlNote').textContent=t('url_'+k);$('llmKeyNote').textContent=t('key_'+k);
   $('extWarn').hidden=$('presets').hidden=st!=='openai';destPaint();
-  $('llmUrl').placeholder={openwebui:'https://ai.example.com',auto:'192.168.1.60:11434',openai:'https://api.openai.com/v1'}[st];
-  $('llmModel').placeholder={openwebui:'luna',auto:'gemma4:26b',openai:''}[st];
+  $('llmUrl').placeholder={openwebui:'https://ai.example.com',auto:'192.168.1.60:11434',openai:'https://api.openai.com/v1',gateway:GW.url}[st];
+  $('llmModel').placeholder={openwebui:'luna',auto:'gemma4:26b',openai:'',gateway:GW.text}[st];
   $('llmKeyLabel').textContent=t(state&&state.llm_api_key_set?'llm_key_set':'llm_key')+(st==='auto'?({zh:'（選填）',id:' (opsional)'}[lang]||' (optional)'):'');
 }
 $('llmStyle').onchange=()=>{styleVis();$('modelList').innerHTML=''};
+/* r37：類型「公司內部的 AI 閘道」在設定檔裡是 OpenAI 相容的路徑（llm_api_style=openai）加上 llm_gateway（公司內部）。
+   「外部 AI 服務」不管位址都算外部；「內部伺服器」要看 IT 有沒有勾「這是公司內部的伺服器」 */
+const llmApiStyle=()=>$('llmStyle').value==='gateway'?'openai':$('llmStyle').value;
+const llmFlags=()=>({llm_gateway:$('llmStyle').value==='gateway',llm_internal:$('llmStyle').value==='auto'&&$('llmInternal').checked});
+/* r37：集團 AI 閘道一鍵設定——貼金鑰、按一下：伺服器模式、翻譯與會議紀錄、語音辨識都指到集團的 LiteLLM 閘道，兩邊各測一次。
+   網址與模型名稱是集團 AI 平台公布的；換了名稱時，測試會說找不到模型，再從下拉清單選 */
+async function gwApply(){
+  const key=$('gwKey').value.trim(),out=$('gwRes'),b=$('gwGo');
+  const say=(k,msg)=>{out.hidden=false;out.className='res '+k;out.textContent=msg};
+  document.querySelector('input[name=backend][value=server]').checked=true;
+  $('llmStyle').value='gateway';$('modelList').innerHTML='';$('llmUrl').value=GW.url;$('llmModel').value=GW.text;$('sumModel').value=GW.text;
+  $('asrOn').checked=true;asrPickFill(null);$('asrUrl').value=GW.url;$('asrApiModel').value=GW.speech;$('asrInternal').checked=true;
+  if(key){$('llmKey').value=key;$('asrKey').value=key;$('clearKey').checked=false;$('asrClear').checked=false}
+  modeVis();styleVis();asrVis();$('pMain').dispatchEvent(new Event('input',{bubbles:true}));
+  const haveL=!!($('llmKey').value.trim()||(state&&state.llm_api_key_set)),haveA=!!($('asrKey').value.trim()||(state&&state.asr_api&&state.asr_api.key_set));
+  if(!haveL||!haveA)return say('warn',t('gw_need_key'));
+  b.disabled=true;say('warn',t('gw_testing'));
+  await $('testLlm').onclick();await $('asrTest').onclick();
+  b.disabled=false;
+  const okL=!!$('testLlmRes').querySelector('.res.ok')&&!$('testLlmRes').querySelector('.res.err,.res.warn'),okA=$('asrRes').classList.contains('ok');
+  say(okL&&okA?'ok':'err',okL&&okA?t('gw_ok'):t('gw_part',{a:t(okL?'gw_pass':'gw_bad'),b:t(okA?'gw_pass':'gw_bad')}));
+}
+$('gwGo').onclick=gwApply;$('gwKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gwApply()}});
 document.querySelectorAll('#presets .chip').forEach(b=>b.onclick=()=>{$('llmUrl').value=b.dataset.u;$('llmModel').value='';$('sumModel').value=''});
 function modeVis(){
   const server=document.querySelector('input[name=backend]:checked')?.value==='server';
@@ -670,12 +709,12 @@ async function runTest(btnId,resId,label,body){
   if(j.gpu)out.push([j.gpu.ok?'ok':'err',j.gpu.ok?t('gpu_ok')+(j.gpu.detail?`（${j.gpu.detail}）`:''):`${t('gpu_fail')}：${j.gpu.detail}`]);
   if(j.llm){out.push([j.llm.ok?'ok':'err',j.llm.ok?t('llm_ok',{type:j.llm.type,n:j.llm.models.length}):`${t('llm_fail')}：${j.llm.detail}`]);
     if(j.llm.ok){$('modelList').innerHTML=j.llm.models.map(m=>`<option value="${m.replace(/"/g,'&quot;')}">`).join('');
-      if(j.llm.style==='openwebui'&&$('llmStyle').value!=='openwebui'){$('llmStyle').value='openwebui';styleVis()}
+      if(j.llm.style==='openwebui'&&!['openwebui','gateway'].includes($('llmStyle').value)){$('llmStyle').value='openwebui';styleVis()}
       for(const id of ['llmModel','sumModel']){const v=$(id).value.trim();if(v&&j.llm.models.length&&!j.llm.models.includes(v))out.push(['warn',t('model_missing',{m:v})])}}}
   if(!out.length)out.push(['err',j.ok?t('test_nothing'):errMsg(j)]);
   for(const [k,msg] of out){const d=document.createElement('div');d.className='res '+k;d.textContent=msg;box.appendChild(d)}
 }
-$('testLlm').onclick=()=>runTest('testLlm','testLlmRes','test_llm',{llm_url:$('llmUrl').value,llm_api_style:$('llmStyle').value,llm_api_key:$('llmKey').value});
+$('testLlm').onclick=()=>runTest('testLlm','testLlmRes','test_llm',{llm_url:$('llmUrl').value,llm_api_style:llmApiStyle(),llm_api_key:$('llmKey').value,llm_gateway:$('llmStyle').value==='gateway'});
 $('testGpu').onclick=()=>runTest('testGpu','testGpuRes','test_gpu',{gpu_host:$('gpuHost').value,gpu_port:$('gpuPort').value});
 
 $('liveModel').addEventListener('change',liveAutoNote);
@@ -684,7 +723,7 @@ $('pMain').onsubmit=async e=>{
   const j=await api('/api/simple/admin/save',{
     backend:document.querySelector('input[name=backend]:checked').value,
     gpu_host:$('gpuHost').value,gpu_port:$('gpuPort').value,
-    llm_url:$('llmUrl').value,llm_api_style:$('llmStyle').value,llm_api_key:$('llmKey').value,clear_llm_api_key:$('clearKey').checked,
+    llm_url:$('llmUrl').value,llm_api_style:llmApiStyle(),llm_api_key:$('llmKey').value,clear_llm_api_key:$('clearKey').checked,
     llm_model:$('llmModel').value,summary_model:$('sumModel').value,asr_model:$('asrModel').value,
     local_live_model:$('liveModel').value,local_file_model:$('fileModel').value,diarize:$('diarize').checked,allow_remote_view:$('remoteView').checked,multi_lang:$('multiLang').checked,live_idle_min:$('idleMin').value,live_notes:$('liveNotes').checked,live_fix:$('liveFix').checked,live_record:$('liveRec').checked,
     staff_password:$('staffPw').value,clear_staff_password:$('clearStaff').checked,

@@ -133,14 +133,16 @@ _OUTPUT_KINDS = [
 ]
 
 
-def llm_scope(style, host, internal=False):
+def llm_scope(style, host, internal=False, gateway=False):
     """翻譯與會議紀錄的文字送到哪裡：group＝集團 Open WebUI；external＝公司外部；internal＝公司內部的伺服器。
     r29：類型選「內部伺服器」但位址是公司外部的網域或公網 IP 時照外部處理（原本只看 IT 選的類型，
-    填了外部網址同仁頁面還是顯示「公司內部」）。內部服務用網域名稱時 IT 勾「這是公司內部的伺服器」"""
+    填了外部網址同仁頁面還是顯示「公司內部」）。內部服務用網域名稱時 IT 勾「這是公司內部的伺服器」。
+    r37：類型選「公司內部的 AI 閘道」（OpenAI 相容的路徑，例如 LiteLLM；設定檔記 pcg_simple.llm_gateway）是公司內部；
+    選「外部 AI 服務」的不管位址都是外部"""
     if style == "openwebui":
         return "group"
     if style == "openai":
-        return "external"
+        return "internal" if gateway else "external"
     host = str(host or "").strip()
     if host and not internal and not asr_api._private_host(host):
         return "external"
@@ -749,7 +751,8 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         if pf["backend"] != "server":
             return "local"
         cfg = read_cfg()
-        return llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), settings().get("llm_internal"))
+        s = settings()
+        return llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), s.get("llm_internal"), s.get("llm_gateway"))
 
     @app.get("/api/simple/jobs")
     async def simple_jobs(request: Request):
@@ -1692,7 +1695,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                                                   if cfg.get("llm_host") else ""),
                 "llm_api_style": cfg.get("llm_api_style") if cfg.get("llm_api_style") in LLM_STYLES else "auto",
                 "llm_internal": bool(s.get("llm_internal")),
-                "llm_scope": llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), s.get("llm_internal")),
+                "llm_gateway": bool(s.get("llm_gateway")) and cfg.get("llm_api_style") == "openai",
+                "llm_scope": llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), s.get("llm_internal"),
+                                       s.get("llm_gateway")),
                 "llm_api_key_set": bool(str(cfg.get("llm_api_key") or "").strip()),
                 "llm_model": s.get("llm_model", ""), "summary_model": s.get("summary_model", ""),
                 "asr_model": s.get("asr_model", "large-v3-turbo"),
@@ -1820,7 +1825,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             def ids(d):
                 return [m.get("id") for m in (d.get("data") or []) if isinstance(m, dict) and m.get("id")]
             tries = ([("Open WebUI", "/api/models")] if style == "openwebui" else
-                     [("外部 AI 服務", "/models")] if style == "openai" else
+                     [("公司內部的 AI 閘道" if body.get("llm_gateway") else "外部 AI 服務", "/models")] if style == "openai" else
                      [("Ollama", "/api/tags"), ("OpenAI 相容", "/v1/models"), ("Open WebUI", "/api/models")])
             first = None
             for kind, path in tries:
@@ -1831,7 +1836,8 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                     if path == "/api/tags" and not d.get("models") and "models" not in d:
                         raise ValueError("不是 Ollama")
                     out["llm"] = {"ok": True, "type": kind, "models": models,
-                                  "style": {"Open WebUI": "openwebui", "外部 AI 服務": "openai"}.get(kind, "auto")}
+                                  "style": {"Open WebUI": "openwebui", "外部 AI 服務": "openai",
+                                            "公司內部的 AI 閘道": "openai"}.get(kind, "auto")}
                     break
                 except Exception as e:
                     code = getattr(e, "code", None)
@@ -2066,6 +2072,12 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 s["llm_internal"] = True
             else:
                 s.pop("llm_internal", None)
+        # r37：類型「公司內部的 AI 閘道」＝OpenAI 相容的路徑＋公司內部。只有類型是 openai 時才有意義；換成別的類型就拿掉
+        if "llm_gateway" in body or style != "openai":
+            if body.get("llm_gateway") and style == "openai":
+                s["llm_gateway"] = True
+            else:
+                s.pop("llm_gateway", None)
         if "multi_lang" in body:
             s["multi_lang"] = bool(body.get("multi_lang"))
         for k in ("live_notes", "live_fix", "live_record"):           # r35

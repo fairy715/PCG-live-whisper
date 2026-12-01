@@ -116,6 +116,7 @@ Settings are stored in the same `config.json` (passwords are hashed), in the sam
 |---|---|---|---|
 | Group Open WebUI | Now (luna, deepseek) | The Open WebUI address you open in a browser | Required |
 | Internal server | Once an RTX Spark / DGX Spark arrives, or your own Ollama, vLLM | `host:11434` | Usually not needed |
+| Company AI gateway (r37) | An internal OpenAI-compatible gateway such as LiteLLM; for the group gateway use "One-click setup" at the top | The gateway address up to `/v1` | Required |
 | External AI service | OpenAI, DeepSeek, Google Gemini, OpenRouter, etc. | Click a button to fill in the base URL | Required |
 
 The GPU server (speech recognition) is separate from the LLM; any combination works, e.g. the LLM on the group's Open WebUI and recognition on your own RTX Spark.
@@ -551,22 +552,42 @@ The "Other" section of the settings page has three new switches. They apply to t
 
 "Ask once for a new name, only correct words that sound alike" and the live notes follow [Cicada](https://github.com/wquguru/cicada) (Apache-2.0, © wquguru); the pinyin table comes from that project (see `group/data/README.md`). The code and prompts were written for this edition.
 
-### Connecting a company AI gateway, and picking the speech model from a list (r36)
+### Connecting a company AI gateway: one-click setup, and picking the speech model from a list (r36, r37)
 
-If the company runs an OpenAI-compatible AI gateway (for example one built with LiteLLM, serving text and speech models from the same address), no code change is needed. Fill it in on the settings page:
+**Group AI gateway: one-click setup** (r37)
 
-| What to connect | Where | How |
-|---|---|---|
-| Text model for translation and minutes | "LLM", type "External AI service (OpenAI, DeepSeek, Gemini…)" | Enter the gateway address up to `/v1`, the key, tick "This is a server inside the company" → "Test the LLM connection" → choose "Translation model" and "Minutes (summary) model" from the drop-down |
-| Speech recognition model | "Speech recognition API", tick "Use an API for speech recognition" | The same address (up to `/v1`), the key, tick "This is a service inside the company" → "Test connection" → choose under "Models on the server" |
+The top of the settings page has a new box, "Group AI gateway: one-click setup". Paste the key and click "Apply and test"; the page is set to:
 
-- **Pick the speech model from a list** (new in r36): "Test connection" also asks the server for its models (`GET /models`) and lists them under "Models on the server". Names that look like speech recognition (transcribe, whisper, asr, stt…) come first, the rest under "Other models"; choosing one fills the "Model" field. Before, the name had to be typed, and gateway model names are custom and easy to mistype.
+| Item | Set to |
+|---|---|
+| Mode | Server mode |
+| LLM type and address | Company AI gateway; `https://llm-gateway.pouchen.com/v1` |
+| Translation model, minutes model | `transcribe-text-pcbit` |
+| Speech recognition API | On, the same address, model `transcribe-live-pcbit`, "This is a service inside the company" ticked |
+| Key | The pasted key goes into both the LLM and speech recognition (empty = use the saved key) |
+
+Both connections are then tested. When both pass, click "Save" at the bottom and you are done; if one fails, its section shows the reason.
+
+- The address and the two model names are in the program (as published by the group AI platform). **The key is not**: ask the group AI platform administrator for one; it is stored only on that computer.
+- If a model is renamed on the gateway, the test says the model was not found: choose the translation model from the drop-down and the speech model under "Models on the server", then save.
+- Staff see "inside the company", with no notice about data leaving the company.
+
+**New LLM type "Company AI gateway (OpenAI-compatible, e.g. LiteLLM)"** (r37)
+
+- For internal services behind a gateway such as LiteLLM: the paths are OpenAI-compatible (`/v1/chat/completions`, `/v1/models`) but it counts as inside the company. Enter the address up to `/v1`; a key is required.
+- How it differs: "External AI service" always counts as outside the company whatever address is entered; "Internal server" is for Ollama and vLLM and detects the server kind automatically.
+- **Correction to the r36 guide**: r36 said to choose "External AI service" and then tick "This is a server inside the company". That type has no such tick box, and following it makes the staff page show "external AI service". On computers set up that way under r36, change the type to "Company AI gateway" and save again (or use one-click setup).
+
+**Pick the speech model from a list** (r36)
+
+- "Test connection" under "Speech recognition API" also asks the server for its models (`GET /models`) and lists them under "Models on the server". Names that look like speech recognition (transcribe, whisper, asr, stt…) come first, the rest under "Other models"; choosing one fills the "Model" field.
 - Testing with "Model" left empty: if the built-in default name (`gpt-4o-transcribe`) is not on this server, the program does not try it; it asks you to pick one from the list and test again.
-- If the server has no `/models` API or the key is wrong, no list appears and you type the name as before. Changing the address hides the list (it belonged to another server).
-- Always tick "This is … inside the company": a gateway uses a domain name, and without the tick it is treated as an external service and staff see a "sent outside the company" notice.
-- **What does not work**: a speech model that is realtime streaming (the WebSocket Realtime API rather than `/audio/transcriptions`) is not supported. For a reasoning-type text model the program does not send a "reasoning effort", so translation may be slow; report it if subtitles cannot keep up.
+- If the server has no `/models` API or the key is wrong, no list appears and you type the name as before. Changing the address hides the list.
+- On the speech recognition side, tick "This is a service inside the company": a gateway uses a domain name, and without the tick it is treated as an external service.
 
-**How far this was verified** (2026-11-30): unit tests; a fake gateway driven in a browser (test with the field empty → pick a model → test again successfully, wrong key, changed address; Chinese, English and Indonesian UI). One site reported "Test connection" succeeding against a company LiteLLM gateway; **recognition quality and translation speed in real meetings have not been reported yet**.
+**What does not work**: a speech model that is realtime streaming (the WebSocket Realtime API rather than `/audio/transcriptions`) is not supported. For a reasoning-type text model the program does not send a "reasoning effort", so translation may be slow; report it if subtitles cannot keep up.
+
+**How far this was verified** (2026-12-01): unit tests; a fake gateway driven in a browser (no key, with key and both tests passing, save, reload, wrong key; Chinese, English and Indonesian UI); the saved settings file checked against the addresses the engine calls (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). One site reported the speech recognition API "Test connection" succeeding against the group gateway. **Not verified yet**: we cannot reach the group gateway, so the LLM-side test and recognition quality and translation speed in real meetings have not been reported.
 
 ## ③ Staff computers that need live subtitles
 
