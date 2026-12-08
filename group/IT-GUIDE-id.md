@@ -117,7 +117,7 @@ Pengaturan disimpan di `config.json` yang sama (kata sandi berupa hash), dengan 
 | Open WebUI grup | Sekarang (luna, deepseek) | Alamat Open WebUI yang dibuka di browser | Wajib |
 | Server internal | Setelah RTX Spark / DGX Spark tersedia, atau Ollama, vLLM sendiri | `host:11434` | Biasanya tidak perlu |
 | Gateway AI perusahaan (r37) | Gateway internal yang kompatibel OpenAI seperti LiteLLM; untuk gateway grup pakai "Pengaturan sekali klik" di bagian atas | Alamat gateway sampai `/v1` | Wajib |
-| Layanan AI eksternal | OpenAI, DeepSeek, Google Gemini, OpenRouter, dll. | Klik tombol untuk mengisi base URL | Wajib |
+| Layanan AI eksternal | OpenAI, DeepSeek, Google Gemini, OpenRouter, Groq, dll. | Klik tombol untuk mengisi base URL | Wajib |
 
 Server GPU (pengenalan suara) terpisah dari LLM; kombinasi apa pun bisa, misalnya LLM di Open WebUI grup dan pengenalan suara di RTX Spark sendiri.
 Jika server GPU sudah diisi tetapi sedang tidak bisa dijangkau, pengenalan suara otomatis beralih ke model kecil di komputer karyawan, jadi tidak macet.
@@ -148,7 +148,7 @@ Setelah tersedia, satu mesin bisa menjadi "LLM" sekaligus "pengenalan suara GPU"
 
 - **Isi rapat keluar dari perusahaan** dan ditagih sesuai pemakaian: pastikan dulu sesuai aturan data perusahaan; gunakan Open WebUI atau server internal untuk rapat rahasia
 - Ajukan kunci dengan akun perusahaan dan atur batas pemakaian bulanan di situs layanannya
-- Pilih jenis "Layanan AI eksternal" → klik OpenAI / DeepSeek / Google Gemini / OpenRouter untuk mengisi URL → tempel kunci → Tes koneksi → pilih model
+- Pilih jenis "Layanan AI eksternal" → klik OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq untuk mengisi URL → tempel kunci → Tes koneksi → pilih model
 - Layanan lain yang kompatibel dengan OpenAI juga bisa: isi base URL dari dokumentasinya (biasanya diakhiri `/v1`). Azure OpenAI tidak didukung (cara autentikasi berbeda); gunakan OpenRouter atau proxy LiteLLM
 
 Kolom konfigurasi (untuk pemecahan masalah): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / kosong = internal, dideteksi otomatis), `remote_whisper.host`.

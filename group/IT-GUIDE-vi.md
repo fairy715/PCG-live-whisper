@@ -119,7 +119,7 @@ Phần "Updates" trên trang cài đặt IT:
 | Open WebUI của tập đoàn | Hiện tại (luna, deepseek) | Địa chỉ mở Open WebUI trên trình duyệt | Bắt buộc |
 | Máy chủ nội bộ | Khi có RTX Spark / DGX Spark, hoặc Ollama, vLLM tự dựng | `máy:11434` | Thường không cần |
 | Cổng AI nội bộ của công ty (r37) | Cổng nội bộ tương thích OpenAI như LiteLLM; với cổng của tập đoàn hãy dùng "One-click setup" ở đầu trang | Địa chỉ cổng đến `/v1` | Bắt buộc |
-| Dịch vụ AI bên ngoài | OpenAI, DeepSeek, Google Gemini, OpenRouter, v.v. | Bấm nút để điền base URL | Bắt buộc |
+| Dịch vụ AI bên ngoài | OpenAI, DeepSeek, Google Gemini, OpenRouter, Groq, v.v. | Bấm nút để điền base URL | Bắt buộc |
 
 Máy chủ GPU (nhận dạng giọng nói) tách riêng với LLM; kết hợp tùy ý, ví dụ LLM dùng Open WebUI của tập đoàn, nhận dạng dùng RTX Spark riêng.
 Nếu đã nhập máy chủ GPU nhưng lúc đó không kết nối được, nhận dạng tự chuyển sang mô hình nhỏ trên máy nhân viên, không bị treo.
@@ -150,7 +150,7 @@ Khi có máy, một máy có thể vừa làm "LLM" vừa làm "nhận dạng gi
 
 - **Nội dung cuộc họp ra khỏi công ty** và tính phí theo lượng dùng: trước hết xác nhận phù hợp quy định dữ liệu của công ty; cuộc họp bảo mật hãy dùng Open WebUI hoặc máy chủ nội bộ
 - Đăng ký khóa bằng tài khoản công ty và đặt hạn mức dùng hằng tháng trên trang của dịch vụ
-- Chọn loại "External AI service" → bấm OpenAI / DeepSeek / Google Gemini / OpenRouter để điền URL → dán khóa → Test connection → chọn mô hình
+- Chọn loại "External AI service" → bấm OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq để điền URL → dán khóa → Test connection → chọn mô hình
 - Các dịch vụ tương thích OpenAI khác cũng dùng được: nhập base URL theo tài liệu của họ (thường kết thúc bằng `/v1`). Không hỗ trợ Azure OpenAI (cách xác thực khác); hãy dùng OpenRouter hoặc proxy LiteLLM
 
 Các trường cấu hình (để xử lý sự cố): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / không có = nội bộ, tự nhận diện), `remote_whisper.host`.

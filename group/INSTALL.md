@@ -118,7 +118,7 @@ IT 設定頁的「伺服器類型」：
 | 集團 Open WebUI | 現在（luna、deepseek） | 瀏覽器打開 Open WebUI 的網址 | 必填 |
 | 內部伺服器 | 買到 RTX Spark／DGX Spark，或自己架 Ollama、vLLM | `主機:11434` | 通常不用 |
 | 公司內部的 AI 閘道（r37） | LiteLLM 這類 OpenAI 相容的內部閘道；集團的閘道用最上面的「一鍵設定」 | 閘道的網址到 `/v1` 為止 | 必填 |
-| 外部 AI 服務 | OpenAI、DeepSeek、Google Gemini、OpenRouter 等 | 點按鈕自動帶入 base URL | 必填 |
+| 外部 AI 服務 | OpenAI、DeepSeek、Google Gemini、OpenRouter、Groq 等 | 點按鈕自動帶入 base URL | 必填 |
 
 GPU 伺服器（語音辨識）跟大模型是分開的，可以任意搭配：例如大模型用集團 Open WebUI、辨識用自己的 RTX Spark。
 GPU 伺服器有填但當下連不上時，會自動改在同仁電腦上用小模型辨識，不會卡住。
@@ -149,7 +149,7 @@ GPU 伺服器有填但當下連不上時，會自動改在同仁電腦上用小�
 
 - **會議內容會送出公司**，並依用量計費：先確認符合公司資料規範，機密會議請用 Open WebUI 或內部伺服器
 - 用公司帳號申請金鑰，並在服務的網站設定每月用量上限
-- 類型選「外部 AI 服務」→ 點 OpenAI／DeepSeek／Google Gemini／OpenRouter 帶入網址 → 貼金鑰 → 測試連線 → 選模型
+- 類型選「外部 AI 服務」→ 點 OpenAI／DeepSeek／Google Gemini／OpenRouter／Groq 帶入網址 → 貼金鑰 → 測試連線 → 選模型
 - 其他 OpenAI 相容的服務也可以，填它文件上的 base URL（通常以 `/v1` 結尾）。Azure OpenAI 不支援（認證方式不同），可改用 OpenRouter 或架 LiteLLM 代理
 
 設定檔欄位（給除錯用）：`llm_url`、`llm_api_key`、`llm_api_style`（`openwebui`／`openai`／沒有＝內部自動偵測）、`remote_whisper.host`。

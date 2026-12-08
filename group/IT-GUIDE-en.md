@@ -117,7 +117,7 @@ Settings are stored in the same `config.json` (passwords are hashed), in the sam
 | Group Open WebUI | Now (luna, deepseek) | The Open WebUI address you open in a browser | Required |
 | Internal server | Once an RTX Spark / DGX Spark arrives, or your own Ollama, vLLM | `host:11434` | Usually not needed |
 | Company AI gateway (r37) | An internal OpenAI-compatible gateway such as LiteLLM; for the group gateway use "One-click setup" at the top | The gateway address up to `/v1` | Required |
-| External AI service | OpenAI, DeepSeek, Google Gemini, OpenRouter, etc. | Click a button to fill in the base URL | Required |
+| External AI service | OpenAI, DeepSeek, Google Gemini, OpenRouter, Groq, etc. | Click a button to fill in the base URL | Required |
 
 The GPU server (speech recognition) is separate from the LLM; any combination works, e.g. the LLM on the group's Open WebUI and recognition on your own RTX Spark.
 If a GPU server is set but unreachable at the moment, recognition falls back to a small model on the staff computer, so nothing hangs.
@@ -148,7 +148,7 @@ Once it arrives, one machine can serve as both "LLM" and "GPU speech recognition
 
 - **Meeting content leaves the company** and is billed by usage: first confirm this meets the company's data rules; use Open WebUI or an internal server for confidential meetings
 - Apply for the key with a company account and set a monthly usage limit on the service's website
-- Choose type "External AI service" → click OpenAI / DeepSeek / Google Gemini / OpenRouter to fill in the URL → paste the key → Test connection → choose models
+- Choose type "External AI service" → click OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq to fill in the URL → paste the key → Test connection → choose models
 - Other OpenAI-compatible services work too: enter the base URL from their documentation (usually ending in `/v1`). Azure OpenAI is not supported (different authentication); use OpenRouter or a LiteLLM proxy instead
 
 Config fields (for troubleshooting): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / missing = internal, auto-detected), `remote_whisper.host`.

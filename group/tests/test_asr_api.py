@@ -466,6 +466,15 @@ class Routes(unittest.TestCase):
         self.assertIn("if(st==='openwebui'||st==='gateway')return false;", admin)          # 資料去向：公司內部
         self.assertNotRegex(admin, r"sk-[A-Za-z0-9]{16,}")                                 # 沒有任何金鑰
 
+    def test_external_llm_services_have_one_click_buttons(self):
+        """「外部 AI 服務」底下的按鈕：按一下帶入那一家的 base URL（Groq 是 r37 之後加的，語音辨識那邊本來就有）"""
+        admin = (ROOT / "group" / "admin.html").read_text(encoding="utf-8")
+        box = admin[admin.index('id="presets"'):admin.index('id="llmUrl"')]
+        for url in ("https://api.openai.com/v1", "https://api.deepseek.com/v1",
+                    "https://generativelanguage.googleapis.com/v1beta/openai", "https://openrouter.ai/api/v1",
+                    "https://api.groq.com/openai/v1"):
+            self.assertEqual(box.count(f'data-u="{url}"'), 1, url)
+
     def test_connection_test_lists_the_servers_models_so_it_can_pick_one(self):
         """r36：測試連線順便回伺服器上的模型；模型沒填、預設名稱這台也沒有時，不亂試，請 IT 先選一個"""
         url = "https://gateway.example.com/v1"
