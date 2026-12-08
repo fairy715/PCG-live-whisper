@@ -1,24 +1,29 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的 rN，發布流程才會附上；每次發布前更新這個檔",
- "release": "r37",
+ "release": "r38",
  "zh": [
-  "IT 設定頁多了「集團 AI 閘道：一鍵設定」：貼金鑰、按一下，翻譯和語音辨識就設好並測試（給 IT 用）",
-  "翻譯和語音辨識交給集團的 AI 閘道時，頁面會顯示資料留在公司內部（同仁的操作沒有改變）"
+  "公司可以指定一台有顯示卡的電腦當「辨識伺服器」：其他電腦把聲音送去辨識，舊電腦也能用到比較準的模型（要 IT 設定）",
+  "那台電腦沒開機或太忙時，會自動改回用自己的電腦辨識，字幕不會斷",
+  "IT 設定頁：大模型的外部服務多一顆 Groq 按鈕"
  ],
  "en": [
-  "IT settings now have “Group AI gateway: one-click setup”: paste the key, click once, and translation and speech recognition are set up and tested (for IT)",
-  "When translation and speech recognition use the group AI gateway, the page shows that data stays inside the company (nothing changes for staff)"
+  "The company can set up one computer with a graphics card as a “recognition server”: other computers send audio to it, so older computers also get the more accurate models (IT sets this up)",
+  "When that computer is off or too busy, recognition switches back to your own computer automatically and subtitles keep going",
+  "IT settings: a Groq button was added to the external LLM services"
  ],
  "id": [
-  "Pengaturan IT kini punya “Gateway AI grup: pengaturan sekali klik”: tempel kunci, klik sekali, terjemahan dan pengenalan suara langsung diatur dan diuji (untuk IT)",
-  "Bila terjemahan dan pengenalan suara memakai gateway AI grup, halaman menunjukkan bahwa data tetap di dalam perusahaan (tidak ada perubahan bagi karyawan)"
+  "Perusahaan bisa menjadikan satu komputer berkartu grafis sebagai “server pengenalan”: komputer lain mengirim suara ke sana, sehingga komputer lama pun memakai model yang lebih akurat (diatur oleh IT)",
+  "Bila komputer itu mati atau terlalu sibuk, pengenalan otomatis kembali ke komputer Anda sendiri dan subtitle tidak berhenti",
+  "Pengaturan IT: tombol Groq ditambahkan pada layanan LLM eksternal"
  ],
  "vi": [
-  "Cài đặt IT có thêm “Cổng AI tập đoàn: cài đặt một lần bấm”: dán khóa, bấm một lần là dịch và nhận dạng giọng nói được cài và thử xong (dành cho IT)",
-  "Khi dịch và nhận dạng giọng nói dùng cổng AI của tập đoàn, trang hiển thị rằng dữ liệu ở trong nội bộ công ty (thao tác của nhân viên không đổi)"
+  "Công ty có thể dùng một máy có card đồ họa làm “máy chủ nhận dạng”: các máy khác gửi âm thanh đến đó, nên máy cũ cũng dùng được mô hình chính xác hơn (do IT cài đặt)",
+  "Khi máy đó tắt hoặc quá bận, việc nhận dạng tự chuyển về máy của bạn và phụ đề không dừng",
+  "Cài đặt IT: thêm nút Groq trong các dịch vụ LLM bên ngoài"
  ],
  "hi": [
-  "IT सेटिंग में अब “ग्रुप AI गेटवे: एक क्लिक सेटअप” है: कुंजी चिपकाएँ, एक बार क्लिक करें, अनुवाद और स्पीच रिकग्निशन सेट होकर जाँच भी हो जाती है (IT के लिए)",
-  "जब अनुवाद और स्पीच रिकग्निशन ग्रुप AI गेटवे से होते हैं, तो पेज दिखाता है कि डेटा कंपनी के भीतर रहता है (कर्मचारियों के लिए कुछ नहीं बदला)"
+  "कंपनी ग्राफ़िक्स कार्ड वाले एक कंप्यूटर को “रिकग्निशन सर्वर” बना सकती है: दूसरे कंप्यूटर आवाज़ वहाँ भेजते हैं, इसलिए पुराने कंप्यूटर भी ज़्यादा सटीक मॉडल इस्तेमाल कर पाते हैं (IT सेट करता है)",
+  "वह कंप्यूटर बंद हो या बहुत व्यस्त हो, तो रिकग्निशन अपने-आप आपके कंप्यूटर पर लौट आता है और सबटाइटल नहीं रुकते",
+  "IT सेटिंग: बाहरी LLM सेवाओं में Groq बटन जोड़ा गया"
  ]
 }
