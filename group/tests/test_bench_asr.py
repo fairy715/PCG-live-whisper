@@ -79,6 +79,31 @@ class Report(unittest.TestCase):
             if m.get("pack"):
                 self.assertIn(m["pack"], ids, m["id"])
 
+    def test_candidates_run_only_when_named_and_say_where_they_come_from(self):
+        """候選模型（還沒做成模型包）：平常「全部」不跑，--models 指名才跑；每一個都要寫來源與原版 Whisper"""
+        cands = [m for m in b.MODELS if m.get("candidate")]
+        self.assertTrue(cands)
+        for m in cands:
+            self.assertTrue(m["id"].startswith("cand-"), m["id"])      # 流程看到 cand- 才裝轉檔工具
+            self.assertRegex(m["repo"], r"^[\w.-]+/[\w.-]+$")
+            self.assertTrue(m["base"].startswith("openai/whisper-"))
+            self.assertNotIn("pack", m)
+        wf = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "asr-benchmark.yml").read_text(encoding="utf-8")
+        self.assertIn('case "$IN_MODELS" in *cand-*)', wf)
+
+    def test_a_downloaded_repo_is_used_as_is_when_it_is_already_converted(self):
+        import tempfile
+        root = Path(tempfile.mkdtemp())
+        self.assertIsNone(b.ct2_dir(root))                              # 只有原始權重：要自己轉
+        (root / "model.safetensors").write_bytes(b"x")
+        self.assertIsNone(b.ct2_dir(root))
+        (root / "ct2" / "int8").mkdir(parents=True)
+        (root / "ct2" / "int8" / "model.bin").write_bytes(b"x")
+        (root / "ct2" / "model.bin").write_bytes(b"x")
+        self.assertEqual(b.ct2_dir(root), root / "ct2")                 # 轉好的在子資料夾：取最上面那一層
+        (root / "model.bin").write_bytes(b"x")
+        self.assertEqual(b.ct2_dir(root), root)
+
 
 if __name__ == "__main__":
     unittest.main()

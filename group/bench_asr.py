@@ -35,7 +35,8 @@ FLEURS = {"zh": "cmn_hans_cn", "id": "id_id", "vi": "vi_vn", "hi": "hi_in", "en"
 LANG_NAME = {"zh": "中文（FLEURS，大陸華語朗讀）", "id": "印尼文（FLEURS）", "vi": "越南文（FLEURS）",
              "hi": "印地語（FLEURS）", "en": "英文（FLEURS）", "zh-en": "中英夾雜（ASCEND，對話）"}
 
-# 要比的模型：代號、怎麼取得（hf＝faster-whisper 內建名稱；pack＝我們發布的模型包）、用在哪些資料
+# 要比的模型：代號、怎麼取得（hf＝faster-whisper 內建名稱；pack＝我們發布的模型包；
+# repo＝Hugging Face 上還沒做成模型包的候選模型，當場轉成和模型包一樣的格式再量）、用在哪些資料
 MODELS = [
     {"id": "small", "name": "Whisper small（安裝檔內建）", "hf": "small", "langs": "*"},
     {"id": "whisper-base", "name": "Whisper base（模型包）", "pack": "whisper-base", "langs": "*"},
@@ -48,6 +49,13 @@ MODELS = [
     {"id": "whisper-id-medium", "name": "Whisper medium 印尼文（模型包）", "pack": "whisper-id-medium", "langs": ("id",)},
     {"id": "whisper-hi-small", "name": "Whisper small 印地語（模型包）", "pack": "whisper-hi-small", "langs": ("hi",)},
     {"id": "whisper-hi-medium", "name": "Whisper medium 印地語（模型包）", "pack": "whisper-hi-medium", "langs": ("hi",)},
+    # ── 候選（2026-12 找的，還不是模型包）：量過、比現有的好才做成包。要跑請在 --models 指名，平常「全部」不含這幾個 ──
+    {"id": "cand-turbo-id", "name": "候選：Whisper large-v3-turbo 印尼文（anak10thn）", "candidate": True,
+     "repo": "anak10thn/whisper-large-v3-turbo-id", "base": "openai/whisper-large-v3-turbo", "langs": ("id",)},
+    {"id": "cand-turbo-id-en", "name": "候選：Whisper turbo 印尼文＋英文（Dafisns）", "candidate": True,
+     "repo": "Dafisns/whisper-turbo-multilingual-cf-ct2", "base": "openai/whisper-large-v3-turbo", "langs": ("id", "en")},
+    {"id": "cand-breeze-26", "name": "候選：Breeze ASR 26（聯發科，台語）", "candidate": True,
+     "repo": "MediaTek-Research/Breeze-ASR-26", "base": "openai/whisper-large-v2", "langs": ("zh", "zh-en")},
 ]
 
 
@@ -232,6 +240,10 @@ def open_model(spec, work):
     from faster_whisper import WhisperModel
     if spec.get("hf"):
         return WhisperModel(spec["hf"], device="cpu", compute_type="int8"), (lambda: None)
+    if spec.get("repo"):
+        path = fetch_repo(spec, Path(work) / "cand")
+        return (WhisperModel(str(path), device="cpu", compute_type="int8"),
+                (lambda: shutil.rmtree(Path(work) / "cand", ignore_errors=True)))
     import model_packs as mp
     cat, errs = mp.catalog(share="", use_github=True)
     if spec["pack"] not in cat:
@@ -240,6 +252,38 @@ def open_model(spec, work):
     mp.install(base, cat[spec["pack"]])
     meta = mp.find(base, spec["pack"], "asr")
     return WhisperModel(meta["path"], device="cpu", compute_type="int8"), (lambda: shutil.rmtree(base, ignore_errors=True))
+
+
+def ct2_dir(root):
+    """下載下來的資料夾裡，已經轉好的 CTranslate2 模型在哪一層（有 model.bin 的那一層）；沒有回 None。
+    有些作者直接放轉好的檔案，有些放原始的權重（要自己轉）"""
+    root = Path(root)
+    if (root / "model.bin").is_file():
+        return root
+    hits = sorted(root.rglob("model.bin"), key=lambda p: (len(p.parts), str(p)))
+    return hits[0].parent if hits else None
+
+
+def fetch_repo(spec, work):
+    """候選模型：從 Hugging Face 下載。已經是 CTranslate2 格式就直接用（缺的設定檔從原版 Whisper 補）；
+    是原始權重就用做模型包的同一段程式轉成 int8（group/build_model_packs.py 的 build_asr）——量到的就是做成包之後的樣子"""
+    from huggingface_hub import hf_hub_download, snapshot_download
+    work = Path(work)
+    shutil.rmtree(work, ignore_errors=True)
+    src = Path(snapshot_download(spec["repo"], local_dir=str(work / "dl"),
+                                 allow_patterns=["*.json", "*.txt", "*.bin", "*.safetensors", "*.model"]))
+    done = ct2_dir(src)
+    if done is not None:
+        log(f"   {spec['repo']}：已經是 CTranslate2 格式（{done.relative_to(src) if done != src else '最上層'}）")
+        for name in ("tokenizer.json", "preprocessor_config.json"):      # 沒有這兩個檔，turbo 會用錯的聲音格式（80／128 個頻帶）
+            if not (done / name).is_file():
+                shutil.copy(hf_hub_download(spec["base"], name), done / name)
+                log(f"   補上 {name}（來自 {spec['base']}）")
+        return done
+    log(f"   {spec['repo']}：原始權重，轉成 CTranslate2 int8")
+    shutil.rmtree(src, ignore_errors=True)
+    import build_model_packs as bmp
+    return bmp.build_asr({**spec, "languages": [spec["langs"][0] if spec["langs"] != "*" else "en"]}, work, work / "out")
 
 
 def transcribe(model, audio, lang):
@@ -303,7 +347,7 @@ def main(argv=None):
         res["sets"][lang] = {"count": len(items), "seconds": sum(len(x["audio"]) for x in items) / 16000, "rows": [], "samples": {}}
 
     for spec in MODELS:
-        if only and spec["id"] not in only:
+        if (only and spec["id"] not in only) or (not only and spec.get("candidate")):
             continue
         todo = [l for l in sets if spec["langs"] == "*" or l in spec["langs"]]
         if not todo:
