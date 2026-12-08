@@ -591,6 +591,40 @@ Setelah itu kedua koneksi diuji. Bila keduanya berhasil, klik "Simpan" di bagian
 
 **Sejauh mana sudah diverifikasi** (2026-12-01): uji unit; gateway tiruan yang dioperasikan di browser (tanpa kunci, dengan kunci dan kedua uji berhasil, simpan, muat ulang, kunci salah; antarmuka Mandarin, Inggris, dan Indonesia); berkas pengaturan yang tersimpan dicocokkan dengan alamat yang dipanggil mesin (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). Satu lokasi melaporkan "Uji koneksi" API pengenalan suara berhasil ke gateway grup. **Belum diverifikasi**: kami tidak bisa menjangkau gateway grup, sehingga uji sisi LLM serta mutu pengenalan dan kecepatan terjemahan di rapat nyata belum dilaporkan.
 
+### Server pengenalan: satu komputer berkartu grafis mengerjakan pengenalan suara untuk semua (r38)
+
+Kebanyakan komputer karyawan tidak kuat menjalankan model besar. "Komputer subtitle ruang rapat" menangani satu rapat yang ditonton bersama; **server pengenalan** menangani setiap orang yang rapat sendiri di mejanya: komputer karyawan tetap menangkap suara dan memotongnya per kalimat, mengirim tiap kalimat ke komputer berkartu grafis NVIDIA, lalu menerima teksnya kembali.
+
+| | Komputer subtitle ruang rapat | Server pengenalan |
+|---|---|---|
+| Cocok untuk | Satu ruangan, satu rapat | Rapat masing-masing orang |
+| Yang dilakukan karyawan | Pindai kode QR dan tonton halaman | Tidak ada; pakai seperti biasa |
+| Rapat sekaligus | Satu | Beberapa (perlu diukur, lihat di bawah) |
+| Tempat terjemahan | Komputer subtitle | Komputer karyawan, atau LLM |
+
+**Di komputer server (IT, sekali)**
+
+1. Pasang pemasang lengkap dan paket GPU NVIDIA, pasang model yang diinginkan di "Manajemen model" (untuk Mandarin disarankan Breeze ASR 25; bahasa lain large-v3-turbo atau paket medium per bahasa), lalu tetapkan model per bahasa.
+2. Pengaturan IT → "Server pengenalan" → "Buat kunci". Kunci **hanya ditampilkan sekali**; langsung salin. Berkas pengaturan hanya menyimpan hash, jadi tidak ada yang bisa melihatnya lagi (ganti bila hilang).
+3. Centang "Izinkan komputer lain mengirim suara ke komputer ini untuk dikenali" → "Simpan" → klik "Mulai ulang program sekarang" bila diminta.
+4. Izinkan koneksi masuk 19781 di Windows Firewall (aturan yang sama dengan komputer subtitle); disarankan memakai IP tetap.
+5. Klik "Uji berapa rapat yang bisa dilayani komputer ini sekaligus": suara sintetis meniru 1, 2, 4, 6, 8, 12, dan 16 komputer yang mengirim kalimat dengan kecepatan rapat, mengukur lama tunggu tiap kalimat, lalu memberi tahu kira-kira berapa rapat yang sanggup dilayani (kalimat kembali dalam 3 detik dianggap baik). Perlu beberapa menit dan tidak bisa dijalankan saat komputer ini sedang menjalankan subtitle.
+
+**Di komputer karyawan**: Pengaturan IT → centang "API pengenalan suara" → klik "Server pengenalan perusahaan" → ganti IP pada alamat dengan IP server (alamat lengkapnya tertulis di halaman pengaturan server) → tempel kunci → "Uji koneksi" → "Simpan". Modelnya selalu `pcg-whisper`; model sebenarnya ditentukan di server.
+
+**Yang perlu diketahui**
+
+- **Ke mana suara pergi**: hanya ke komputer itu, diproses di memori, tidak disimpan dan tidak dicatat; server hanya menghitung (jumlah kalimat hari ini, menit, komputer yang memakai, lama tunggu per kalimat). IP privat otomatis dianggap di dalam perusahaan, sehingga karyawan tidak melihat pemberitahuan "dikirim ke luar".
+- **Server mati, terlalu sibuk, atau jaringan putus**: kalimat itu dikenali di komputer karyawan sendiri dan subtitle tidak berhenti, hanya saja memakai model kecil untuk kalimat tersebut.
+- **Satu kartu grafis mengerjakan satu kalimat tiap kali**; sisanya antre. Bila antrean lebih dari 8 atau menunggu lebih dari 10 detik, server menjawab "sibuk" dan pengirim berhenti beberapa detik sebelum mencoba lagi.
+- **Memori grafis**: paling banyak 3 model tetap dimuat; lebih dari itu yang paling lama tidak dipakai dilepas (memuat ulang perlu beberapa detik). Breeze ASR 25 sekitar 3 GB dan yang lain sekitar 1,5 GB masing-masing (perkiraan). Bila bahasanya banyak dan kartu hanya 8 GB, memakai large-v3-turbo untuk semua bahasa lain lebih hemat.
+- **Sekaligus dipakai sebagai komputer subtitle**: bisa, tetapi keduanya berbagi kartu yang sama, jadi kalimat sedikit lebih lambat saat banyak pemakai.
+- **Koneksi tidak dienkripsi**: http biasa di jaringan perusahaan, sehingga suara dan kunci berupa teks polos di sana. Jangan dipakai lintas lokasi atau lewat jaringan yang tidak tepercaya.
+- **Hanya pengenalan suara**: terjemahan dan notulen tetap dikerjakan komputer karyawan atau LLM.
+- Kegunaannya sama dengan model suara di gateway AI grup: bila gateway terjangkau dan cukup akurat, pakai gateway saja. Fitur ini untuk lokasi yang ingin memakai model seperti Breeze ASR 25 atau tidak bisa menjangkau gateway.
+
+**Sejauh mana sudah diverifikasi** (2026-12-08): uji unit (kunci, suara, antrean, pelepasan model, statistik, uji kapasitas, rute); halaman pengaturan dioperasikan di browser dengan model tiruan; uji otomatis sebelum rilis pada Windows bersih mengirim suara lewat HTTP ke model small asli dan menjalankan uji kapasitas singkat (**mesin uji di cloud tidak punya kartu grafis, jadi yang terukur adalah kecepatan CPU**). **Belum diverifikasi**: kecepatan dan kapasitas pada kartu grafis sungguhan, apakah seri RTX 50 bisa dipakai, dan dua komputer yang berkomunikasi lewat jaringan perusahaan sungguhan. Mohon klik "Uji berapa rapat yang bisa dilayani komputer ini sekaligus" di komputer itu dan beri tahu hasilnya.
+
 ## ③ Komputer karyawan yang perlu subtitle langsung
 
 ### Windows

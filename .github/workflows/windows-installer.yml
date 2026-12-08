@@ -180,6 +180,16 @@ jobs:
             throw "簡易頁面的工作沒有完成：$($job.state) $($job.error)"
           }
           if (-not $job.outputs) { throw "工作完成但沒有產出檔" }
+          # 辨識伺服器（r38）：打開之後，真的從 HTTP 送一句聲音進去（這台自己送不用金鑰），再模擬 1、2、4 台電腦同時送
+          $py = "$env:APP\python\python.exe"
+          & $py -c "import json,hashlib,pathlib; p=pathlib.Path(r'$env:APP')/'config.json'; c=json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}; c.setdefault('pcg_simple',{})['asr_server']={'enabled':True,'key_hash':hashlib.sha256(b'pcg-ci-key').hexdigest()}; p.write_text(json.dumps(c,ensure_ascii=False),encoding='utf-8')"
+          $out = curl.exe -s -F "file=@$env:APP\e2e_meeting.wav" -F language=en -F model=pcg-whisper -F response_format=verbose_json http://127.0.0.1:19781/v1/audio/transcriptions
+          Write-Host "辨識伺服器回應：$out"
+          if ($out -notmatch 'inventory') { throw "辨識伺服器沒有回傳正確的文字" }
+          Push-Location $env:APP
+          & $py group\asr_server.py --url http://127.0.0.1:19781/v1 --wav e2e_meeting.wav --lang en --levels 1,2,4 --seconds 12
+          if ($LASTEXITCODE -ne 0) { Pop-Location; throw "容量實測沒有跑完" }
+          Pop-Location
 
       - name: 收集紀錄
         if: always()

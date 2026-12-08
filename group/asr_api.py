@@ -21,6 +21,8 @@ DEFAULT_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-transcribe"
 GROQ_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = "whisper-large-v3-turbo"
+PCG_MODEL = "pcg-whisper"   # r38：公司的辨識伺服器（另一台裝了 PCG 會議翻譯、有顯示卡的電腦，group/asr_server.py）
+PCG_PORT = 19781
 LIMIT_WAIT = (15, 600)      # 用量達到上限（HTTP 429）時暫停幾秒：照伺服器說的 Retry-After，限制在這個範圍；沒說就 60 秒
 SR = 16000
 MAX_CHUNK_S = 25.0          # 一次送出去的聲音最長幾秒（長錄音在停頓的地方切開）
@@ -63,9 +65,12 @@ def clean_url(url):
 def default_model(url):
     """模型沒填時用哪一個：依網址（Groq 沒有 gpt-4o-transcribe）"""
     try:
-        host = (urlsplit(clean_url(url)).hostname or "").lower()
+        u = urlsplit(clean_url(url))
+        host, port = (u.hostname or "").lower(), u.port
     except ValueError:
-        host = ""
+        host, port = "", None
+    if port == PCG_PORT and _private_host(host):
+        return PCG_MODEL                    # 公司內網、PCG 會議翻譯的連接埠：另一台電腦開的辨識伺服器
     return GROQ_MODEL if host == "groq.com" or host.endswith(".groq.com") else DEFAULT_MODEL
 
 

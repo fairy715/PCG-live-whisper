@@ -32,6 +32,8 @@ if (-not (Test-Port $Port)) {
     try {
         $cfg = Get-Content (Join-Path $App "config.json") -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($cfg.pcg_simple.allow_remote_view) { $env:PCG_WEBUI_HOST = "0.0.0.0" }
+        # r38：這台開了辨識伺服器（幫其他電腦做語音辨識）也要讓別台連得進來
+        if ($cfg.pcg_simple.asr_server -and $cfg.pcg_simple.asr_server.enabled) { $env:PCG_WEBUI_HOST = "0.0.0.0" }
     } catch { }
     Start-Process -FilePath $py -ArgumentList @("`"$(Join-Path $App 'webui.py')`"", "--no-browser", "--port", $Port) `
         -WorkingDirectory $App -WindowStyle Hidden `

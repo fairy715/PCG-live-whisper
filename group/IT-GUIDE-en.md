@@ -589,6 +589,40 @@ Both connections are then tested. When both pass, click "Save" at the bottom and
 
 **How far this was verified** (2026-12-01): unit tests; a fake gateway driven in a browser (no key, with key and both tests passing, save, reload, wrong key; Chinese, English and Indonesian UI); the saved settings file checked against the addresses the engine calls (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). One site reported the speech recognition API "Test connection" succeeding against the group gateway. **Not verified yet**: we cannot reach the group gateway, so the LLM-side test and recognition quality and translation speed in real meetings have not been reported.
 
+### Recognition server: one computer with a graphics card recognizes speech for everyone (r38)
+
+Most staff computers cannot run the large models. The "meeting-room subtitle computer" covers one meeting that everyone watches together; the **recognition server** covers everyone holding their own meeting at their desk: the staff computer captures audio and cuts it into sentences as usual, sends each sentence to a computer with an NVIDIA graphics card, and gets the text back.
+
+| | Meeting-room subtitle computer | Recognition server |
+|---|---|---|
+| For | One room, one meeting | Everyone's own meetings |
+| What staff do | Scan a QR code and watch a page | Nothing; use the app as usual |
+| Meetings at once | One | Several (measure it, see below) |
+| Where translation runs | Subtitle computer | The staff computer, or the LLM |
+
+**On the server computer (IT, once)**
+
+1. Install the full installer and the NVIDIA GPU pack, install the models you want under "Model management" (Breeze ASR 25 for Chinese is recommended; large-v3-turbo or the per-language medium packs for the others) and assign a model per language.
+2. IT settings → "Recognition server" → "Create a key". The key is **shown only once**; copy it right away. The settings file keeps only a hash, so nobody can read it later (replace it if it is lost).
+3. Tick "Let other computers send audio to this computer for recognition" → "Save" → click "Restart the program now" when prompted.
+4. Allow inbound 19781 in Windows Firewall (the same rule as for the subtitle computer); a fixed IP is recommended.
+5. Click "Test how many meetings this computer can serve at once": synthesized speech simulates 1, 2, 4, 6, 8, 12 and 16 computers sending sentences at meeting pace, measures how long each sentence waits, and tells you roughly how many meetings it can carry (a sentence back within 3 seconds counts as fine). It takes a few minutes and cannot run while this computer is running subtitles.
+
+**On staff computers**: IT settings → tick "Speech recognition API" → click "Company recognition server" → replace the IP in the address with the server's IP (its settings page shows the full address) → paste the key → "Test connection" → "Save". The model is always `pcg-whisper`; which real model is used is decided on the server.
+
+**What to know**
+
+- **Where audio goes**: only to that computer, processed in memory, never saved and never logged; the server only counts (sentences today, minutes, computers using it, wait per sentence). A private IP counts as inside the company automatically, so staff see no "sent outside" notice.
+- **Server off, too busy, or network down**: that sentence is recognized on the staff computer instead and subtitles keep going, just with the small model for those sentences.
+- **One sentence at a time per graphics card**; the rest queue. With more than 8 waiting or more than 10 seconds of waiting the server answers "busy" and the sender pauses for some seconds before trying again.
+- **Graphics memory**: at most 3 models stay loaded; beyond that the least recently used is dropped (reloading takes a few seconds). Breeze ASR 25 takes about 3 GB and the others about 1.5 GB each (estimates). With many languages on an 8 GB card, using large-v3-turbo for all other languages saves memory.
+- **Also used as the subtitle computer**: possible, but both share the same card, so sentences get a little slower when many people use it.
+- **The connection is not encrypted**: plain http on the company network, so audio and the key are in clear text there. Do not use it across sites or untrusted networks.
+- **Recognition only**: translation and minutes still run on the staff computer or the LLM.
+- It serves the same purpose as the speech model on the group AI gateway: if the gateway is reachable and accurate enough, just use it. This feature is for sites that want models such as Breeze ASR 25 or cannot reach the gateway.
+
+**How far this was verified** (2026-12-08): unit tests (key, audio, queue, model eviction, statistics, capacity test, routes); the settings page driven in a browser with a fake model; the pre-release automated test on a clean Windows machine sends audio over HTTP to the real small model and runs a short capacity test (**the cloud test machine has no graphics card, so it measures CPU speed**). **Not verified yet**: speed and capacity on a real graphics card, whether RTX 50-series cards work, and two computers talking over a real company network. Please click "Test how many meetings this computer can serve at once" on that computer and tell us the result.
+
 ## ③ Staff computers that need live subtitles
 
 ### Windows

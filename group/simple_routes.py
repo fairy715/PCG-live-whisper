@@ -45,6 +45,7 @@ try:
     from group import model_bench
     from group import explain as explain_mod
     from group import livenotes
+    from group import asr_server
 except ImportError:                     # 測試時直接 import simple_routes
     import model_packs
     import diagnostics
@@ -57,6 +58,7 @@ except ImportError:                     # 測試時直接 import simple_routes
     import model_bench
     import explain as explain_mod
     import livenotes
+    import asr_server
 
 # 情境：同仁看到的是「錄音裡主要說什麼語言 → 拿到什麼」，背後對應主程式的模式代號
 DEFAULT_SCENARIOS = [
@@ -1708,6 +1710,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 "staff_password_set": bool(s.get("password_hash") or s.get("password")),
                 "allow_remote_view": bool(s.get("allow_remote_view", False)),
                 "remote_bound": bound_all(), "can_restart": can_restart(),
+                # r38：辨識伺服器也要開放別台電腦連進來（和「允許其他電腦或手機連進來看字幕」同一個監聽位址）
+                "want_bound": bool(s.get("allow_remote_view") or asr_srv_cfg().get("enabled")),
+                "asr_server": asr_srv_state(),
                 "multi_lang": s.get("multi_lang", True) is not False,
                 "live_idle_min": idle_minutes(s),                      # 太久沒有字幕自動結束（r33；0＝不自動結束）
                 # r35：即時紀要（預設開）、開會中改正聽錯的詞（預設關：每一句多問大模型一次）、即時字幕同時錄音（預設關）
@@ -1766,6 +1771,169 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         import urllib.request
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace") or "{}")
+
+    # ─── 辨識伺服器（r38，group/asr_server.py）：這台有顯示卡的電腦幫其他同仁的電腦做語音辨識 ───
+    # 同仁那一端就是語音辨識 API（r24）：網址填 http://這台的IP:19781/v1。這裡是伺服器這一端，OpenAI 相容的兩支 API。
+    def asr_srv_cfg():
+        a = settings().get("asr_server")
+        return a if isinstance(a, dict) else {}
+
+    def _asr_srv_pick(lang):
+        """這種語言用哪個模型：IT 在「每種語言用哪個模型」指定的；沒有就用這台「即時字幕」的模型"""
+        s = settings()
+        return (model_packs.asr_model_for(base_dir, s, lang, "live")
+                or local_model_ok(base_dir, s.get("local_live_model") or "auto"))
+
+    _srv_hooks = update_hooks or {}
+    _asr_srv = asr_server.Server(_srv_hooks.get("asr_server_pick") or _asr_srv_pick,
+                                 _srv_hooks.get("asr_server_load") or asr_server.engine_model,
+                                 _srv_hooks.get("asr_server_decode") or asr_server.engine_decode)
+    queue.asr_server = _asr_srv                                   # 測試用
+
+    def _oai_error(status, message, kind, headers=None):
+        """OpenAI 的錯誤格式（同仁端的 asr_api.post 讀 error.message）"""
+        return JSONResponse({"error": {"message": message, "type": kind}}, status_code=status, headers=headers)
+
+    def _asr_srv_auth(request):
+        a = asr_srv_cfg()
+        if not a.get("enabled"):
+            return _oai_error(503, "這台電腦沒有開辨識伺服器（IT 設定頁）", "server_off")
+        if is_local(request):
+            return None                                           # 這台自己（IT 設定頁的測試）
+        if not asr_server.key_ok(asr_server.bearer(request.headers.get("authorization")), a.get("key_hash")):
+            return _oai_error(401, "金鑰不對", "invalid_api_key")
+        return None
+
+    @app.get("/v1/models")
+    async def asr_srv_models(request: Request):
+        err = _asr_srv_auth(request)
+        if err:
+            return err
+        return {"object": "list", "data": [{"id": asr_server.MODEL_ID, "object": "model", "owned_by": "pcg"}]}
+
+    @app.post("/v1/audio/transcriptions")
+    async def asr_srv_transcribe(request: Request, file: UploadFile = File(...), model: str = Form(""),
+                                 language: str = Form(""), prompt: str = Form(""), response_format: str = Form("json")):
+        """同仁的電腦送來一句聲音 → 文字。聲音只在記憶體裡，不存檔"""
+        err = _asr_srv_auth(request)
+        if err:
+            return err
+        import asyncio
+        raw = await file.read(asr_server.MAX_BYTES + 1)
+        who = (request.client.host if request.client else "") or "?"
+        verbose = str(response_format or "").strip().lower() == "verbose_json"
+        try:
+            out = await asyncio.to_thread(_asr_srv.transcribe, raw, str(language or "").strip().lower(), prompt, who, verbose)
+        except asr_server.BadAudio as e:
+            return _oai_error(400, str(e), "invalid_request_error")
+        except asr_server.Busy as e:
+            return _oai_error(429, f"辨識伺服器忙碌中（{e}）", "server_busy", {"Retry-After": str(asr_server.BUSY_RETRY)})
+        except Exception as e:  # noqa: BLE001
+            return _oai_error(500, f"辨識失敗：{type(e).__name__}: {str(e)[:200]}", "server_error")
+        if not verbose:
+            return {"text": out["text"]}
+        return {"task": "transcribe", "language": out["language"], "duration": out["duration"], "text": out["text"],
+                "segments": [{"id": i, **s} for i, s in enumerate(out.get("segments") or [])]}
+
+    # 容量實測：模擬幾台電腦同時送聲音（一次只跑一個；字幕進行中不跑，會搶顯示卡）
+    _srv_bench = {"running": False, "rows": [], "error": "", "clip": None, "capacity": None, "at": 0.0}
+
+    def _srv_speak():
+        """實測用的聲音：Windows 語音合成念一句話（有中文語音就念中文）。回傳 (WAV 位元組, 語言)"""
+        hook = _srv_hooks.get("asr_server_speak")
+        if hook:
+            return hook()
+        if sys.platform != "win32":
+            raise RuntimeError("只有 Windows 有內建的語音合成；其他系統請用命令列加 --wav 測試")
+        import tempfile
+        wav = Path(tempfile.gettempdir()) / "pcg_asr_server_test.wav"
+        zh, en = "各位同仁早安，今天的會議要討論下個月的生產排程，還有新設備的驗收進度。", \
+                 "Good morning everyone, today we will review the production schedule and the new equipment."
+        ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+              "$v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'zh-*' } | Select-Object -First 1; "
+              f"$s.SetOutputToWaveFile('{wav}'); "
+              f"if ($v) {{ $s.SelectVoice($v.VoiceInfo.Name); $s.Speak('{zh}'); Write-Output 'zh' }} "
+              f"else {{ $s.Speak('{en}'); Write-Output 'en' }}; $s.Dispose()")
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, timeout=120, capture_output=True, text=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        raw = wav.read_bytes()
+        try:
+            wav.unlink()
+        except OSError:
+            pass
+        return raw, ("zh" if "zh" in (r.stdout or "") else "en")
+
+    def _srv_bench_run():
+        b = _srv_bench
+        try:
+            raw, spoken = _srv_speak()
+            secs = len(asr_server.read_audio(raw, _asr_srv.decode)) / float(asr_server.SR)
+            b["clip"] = {"seconds": round(secs, 1), "spoken": spoken, "model": _asr_srv.pick("zh")}
+            _asr_srv.transcribe(raw, "zh", "", "bench", count=False)   # 先跑一次：載入模型的時間不算在裡面
+
+            def send():
+                t0 = time.time()
+                try:
+                    _asr_srv.transcribe(raw, "zh", "", "bench", count=False)    # 一律當中文送：量的是最重的中文模型
+                    return "ok", time.time() - t0
+                except asr_server.Busy:
+                    return "busy", time.time() - t0
+            rows = asr_server.load_test(send, secs, _srv_hooks.get("asr_server_levels") or asr_server.LEVELS,
+                                        _srv_hooks.get("asr_server_level_seconds") or asr_server.LEVEL_SECONDS,
+                                        on_level=lambda r: b["rows"].append(r))
+            b["capacity"] = asr_server.capacity(rows)
+        except Exception as e:  # noqa: BLE001
+            b["error"] = f"{type(e).__name__}: {str(e)[:200]}"
+        finally:
+            b["running"], b["at"] = False, time.time()
+
+    def _asr_srv_models(s):
+        """給設定頁看：每種語言現在會用哪個模型（預設的那個只算一次：「自動」要查這台的硬體）"""
+        if _srv_hooks.get("asr_server_pick"):
+            return {l: _asr_srv.pick(l) for l in ("zh", "id", "vi", "hi", "en")}
+        default = local_model_ok(base_dir, s.get("local_live_model") or "auto")
+        return {l: model_packs.asr_model_for(base_dir, s, l, "live") or default for l in ("zh", "id", "vi", "hi", "en")}
+
+    def asr_srv_state():
+        a = asr_srv_cfg()
+        s = settings()
+        return {"enabled": bool(a.get("enabled")), "key_set": bool(a.get("key_hash")),
+                "urls": [f"http://{ip}:{os.environ.get('PCG_WEBUI_PORT') or 19781}/v1" for ip in _lan_ips()],
+                "model_id": asr_server.MODEL_ID,
+                "gpu": bool((_srv_hooks.get("asr_server_gpu") or asr_server.engine_gpu_ok)()),
+                "models": _asr_srv_models(s),
+                "loaded": _asr_srv.loaded(), "stats": _asr_srv.stats.snapshot(),
+                "api_on": asr_api_on(s),                              # 這台自己又把辨識交給別的 API：沒有意義，提醒 IT
+                "bench": {k: _srv_bench[k] for k in ("running", "rows", "error", "clip", "capacity", "at")}}
+
+    @app.post("/api/simple/admin/asr-server/key")
+    async def admin_asr_server_key(request: Request):
+        """產生新的金鑰：只在這一次的回應看得到，設定檔只存雜湊。舊的金鑰立刻失效"""
+        err = admin_auth(request)
+        if err:
+            return err
+        key = asr_server.new_key()
+        cfg = read_cfg()
+        s = cfg.setdefault("pcg_simple", {})
+        a = s.get("asr_server") if isinstance(s.get("asr_server"), dict) else {}
+        s["asr_server"] = {**a, "key_hash": asr_server.hash_key(key)}
+        write_config(cfg)
+        return {"ok": True, "key": key, "state": admin_state()}
+
+    @app.post("/api/simple/admin/asr-server/bench")
+    async def admin_asr_server_bench(request: Request):
+        """容量實測：這台大約能同時服務幾場會議（要幾分鐘，在背景跑；結果在設定頁的狀態裡）"""
+        err = admin_auth(request)
+        if err:
+            return err
+        if _srv_bench["running"]:
+            return {"ok": True, "already": True, "state": admin_state()}
+        if live_running and live_running():
+            return JSONResponse({"ok": False, "code": "srv_bench_busy", "error": "這台正在跑字幕或處理錄音，結束後再測"},
+                                status_code=409)
+        _srv_bench.update(running=True, rows=[], error="", clip=None, capacity=None)
+        threading.Thread(target=_srv_bench_run, daemon=True, name="pcg-asr-bench").start()
+        return {"ok": True, "state": admin_state()}
 
     @app.post("/api/simple/admin/asr-test")
     async def admin_asr_test(request: Request, body: dict = {}):
@@ -2050,6 +2218,15 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                                     status_code=400)
             s["asr_api"] = {"enabled": on, "url": url if not bad else asr_api.DEFAULT_URL,
                             "model": model or asr_api.default_model(url), "internal": internal}
+        if "asr_server_enabled" in body:                          # r38：辨識伺服器的開關（金鑰另外產生）
+            a = s.get("asr_server") if isinstance(s.get("asr_server"), dict) else {}
+            on = bool(body.get("asr_server_enabled"))
+            if on and not a.get("key_hash"):
+                return JSONResponse({"ok": False, "code": "srv_key_first", "error": "請先產生辨識伺服器的金鑰"},
+                                    status_code=400)
+            s["asr_server"] = {**a, "enabled": on}
+            if not on:
+                _asr_srv.unload()                                   # 把顯示記憶體讓出來
         if "glossary" in body:
             gl = str(body.get("glossary") or "").replace("\r\n", "\n").strip()
             if len(gl) > 20000:

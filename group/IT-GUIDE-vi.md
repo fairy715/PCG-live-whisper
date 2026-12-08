@@ -593,6 +593,42 @@ Sau đó chương trình thử cả hai kết nối. Cả hai thành công thì 
 
 **Đã kiểm chứng đến đâu** (2026-12-01): kiểm thử đơn vị; cổng giả được thao tác trong trình duyệt (chưa có khóa, có khóa và cả hai phép thử thành công, lưu, tải lại, khóa sai; giao diện tiếng Trung, tiếng Anh, tiếng Indonesia); tệp cài đặt đã lưu được đối chiếu với địa chỉ mà engine gọi (`…/v1/chat/completions`, `…/v1/audio/transcriptions`). Có một nơi báo "Test connection" của API nhận dạng giọng nói thành công với cổng của tập đoàn. **Chưa kiểm chứng**: chúng tôi không kết nối được tới cổng của tập đoàn, nên phép thử phía LLM, chất lượng nhận dạng và tốc độ dịch trong cuộc họp thật chưa có phản hồi.
 
+### Máy chủ nhận dạng: một máy có card đồ họa nhận dạng giọng nói cho mọi người (r38)
+
+Trang cài đặt IT có tiếng Trung, tiếng Anh và tiếng Indonesia; tên mục dưới đây theo bản tiếng Anh.
+
+Phần lớn máy tính của nhân viên không chạy nổi mô hình lớn. "Máy phụ đề phòng họp" phục vụ một cuộc họp mà mọi người cùng xem; **máy chủ nhận dạng** phục vụ mỗi người tự họp tại bàn của mình: máy nhân viên vẫn thu âm và cắt thành từng câu như thường, gửi từng câu đến một máy có card đồ họa NVIDIA và nhận lại văn bản.
+
+| | Máy phụ đề phòng họp | Máy chủ nhận dạng |
+|---|---|---|
+| Phù hợp | Một phòng, một cuộc họp | Cuộc họp riêng của từng người |
+| Nhân viên cần làm gì | Quét mã QR và xem trang | Không cần làm gì; dùng như thường |
+| Số cuộc họp cùng lúc | Một | Nhiều (cần đo, xem bên dưới) |
+| Dịch ở đâu | Máy phụ đề | Máy nhân viên, hoặc LLM |
+
+**Trên máy làm máy chủ (IT làm một lần)**
+
+1. Cài bộ cài đầy đủ và gói GPU NVIDIA, cài các mô hình cần dùng ở "Model management" (tiếng Trung nên dùng Breeze ASR 25; các ngôn ngữ khác dùng large-v3-turbo hoặc gói medium theo ngôn ngữ) và chỉ định mô hình cho từng ngôn ngữ.
+2. IT settings → "Recognition server" → "Create a key". Khóa **chỉ hiện một lần**; hãy sao chép ngay. Tệp cài đặt chỉ lưu mã băm nên về sau không ai xem lại được (mất thì tạo khóa mới).
+3. Đánh dấu "Let other computers send audio to this computer for recognition" → "Save" → bấm "Restart the program now" khi được nhắc.
+4. Mở cổng vào 19781 trong Windows Firewall (cùng quy tắc với máy phụ đề); nên dùng IP cố định.
+5. Bấm "Test how many meetings this computer can serve at once": giọng nói tổng hợp mô phỏng 1, 2, 4, 6, 8, 12 và 16 máy gửi từng câu theo nhịp họp, đo mỗi câu phải chờ bao lâu và cho biết máy gánh được khoảng bao nhiêu cuộc họp (câu trả về trong 3 giây là đạt). Mất vài phút và không chạy được khi máy này đang chạy phụ đề.
+
+**Trên máy nhân viên**: IT settings → đánh dấu "Speech recognition API" → bấm "Company recognition server" → thay IP trong địa chỉ bằng IP của máy chủ (trang cài đặt của máy chủ có ghi địa chỉ đầy đủ) → dán khóa → "Test connection" → "Save". Mô hình luôn là `pcg-whisper`; mô hình thật do máy chủ quyết định.
+
+**Những điều cần biết**
+
+- **Âm thanh đi đâu**: chỉ đến máy đó, xử lý trong bộ nhớ, không lưu và không ghi lại nội dung; máy chủ chỉ đếm (số câu hôm nay, số phút, số máy đang dùng, thời gian chờ mỗi câu). IP nội bộ tự động được tính là trong công ty nên nhân viên không thấy thông báo "gửi ra ngoài".
+- **Máy chủ tắt, quá bận hoặc mất mạng**: câu đó được nhận dạng ngay trên máy nhân viên và phụ đề không dừng, chỉ là mấy câu đó dùng mô hình nhỏ.
+- **Một card đồ họa xử lý từng câu một**; các câu khác xếp hàng. Khi hàng chờ quá 8 câu hoặc chờ quá 10 giây, máy chủ trả lời "bận" và máy gửi tạm dừng vài giây rồi thử lại.
+- **Bộ nhớ đồ họa**: tối đa 3 mô hình được giữ sẵn; nhiều hơn thì bỏ mô hình lâu chưa dùng nhất (nạp lại mất vài giây). Breeze ASR 25 khoảng 3 GB, các mô hình khác khoảng 1,5 GB mỗi cái (ước tính). Khi có nhiều ngôn ngữ mà card chỉ 8 GB, dùng large-v3-turbo cho mọi ngôn ngữ còn lại sẽ tiết kiệm hơn.
+- **Vừa làm máy phụ đề**: được, nhưng cả hai dùng chung card nên khi đông người mỗi câu sẽ chậm hơn một chút.
+- **Kết nối không mã hóa**: http thường trong mạng công ty, nên âm thanh và khóa là văn bản rõ trong mạng đó. Đừng dùng giữa các cơ sở hoặc qua mạng không tin cậy.
+- **Chỉ nhận dạng giọng nói**: dịch và biên bản vẫn do máy nhân viên hoặc LLM xử lý.
+- Công dụng giống mô hình giọng nói trên cổng AI của tập đoàn: nếu kết nối được tới cổng và đủ chính xác thì cứ dùng cổng. Tính năng này dành cho cơ sở muốn dùng mô hình như Breeze ASR 25 hoặc không kết nối được tới cổng.
+
+**Đã kiểm chứng đến đâu** (2026-12-08): kiểm thử đơn vị (khóa, âm thanh, hàng chờ, bỏ mô hình, thống kê, đo sức tải, route); trang cài đặt được thao tác trong trình duyệt với mô hình giả; kiểm thử tự động trước khi phát hành trên Windows sạch gửi âm thanh qua HTTP tới mô hình small thật và chạy một lần đo sức tải ngắn (**máy thử trên đám mây không có card đồ họa nên chỉ đo được tốc độ CPU**). **Chưa kiểm chứng**: tốc độ và sức tải trên card đồ họa thật, dòng RTX 50 có dùng được không, và hai máy trao đổi qua mạng công ty thật. Xin hãy bấm "Test how many meetings this computer can serve at once" trên máy đó và cho chúng tôi biết kết quả.
+
 ## ③ Máy nhân viên cần phụ đề trực tiếp
 
 ### Windows

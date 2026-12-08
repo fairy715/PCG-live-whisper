@@ -410,6 +410,33 @@ def live_fix_check():
     return f"拼音表 {len(livefix._table()) - 1} 字｜改正：{ev['src_text']} → {ev['dst_text']}｜錄音位置 {off} 秒"
 
 
+def asr_server_check():
+    """r38：辨識伺服器——真的用 small 模型辨識一句合成語音（和別台電腦送來時同一段程式），
+    再模擬 1、2 台電腦同時送，確認排隊與容量實測跑得起來。雲端測試機沒有顯示卡，量到的是 CPU 的速度"""
+    from group import asr_api, asr_server
+    audio = _speak_16k("We will check the inventory tomorrow morning.")
+    wav = asr_api.wav_bytes(audio)
+    srv = asr_server.Server(lambda lang: "small", asr_server.engine_model, asr_server.engine_decode)
+    out = srv.transcribe(wav, "en", "inventory", "selftest", segments=True)
+    if "inventory" not in out["text"].lower() or not out.get("segments"):
+        raise RuntimeError(f"辨識結果不對：{out}")
+    secs = out["duration"]
+
+    def send():
+        t0 = time.time()
+        try:
+            srv.transcribe(wav, "en", "", "selftest", count=False)
+            return "ok", time.time() - t0
+        except asr_server.Busy:
+            return "busy", time.time() - t0
+    rows = asr_server.load_test(send, secs, levels=(1, 2), level_seconds=8.0)
+    if not rows or not rows[0]["ok"]:
+        raise RuntimeError(f"容量實測沒有跑起來：{rows}")
+    st = srv.stats.snapshot()
+    return (f"{out['text'].strip()}｜顯示卡：{'可用' if asr_server.engine_gpu_ok() else '沒有（CPU）'}｜辨識比講話快 {st['speed']} 倍｜"
+            + "；".join(f"同時 {r['n']} 台每句等 {r['p50']}／{r['p95']} 秒" for r in rows))
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):          # 非中文版 Windows 的命令列印中文會當掉
         try:
@@ -433,6 +460,7 @@ def main():
         check("詞庫（提示詞、聽錯修正、指定譯法）", glossary_check)
         check("這場會議的資料與打字回覆（r32）", notes_reply_check)
         check("改正聽錯的詞、即時紀要、錄音回放（r35）", live_fix_check)
+        check("辨識伺服器（r38）", asr_server_check)
     print("結果：" + ("全部通過" if ok else "有項目沒通過"))
     sys.exit(0 if ok else 1)
 
