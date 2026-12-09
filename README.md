@@ -12,16 +12,16 @@
 **IT 必讀**：架構與設定、模型包、GPU 加速包（[中文](group/INSTALL.md) · [English](group/IT-GUIDE-en.md) · [Bahasa Indonesia](group/IT-GUIDE-id.md) · [Tiếng Việt](group/IT-GUIDE-vi.md)） ·
 **姊妹工具**：[PCG 文件工具](https://github.com/fairy715/PCG-doc-tools)（PDF／Office 文件處理）
 
-## 宣傳影片（64 秒，有配樂）
+## 宣傳影片（70 秒，3D 立體，有配樂）
 
-從「聽不懂，會就白開了」的情境開始，跟著林老師和外國同事走一遍：線上課雙向字幕 → 手機掃 QR Code、每個人選自己的語言（多語字幕）→ 訓練教室一支麥克風 → 越南同仁和印尼同仁直接互翻（不經過中文）→ 開始前先測試聲音（r24）→ 對方聽不懂就打字回覆，並帶到開會前貼上名單與料號、結束後下載逐字稿（r32、r33）→ 會後自動整理紀錄。印尼文版的同事是 Budi，越南文版是 Minh，台詞和介面都是該語言。
+2026-12 改成 3D 立體版，主角是**靈咕**（戴耳機的貓頭鷹小精靈）：人物、筆電、手機、教室都是立體模型，有燈光和影子，鏡頭在場景之間飛行，靈咕在旁邊幫大家聽、幫大家翻。從「聽不懂，會就白開了」的情境開始，跟著林老師和外國同事走一遍：線上課雙向字幕 → 手機掃 QR Code、每個人選自己的語言（多語字幕）→ 訓練教室一支麥克風 → 越南同仁和印尼同仁直接互翻（不經過中文）→ 開始前先測試聲音 → 對方聽不懂就打字回覆 → 開會中重點自動整理（即時紀要）、聽錯的詞當場改正（r35）→ 會後自動整理紀錄、逐字稿點一句回放那段錄音（r35）→ 資料不出公司。印尼文版的同事是 Budi，越南文版是 Minh，台詞和介面都是該語言。
 
 | 中文版 | Bahasa Indonesia | Tiếng Việt |
 |---|---|---|
-| [![靈咕會議翻譯宣傳影片](group/docs/promo/poster-ad-zh.png)](group/docs/promo/PCG-AI-ad-zh.mp4) | [![Video Penerjemah Rapat Lingu](group/docs/promo/poster-ad-id.png)](group/docs/promo/PCG-AI-ad-id.mp4) | [![Video Phiên dịch cuộc họp Lingu](group/docs/promo/poster-ad-vi.png)](group/docs/promo/PCG-AI-ad-vi.mp4) |
+| [![靈咕會議翻譯宣傳影片](group/docs/promo/poster-ad-zh.png)](group/docs/promo/Lingu-ad-zh.mp4) | [![Video Penerjemah Rapat Lingu](group/docs/promo/poster-ad-id.png)](group/docs/promo/Lingu-ad-id.mp4) | [![Video Phiên dịch cuộc họp Lingu](group/docs/promo/poster-ad-vi.png)](group/docs/promo/Lingu-ad-vi.mp4) |
 
-點圖片下載影片（MP4，約 9 MB），可以直接放到 Teams、LINE 或簡報裡。
-配樂是程式合成的原創音樂（`group/docs/promo/music_ad.py`），沒有版權問題；影片由 `promo-ad.html` 逐格產生（`render3d.js`）。
+點圖片下載影片（MP4，1920×1080，約 15 MB），可以直接放到 Teams、LINE 或簡報裡。
+配樂是程式合成的原創音樂（`group/docs/promo/music_ad.py`），沒有版權問題；影片由 `promo-3d.html`（three.js 的 3D 場景，靈咕的模型也在裡面）逐格產生（`render-webgl.js`，做法寫在檔案開頭）。
 
 ## 功能
 
