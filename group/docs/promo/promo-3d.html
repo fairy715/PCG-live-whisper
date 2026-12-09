@@ -1,0 +1,585 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PCG AI Meeting Translator — 3D</title>
+<!-- 3D 立體版宣傳影片（70.5 秒，1920×1080）。真正的 3D 場景（three.js／WebGL）：人物、筆電、手機、教室都是立體模型，有燈光與影子，
+     鏡頭在各個場景之間飛行。標題與字卡用網頁文字疊在上面。
+     段落：問題 → 揭曉 → 線上課 → 手機 → 教室 → 外語同仁直接互翻 → 聲音測試 → 打字回覆 → 即時紀要與改正聽錯的詞（r35）→ 會後紀錄與回放錄音（r35）→ 信任 → 行動呼籲。
+     ?lang=zh|id|vi；畫面完全由 seek(秒) 決定，render-webgl.js 逐格錄。three.js 不放進版本庫：render-webgl.js 會從 node_modules 提供 /three/。 -->
+<style>
+:root{--accent:#4c9dff;--ok:#3ecf8e;--ink:#f3f6fb;--dim:#b4c2dc;--warn:#ffb547}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#050b18}
+#root{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:var(--ink);
+  font-family:"Inter","WenQuanYi Zen Hei","Noto Sans TC","Microsoft JhengHei","FreeSerif",sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+.ov{position:absolute;left:0;right:0;text-align:center;opacity:0;white-space:nowrap}
+.head{top:62px;font-size:70px;font-weight:900;letter-spacing:.01em;text-shadow:0 6px 34px rgba(0,0,0,.75),0 2px 4px rgba(0,0,0,.5)}
+.subh{top:158px;font-size:33px;font-weight:600;color:var(--dim);text-shadow:0 4px 20px rgba(0,0,0,.8)}
+.cap{bottom:58px}
+.cap span{display:inline-block;padding:16px 36px;border-radius:999px;background:rgba(8,18,42,.82);border:2px solid rgba(124,190,255,.5);font-size:36px;font-weight:800;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.cap i{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--ok);box-shadow:0 0 18px var(--ok);margin-right:16px;vertical-align:5px}
+#slam{top:806px;font-size:92px;font-weight:900;letter-spacing:.02em;text-shadow:0 8px 40px rgba(0,0,0,.8)}
+#name1{top:672px;font-size:100px;font-weight:900;letter-spacing:.02em;text-shadow:0 10px 50px rgba(20,60,140,.9)}
+#name1 span{display:inline-block}
+#tag1{top:818px;font-size:44px;font-weight:700;color:#cfe0ff;letter-spacing:.12em}
+#line7{top:84px;font-size:104px;font-weight:900;letter-spacing:.03em;text-shadow:0 10px 50px rgba(20,60,140,.9)}
+#name7{top:742px;font-size:50px;font-weight:800;color:#dbe7ff;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+#cta7{top:846px}
+#cta7 span{display:inline-block;padding:22px 60px;border-radius:999px;background:linear-gradient(135deg,#4c9dff,#3ecf8e);font-size:46px;font-weight:900;color:#fff;box-shadow:0 20px 60px rgba(76,157,255,.55)}
+#flash,#fade{position:absolute;inset:0;opacity:0;pointer-events:none}
+#flash{background:#fff}#fade{background:#050b18}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 55%,rgba(2,6,16,.55) 100%)}
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div id="vig"></div>
+  <div id="texts"></div>
+  <div class="ov" id="slam"></div>
+  <div class="ov" id="name1"></div><div class="ov" id="tag1"></div>
+  <div class="ov" id="line7"></div><div class="ov" id="name7"></div><div class="ov" id="cta7"><span id="ctaT"></span></div>
+  <div id="flash"></div><div id="fade"></div>
+</div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const QS=new URLSearchParams(location.search);
+const LANG=['zh','id','vi'].includes(QS.get('lang'))?QS.get('lang'):'zh';
+const FL=LANG==='vi'?'vi':'id';      // 故事裡外國同事說的語言：越南文版換成越南同事 Minh
+const RENDER=QS.has('render');
+
+// ───────── 文案（h2–h10 沿用上一版廣告的文字；h11–h13 是 r35 的新功能）─────────
+const X={
+zh:{n0t:'林老師・台灣',n0b:'Budi・印尼',slam:'聽不懂，會就白開了。',name:'PCG AI 會議翻譯',tag:'讓每個人都聽得懂',
+ h2:'線上課，雙向字幕',s2:'選你和對方的語言，按開始',cap2:'老師說中文、學生說印尼文，字幕即時互翻',
+ h3:'掃一下，手機就能看',s3:'多語字幕：每個人選自己的語言',h4:'訓練教室：一支麥克風就夠',s4:'每一句自動判斷是中文還是印尼文',det:'自動判斷：',lzh:'中文',lid:'Bahasa Indonesia',
+ h5:'課後，會議紀錄自動整理好',s5:'上傳錄音 → 逐字稿、決議、待辦',doc:['會議紀錄','決議','新設備下週一開始試產','待辦','準備訓練教材（林老師，11/12）','確認安全檢查表（Budi，11/10）','風險','備品到貨可能延後'],
+ t:['不用網路','不用伺服器','5 種語言'],t4:'離線安裝 ・ 不需系統管理員 ・ 一鍵更新',line:'語言，不再是距離。',cta:'安裝與使用，請洽 IT',
+ h8:'越南同仁 ⇄ 印尼同仁，直接互翻',s8:'不經過中文：印尼文、越南文、印地語、英文任兩種',nM:'Minh・越南',nB:'Budi・印尼',xb:'VI ⇄ ID ・ 不經過中文',
+ h9:'開始前，先測試聲音',s9:'音量條有動，就是有收到聲音',a9s:'電腦播放的聲音',a9m:'麥克風',k9s:'✓ 有收到',k9m:'✓ 有聲音',b9:'沒有字幕？按一下就知道問題在哪',
+ h10:'對方聽不懂？打字就好',s10:'打你的語言，對方的語言用大字顯示',go10:'翻譯',k10:'念出來，或給對方看',b10:'開會前貼上名單與料號，字幕更準 ・ 結束後下載逐字稿',
+ h11:'開會中，重點自動整理',s11:'即時紀要：重點、決定的事、待辦，邊開邊出來',nt:'即時紀要',nk:['目前的重點','決定的事','待辦事項'],nsum:'新設備的安全訓練與試產時程',
+ h12:'聽錯的詞，當場改正',s12:'AI 對照你貼的名詞，發現聽錯就改',fixed:'已改正：',
+ trT:'逐字稿',replay:'點一句，回放那段錄音'},
+id:{n0t:'Guru Lin ・ Taiwan',n0b:'Budi ・ Indonesia',slam:'Tidak paham, rapat jadi sia-sia.',name:'Penerjemah Rapat AI PCG',tag:'Semua orang bisa saling paham',
+ h2:'Kelas online, subtitle dua arah',s2:'Pilih bahasa Anda dan lawan bicara, tekan Mulai',cap2:'Guru berbahasa Mandarin, siswa menjawab bahasa Indonesia — langsung diterjemahkan',
+ h3:'Pindai, langsung di ponsel',s3:'Subtitle multibahasa: setiap orang memilih bahasanya sendiri',h4:'Kelas pelatihan: cukup satu mikrofon',s4:'Setiap kalimat dikenali otomatis: Mandarin atau Indonesia',det:'Deteksi otomatis: ',lzh:'Mandarin',lid:'Bahasa Indonesia',
+ h5:'Setelah kelas, notulen langsung jadi',s5:'Unggah rekaman → transkrip, keputusan, tindak lanjut',doc:['Notulen','Keputusan','Mesin baru mulai uji produksi Senin depan','Tindak lanjut','Siapkan materi pelatihan (Guru Lin, 12/11)','Periksa daftar keselamatan (Budi, 10/11)','Risiko','Suku cadang mungkin terlambat'],
+ t:['Tanpa internet','Tanpa server','5 bahasa'],t4:'Instalasi offline ・ Tanpa hak admin ・ Pembaruan sekali klik',line:'Bahasa bukan lagi penghalang.',cta:'Hubungi IT untuk pemasangan',
+ h8:'Karyawan Vietnam ⇄ Indonesia, langsung',s8:'Tanpa lewat Mandarin: dua bahasa mana pun dari Indonesia, Vietnam, Hindi, Inggris',nM:'Minh ・ Vietnam',nB:'Budi ・ Indonesia',xb:'VI ⇄ ID ・ tanpa lewat Mandarin',
+ h9:'Sebelum mulai, uji suara dulu',s9:'Batang bergerak berarti suara diterima',a9s:'Suara dari komputer',a9m:'Mikrofon',k9s:'✓ Diterima',k9m:'✓ Berfungsi',b9:'Subtitle tidak muncul? Sekali klik, langsung tahu masalahnya',
+ h10:'Tidak dimengerti? Ketik saja',s10:'Ketik bahasa Anda, bahasa lawan bicara tampil dengan huruf besar',go10:'Terjemahkan',k10:'Bacakan atau tunjukkan',b10:'Tempel nama & nomor part sebelum rapat ・ unduh transkrip setelahnya',
+ h11:'Saat rapat, poin penting dirangkum otomatis',s11:'Catatan langsung: ringkasan, keputusan, tindak lanjut muncul selama rapat',nt:'Catatan langsung',nk:['Ringkasan sejauh ini','Keputusan','Tindak lanjut'],nsum:'Pelatihan keselamatan & jadwal uji produksi mesin baru',
+ h12:'Kata yang salah dengar, langsung diperbaiki',s12:'AI mencocokkan dengan istilah yang Anda tempel, lalu memperbaikinya',fixed:'Diperbaiki: ',
+ trT:'Transkrip',replay:'Klik satu kalimat, putar ulang rekamannya'},
+vi:{n0t:'Giảng viên Lin ・ Đài Loan',n0b:'Minh ・ Việt Nam',slam:'Không hiểu thì họp cũng vô ích.',name:'Phiên dịch cuộc họp AI PCG',tag:'Ai cũng hiểu được nhau',
+ h2:'Lớp học online, phụ đề hai chiều',s2:'Chọn ngôn ngữ của bạn và người kia, bấm Bắt đầu',cap2:'Giảng viên nói tiếng Trung, học viên trả lời tiếng Việt — dịch ngay lập tức',
+ h3:'Quét mã, xem ngay trên điện thoại',s3:'Phụ đề đa ngôn ngữ: mỗi người chọn ngôn ngữ của mình',h4:'Phòng đào tạo: chỉ cần một micro',s4:'Tự nhận biết từng câu: tiếng Trung hay tiếng Việt',det:'Tự nhận biết: ',lzh:'Tiếng Trung',lid:'Tiếng Việt',
+ h5:'Sau buổi học, biên bản tự động xong',s5:'Tải bản ghi âm lên → bản ghi lời, quyết định, việc cần làm',doc:['Biên bản họp','Quyết định','Máy mới chạy thử từ thứ Hai tuần sau','Việc cần làm','Chuẩn bị tài liệu đào tạo (GV Lin, 12/11)','Kiểm tra danh sách an toàn (Minh, 10/11)','Rủi ro','Phụ tùng có thể về trễ'],
+ t:['Không cần internet','Không cần máy chủ','5 ngôn ngữ'],t4:'Cài đặt offline ・ Không cần quyền admin ・ Cập nhật một chạm',line:'Ngôn ngữ không còn là khoảng cách.',cta:'Liên hệ IT để cài đặt',
+ h8:'Nhân viên Việt Nam ⇄ Indonesia, dịch trực tiếp',s8:'Không qua tiếng Trung: hai ngôn ngữ bất kỳ trong tiếng Indonesia, Việt, Hindi, Anh',nM:'Minh ・ Việt Nam',nB:'Budi ・ Indonesia',xb:'VI ⇄ ID ・ không qua tiếng Trung',
+ h9:'Trước khi bắt đầu, kiểm tra âm thanh',s9:'Thanh mức âm chuyển động là đã nhận được âm thanh',a9s:'Âm thanh máy phát ra',a9m:'Micro',k9s:'✓ Đã nhận',k9m:'✓ Hoạt động',b9:'Không có phụ đề? Bấm một lần là biết lỗi ở đâu',
+ h10:'Người kia không hiểu? Cứ gõ chữ',s10:'Gõ ngôn ngữ của bạn, ngôn ngữ của người kia hiện chữ lớn',go10:'Dịch',k10:'Đọc to hoặc cho người kia xem',b10:'Dán tên & mã hàng trước cuộc họp ・ tải bản ghi lời khi kết thúc',
+ h11:'Đang họp, ý chính tự động được tóm tắt',s11:'Ghi chú trực tiếp: tóm tắt, quyết định, việc cần làm hiện ra ngay trong cuộc họp',nt:'Ghi chú trực tiếp',nk:['Tóm tắt đến lúc này','Quyết định','Việc cần làm'],nsum:'Đào tạo an toàn và lịch chạy thử máy mới',
+ h12:'Từ nghe nhầm, sửa ngay tại chỗ',s12:'AI đối chiếu với thuật ngữ bạn đã dán và tự sửa',fixed:'Đã sửa: ',
+ trT:'Bản ghi lời',replay:'Bấm một câu, nghe lại đoạn ghi âm đó'}}[LANG];
+// 外國同事（印尼 Budi／越南 Minh）的台詞
+const F={id:{hook:'Maaf… maksudnya apa?',l2:['Matikan listrik dulu, lalu periksa keselamatan.','Apakah sarung tangan juga wajib?','Ya, sarung tangan dan helm wajib.'],
+  room:['Silakan semua memakai helm.','Helm disimpan di mana?','Di rak dekat pintu.'],
+  bad:'Mesin baru mulai produksi Senin depan.',good:'Mesin baru mulai uji produksi Senin depan.'},
+ vi:{hook:'Xin lỗi… nghĩa là gì ạ?',l2:['Tắt nguồn thiết bị trước, rồi kiểm tra an toàn.','Găng tay cũng bắt buộc phải đeo ạ?','Đúng, phải đeo cả găng tay và mũ bảo hộ.'],
+  room:['Mọi người hãy đội mũ bảo hộ.','Mũ bảo hộ để ở đâu ạ?','Để trên kệ cạnh cửa.'],
+  bad:'Máy mới bắt đầu sản xuất từ thứ Hai tuần sau.',good:'Máy mới chạy thử từ thứ Hai tuần sau.'}}[FL];
+const L2=[['zh','設備要先關電源，再做安全檢查。',FL,F.l2[0]],[FL,F.l2[1],'zh','手套也一定要戴嗎？'],['zh','對，手套和安全帽都要。',FL,F.l2[2]]];
+const PH=[['zh','對，手套和安全帽都要。'],['id','Ya, sarung tangan dan helm wajib.'],['vi','Đúng, phải đeo cả găng tay và mũ bảo hộ.'],
+          ['hi','हाँ, दस्ताने और हेलमेट दोनों ज़रूरी हैं।'],['en','Yes, gloves and helmets are both required.']];
+const ROOM=[['zh','請大家戴上安全帽。',F.room[0]],[FL,F.room[1],'安全帽要放在哪裡？']];
+const XT=[['vi','Máy số 3 đã chạy thử xong chưa?','id','Apakah mesin nomor 3 sudah selesai uji coba?'],['id','Sudah, hasilnya normal.','vi','Rồi, kết quả bình thường.']];
+// 打字回覆：中文版是台灣同仁打中文、出現外國同事的語言；印尼文、越南文版是外國同事打自己的語言、出現中文
+const TY={zh:{id:['請再說一次，我沒有聽清楚。','Tolong ulangi sekali lagi, saya kurang jelas.'],vi:['請再說一次，我沒有聽清楚。','Xin nói lại một lần nữa, tôi nghe chưa rõ.']}[FL],
+  id:['Tolong ulangi sekali lagi, saya kurang jelas.','請再說一次，我沒有聽清楚。'],vi:['Xin nói lại một lần nữa, tôi nghe chưa rõ.','請再說一次，我沒有聽清楚。']}[LANG];
+const FIX={pre:'新設備下週一開始',bad:'是產',good:'試產',post:'。'};     // 同音字聽錯：是產 → 試產
+// 筆電畫面上的兩下（截圖 1000×620 上的位置）：「我也要說話」的場合、對方的語言
+const CLK={zh:[[361,308],[162,471]],id:[[361,317],[162,519]],vi:[[361,317],[361,519]]}[LANG];
+
+// ───────── 時間軸（秒；120 BPM，一小節 2 秒）─────────
+const T={hook:0,reveal:6,lap:10,phone:18,room:24,pair:30,sound:36,type:40,notes:46,after:54,trust:60,cta:66};
+const DUR=70.5;
+
+// ───────── 小工具 ─────────
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const back=x=>{const c=1.70158;return x<=0?0:x>=1?1:1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const lerp=(a,b,p)=>a+(b-a)*p;
+const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const typed=(s,p)=>s.slice(0,Math.round(s.length*cl(p)));
+const $=id=>document.getElementById(id);
+function css(el,o,tr){el.style.opacity=cl(o);if(tr!==undefined)el.style.transform=tr}
+
+// ───────── 繪圖環境 ─────────
+const W=1920,H=1080;
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.0;
+const scene=new THREE.Scene();
+const FOGC=new THREE.Color(0x0c1d45);
+scene.fog=new THREE.Fog(FOGC,26,92);
+const camera=new THREE.PerspectiveCamera(35,W/H,.1,600);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.32;
+const hemi=new THREE.HemisphereLight(0xa9c8ff,0x0a1226,.75);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffffff,1.9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.left=-13;key.shadow.camera.right=13;key.shadow.camera.top=13;key.shadow.camera.bottom=-13;key.shadow.camera.near=1;key.shadow.camera.far=50;
+key.shadow.bias=-.0006;key.shadow.normalBias=.03;key.shadow.radius=6;
+scene.add(key,key.target);
+const fillL=new THREE.PointLight(0x4c9dff,75,46,2);scene.add(fillL);
+const rimL=new THREE.PointLight(0x3ecf8e,45,46,2);scene.add(rimL);
+
+// 天空：由上到下的漸層＋一團藍色的光
+const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{uT:{value:0},uH:{value:new THREE.Color(0x0c1d45)},uTop:{value:new THREE.Color(0x030712)},uG:{value:new THREE.Color(0x2350b8)}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:`varying vec3 vP;uniform float uT;uniform vec3 uH;uniform vec3 uTop;uniform vec3 uG;
+   void main(){vec3 d=normalize(vP);float h=d.y;
+    vec3 hor=uH,top=uTop;
+    vec3 c=mix(hor,top,smoothstep(0.0,0.55,h));
+    vec3 g=normalize(vec3(sin(uT*0.07)*0.6,0.32,-1.0));float gl=pow(max(dot(d,g),0.0),6.0);
+    c+=uG*gl*0.38;
+    c=mix(c,hor*0.75,smoothstep(0.0,-0.25,h));
+    gl_FragColor=vec4(c,1.0);}`}));
+scene.add(sky);
+
+// 地板：深色、有格線，會接影子
+function gridTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0a1632';g.fillRect(0,0,256,256);
+  g.strokeStyle='rgba(96,160,255,.55)';g.lineWidth=3;g.strokeRect(0,0,256,256);g.strokeStyle='rgba(96,160,255,.14)';g.lineWidth=1.5;
+  for(let i=1;i<4;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(150,150);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;return t}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({map:gridTex(),roughness:.38,metalness:.35}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+
+// 漂浮的光點（跟著鏡頭的一個盒子裡循環，位置只由時間決定）
+const NP=520,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3);pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(160,205,255,.55)');r.addColorStop(1,'rgba(120,180,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.34,map:dotTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0x86bfff,opacity:.85}));
+points.frustumCulled=false;scene.add(points);
+const mod=(a,n)=>((a%n)+n)%n;
+function particles(t,cx,cz){const BX=70,BY=16,BZ=70;for(let i=0;i<NP;i++){const sp=.25+hash(i+7)*.5;
+  pPos[i*3]=cx-BX/2+mod(hash(i)*BX+Math.sin(t*.3+i)*1.2-cx,BX);
+  pPos[i*3+1]=.3+mod(hash(i+3)*BY+t*sp,BY);
+  pPos[i*3+2]=cz-BZ/2+mod(hash(i+5)*BZ-cz,BZ)}
+  pGeo.attributes.position.needsUpdate=true}
+
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{samples:4,type:THREE.HalfFloatType}));
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.36,.7,.93);composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ───────── 在畫布上寫字（變成貼圖）─────────
+const FONT='"Inter","WenQuanYi Zen Hei","Noto Sans TC","Microsoft JhengHei","FreeSerif",sans-serif';
+const PPU=230;                                  // 一個單位長度畫幾個點
+const font=(g,px,w=800)=>{g.font=`${w} ${px}px ${FONT}`};
+const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+const TAGC={zh:'#e5484d',id:'#1f6feb',vi:'#2f9e44',hi:'#c2410c',en:'#6d28d9'};
+function fitFont(g,text,maxW,px,wt=800,min=.5){let s=px;font(g,s,wt);while(g.measureText(text).width>maxW&&s>px*min){s-=1;font(g,s,wt)}return s}
+function tagW(g,lang,x,y,h){const lab=lang==='zh'?'中':lang.toUpperCase();font(g,h*.62,900);const w=Math.max(h*1.3,g.measureText(lab).width+h*.6);
+  g.fillStyle=TAGC[lang];rr(g,x,y,w,h,h*.28);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,x+w/2,y+h/2+h*.05);g.textAlign='left';return w+h*.42}
+function wrapLines(g,text,maxW){const cjk=/[　-鿿]/.test(text);const toks=cjk?[...text]:text.split(' ');const out=[];let cur='';
+  for(const k of toks){const nx=cur?(cjk?cur+k:cur+' '+k):k;if(g.measureText(nx).width>maxW&&cur){out.push(cur);cur=k}else cur=nx}if(cur)out.push(cur);return out}
+function drawLines(g,lines,frac,x,y,lh,sep=' '){const total=lines.join(sep).length;let n=Math.round(total*cl(frac));
+  for(const ln of lines){if(n<=0)break;g.fillText(ln.slice(0,n),x,y);n-=ln.length+sep.length;y+=lh}}
+function mkTex(w,h,draw){const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;let k=null;
+  t.userData.set=(kk,...a)=>{if(kk===k)return;k=kk;g.clearRect(0,0,c.width,c.height);draw(g,c.width,c.height,...a);t.needsUpdate=true};
+  t.userData.w=c.width;t.userData.h=c.height;return t}
+function cardBg(g,w,h,a='#ffffff',b='#e6eeff'){const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,w,h)}
+// 一張字幕卡：上面小字是原文，下面大字是翻譯（可以一個字一個字出現）
+function drawPair(g,w,h,o,frac=1){cardBg(g,w,h);const pad=h*.13;g.textBaseline='middle';
+  let x=pad+tagW(g,o[0],pad,h*.14,h*.2);g.fillStyle='#5a6474';fitFont(g,o[1],w-x-pad,h*.185,600);g.fillText(o[1],x,h*.245);
+  x=pad+tagW(g,o[2],pad,h*.53,h*.25);g.fillStyle='#121a2b';fitFont(g,o[3],w-x-pad,h*.27,900);g.fillText(typed(o[3],frac),x,h*.665)}
+
+// ───────── 立體零件 ─────────
+function rrShape(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;r=Math.min(r,w/2,h/2);
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);
+  s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s}
+const faceMat=tex=>new THREE.MeshStandardMaterial({map:tex,color:0xc4c4c4,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.22,roughness:.6,metalness:0,envMapIntensity:0});
+const stdMat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.45,metalness:.05,...o});
+// 圓角厚板：正面可以貼圖（face＝貼圖或材質），側面另一個顏色
+function slab(w,h,d,r,face,side=0xdfe7f7){const b=Math.min(.035,d*.3);
+  const geo=new THREE.ExtrudeGeometry(rrShape(w-2*b,h-2*b,Math.max(.01,r-b)),{depth:Math.max(.001,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:12});
+  geo.translate(0,0,-(d-2*b)/2);
+  const p=geo.attributes.position,uv=geo.attributes.uv;const nz=geo.attributes.normal;for(let i=0;i<p.count;i++){const u=p.getX(i)/w+.5;uv.setXY(i,nz.getZ(i)<-.5?1-u:u,p.getY(i)/h+.5)}
+  const fm=face&&face.isMaterial?face:face&&face.isTexture?faceMat(face):stdMat(face??0xffffff);
+  const sm=side&&side.isMaterial?side:stdMat(side);
+  const m=new THREE.Mesh(geo,[fm,sm]);m.castShadow=true;m.receiveShadow=true;return m}
+// 有字的卡片：draw(g,w,h,…) 畫正面；回傳的 mesh.userData.set(key,…) 重畫
+function card(w,h,draw,o={}){const tex=mkTex(w*PPU,h*PPU,draw);const m=slab(w,h,o.d??.14,o.r??.2,o.basic?new THREE.MeshBasicMaterial({map:tex}):tex,o.side??0xcfdaf0);
+  m.userData.set=tex.userData.set;m.userData.tex=tex;return m}
+// 圓角標籤：寬度跟著文字
+const _mc=document.createElement('canvas').getContext('2d');
+function pill(text,o={}){const px=o.px??66,hh=o.h??.62;font(_mc,px,o.wt??800);const w=(_mc.measureText(text).width+px*1.5)/PPU;
+  const m=card(Math.max(w,hh*1.4),hh,(g,cw,ch)=>{g.fillStyle=o.bg??'#0f2148';g.fillRect(0,0,cw,ch);if(o.border){g.strokeStyle=o.border;g.lineWidth=8;rr(g,6,6,cw-12,ch-12,ch/2);g.stroke()}
+    g.fillStyle=o.fg??'#fff';font(g,px,o.wt??800);g.textAlign='center';g.textBaseline='middle';g.fillText(text,cw/2,ch/2+px*.04)},{d:o.d??.1,r:hh/2,side:o.side??0x0a1736});
+  m.userData.set(1);m.userData.w=Math.max(w,hh*1.4);return m}
+// 人物：圓圓的身體和頭，可以戴安全帽
+function figure(col,o={}){const g=new THREE.Group(),c=new THREE.Color(col);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.52,.72,10,32),stdMat(c,{roughness:.38}));body.position.y=.88;body.scale.z=.86;
+  const head=new THREE.Group();head.position.y=2.14;
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.42,40,28),stdMat(c.clone().lerp(new THREE.Color(0xffffff),.5),{roughness:.42}));head.add(ball);
+  const em=stdMat(0x17233f,{roughness:.3});
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.052,16,12),em);e.position.set(s*.15,.03,.385);head.add(e)}
+  if(o.helmet){const hm=stdMat(o.helmet,{roughness:.3});
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.455,40,20,0,Math.PI*2,0,Math.PI/2),hm);dome.position.y=.1;head.add(dome);
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.05,40),hm);brim.position.set(0,.11,.06);head.add(brim);
+    const ridge=new THREE.Mesh(new THREE.BoxGeometry(.1,.05,.46),hm);ridge.position.set(0,.54,0);head.add(ridge)}
+  g.add(body,head);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+  g.userData={head,body};return g}
+function talk(f,t,on){const k=on?1:0;f.userData.head.position.y=2.14+k*Math.abs(Math.sin(t*10))*.07;f.userData.head.rotation.z=k*Math.sin(t*5.3)*.07;f.userData.body.scale.y=1+k*Math.sin(t*10)*.012}
+// 對話框：一塊卡片加一個小尖角
+function bubble(w,h,draw,tailX=0){const g=new THREE.Group();const c=card(w,h,draw,{r:.3,d:.16});g.add(c);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4),stdMat(0xe9f0ff));tail.position.set(tailX,-h/2-.12,0);tail.rotation.set(Math.PI,Math.PI/4,0);tail.castShadow=true;g.add(tail);
+  g.userData.set=c.userData.set;return g}
+// 腳下的光圈（說話的人）
+function halo(col=0x4c9dff){const m=new THREE.Mesh(new THREE.TorusGeometry(.85,.05,12,60),new THREE.MeshBasicMaterial({color:col,transparent:true}));m.rotation.x=-Math.PI/2;m.position.y=.04;return m}
+function show(o,s){o.visible=s>.001;if(o.visible)o.scale.setScalar(s)}
+const COL={t:0xffd166,b:0x7bdff2,m:0xb6f09c};
+const FCOL=COL.b;                     // 前面幾段的外國同事（印尼文版 Budi、越南文版 Minh）都用同一個顏色
+const HELM=0xdfe5ef;
+
+// ───────── 場景站台與鏡頭 ─────────
+const SC=[];                           // {T0,G,cam:[[t,[x,y,z],[lx,ly,lz]],…],update}
+function station(T0,x,z,rot,cam,build){const G=new THREE.Group();G.position.set(x,0,z);G.rotation.y=rot*Math.PI/180;scene.add(G);const sc={T0,G,cam};sc.update=build(G)||(()=>{});SC.push(sc);return sc}
+const _a=new THREE.Vector3(),_b=new THREE.Vector3();
+function pose(sc,t,outP,outL){const k=sc.cam;let i=0;while(i<k.length-2&&t>=k[i+1][0])i++;
+  const A=k[i],B=k[Math.min(i+1,k.length-1)],p=A===B?0:(B[3]==='lin'?P(t,A[0],B[0]):eio(P(t,A[0],B[0])));
+  outP.set(lerp(A[1][0],B[1][0],p),lerp(A[1][1],B[1][1],p),lerp(A[1][2],B[1][2],p));outL.set(lerp(A[2][0],B[2][0],p),lerp(A[2][1],B[2][1],p),lerp(A[2][2],B[2][2],p));
+  sc.G.updateMatrixWorld();sc.G.localToWorld(outP);sc.G.localToWorld(outL)}
+const cP=new THREE.Vector3(),cL=new THREE.Vector3(),nP=new THREE.Vector3(),nL=new THREE.Vector3();
+function placeCamera(t){let i=0;for(let k=0;k<SC.length;k++)if(t>=SC[k].T0-.55)i=k;
+  pose(SC[i],t,cP,cL);let lift=0;
+  if(i>0){const a=SC[i].T0-(i===1?.4:.55),b=SC[i].T0+(i===1?.1:.5),w=eio(P(t,a,b));
+    if(w<1){pose(SC[i-1],t,nP,nL);cP.lerpVectors(nP,cP,w);cL.lerpVectors(nL,cL,w);lift=Math.sin(w*Math.PI)}}
+  cP.y+=lift*2.2;camera.fov=35+lift*7;camera.updateProjectionMatrix();
+  camera.position.copy(cP);camera.lookAt(cL);
+  sky.position.copy(cP);sky.material.uniforms.uT.value=t;
+  key.target.position.copy(cL);key.position.set(cL.x+7,cL.y+13,cL.z+9);
+  fillL.position.set(cL.x-9,cL.y+6,cL.z+6);rimL.position.set(cL.x+9,cL.y+6,cL.z-6);
+  particles(t,cP.x,cP.z);
+  SC.forEach((s,k)=>{const end=k+1<SC.length?SC[k+1].T0:DUR;s.G.visible=t>=s.T0-.75&&t<end+.6})}
+
+// ───────── 網頁文字（標題、字卡）─────────
+const HEADS=[],CAPS=[];
+function head(a,b,h,s){const e1=document.createElement('div');e1.className='ov head';e1.textContent=h;const e2=document.createElement('div');e2.className='ov subh';e2.textContent=s;$('texts').append(e1,e2);
+  for(const[e,max]of[[e1,1780],[e2,1800]]){e.style.display='inline-block';e.style.left='0';e.style.right='auto';document.body.offsetWidth;const w=e.getBoundingClientRect().width/rootScale();e.style.display='';e.style.left='';e.style.right='';
+    if(w>max)e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*max/w)+'px'}
+  HEADS.push({a,b,e1,e2})}
+function cap(a,b,text,dot){const e=document.createElement('div');e.className='ov cap';const s=document.createElement('span');if(dot)s.appendChild(document.createElement('i'));s.appendChild(document.createTextNode(text));e.appendChild(s);$('texts').appendChild(e);
+  document.body.offsetWidth;const w=s.getBoundingClientRect().width/rootScale();if(w>1800)s.style.fontSize=(36*1800/w)+'px';CAPS.push({a,b,e})}
+function rootScale(){return $('root').getBoundingClientRect().width/1920}
+function overlays(t){
+  for(const h of HEADS){const i=eo(P(t,h.a,h.a+.6)),o=1-P(t,h.b,h.b+.35);css(h.e1,Math.min(i,o),`translateY(${(1-i)*-24}px)`);
+    const i2=eo(P(t,h.a+.25,h.a+.85));css(h.e2,Math.min(i2,o),`translateY(${(1-i2)*-16}px)`)}
+  for(const c of CAPS){const i=P(t,c.a,c.a+.45),o=1-P(t,c.b,c.b+.3);css(c.e,Math.min(i,o),`scale(${.7+.3*back(i)})`)}}
+
+// ═════════ 0 問題 0–6 ═════════
+station(T.hook,0,0,0,[[0,[0,3.3,13.2],[0,2.25,0]],[6,[.5,3.0,10.8],[0,2.2,0],'lin']],G=>{
+  const table=new THREE.Group();const top=slab(3.0,1.5,.16,.3,0x2a3a66,0x1c2847);top.rotation.x=-Math.PI/2;top.position.y=1.0;
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.5,1.0,24),stdMat(0x1c2847,{metalness:.5}));leg.position.y=.5;leg.castShadow=true;table.add(top,leg);table.position.z=-.4;G.add(table);
+  const A=figure(COL.t),B=figure(FCOL,{helmet:HELM});A.rotation.y=.55;B.rotation.y=-.55;G.add(A,B);
+  const lA=pill(X.n0t,{px:54,h:.5}),lB=pill(X.n0b,{px:54,h:.5});lA.position.set(-3.1,.3,1.0);lB.position.set(3.1,.3,1.0);G.add(lA,lB);
+  const bA=bubble(5.4,1.0,(g,w,h)=>{cardBg(g,w,h);g.textBaseline='middle';const x=h*.2+tagW(g,'zh',h*.2,h*.3,h*.4);g.fillStyle='#121a2b';fitFont(g,L2[0][1],w-x-h*.2,h*.42,900);g.fillText(L2[0][1],x,h*.52)},-1.2);
+  bA.userData.set(1);bA.position.set(-1.6,3.85,.2);G.add(bA);
+  const bB=bubble(4.6,1.0,(g,w,h)=>{cardBg(g,w,h);g.textBaseline='middle';const x=h*.2+tagW(g,FL,h*.2,h*.3,h*.4);g.fillStyle='#121a2b';fitFont(g,F.hook,w-x-h*.2,h*.42,900);g.fillText(F.hook,x,h*.52)},1.0);
+  bB.userData.set(1);bB.position.set(2.1,3.05,.6);G.add(bB);
+  const qT=mkTex(160,200,(g,w,h)=>{g.fillStyle='#ffb547';font(g,190,900);g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(255,160,40,.8)';g.shadowBlur=18;g.fillText('?',w/2,h/2+10)});qT.userData.set(1);
+  const qs=[[4.6,3.9,.2,.9],[5.3,3.0,-.3,.7],[4.1,4.6,-.6,.6]].map(([x,y,z,s])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.8*s,1.0*s),new THREE.MeshBasicMaterial({map:qT,transparent:true,depthWrite:false}));m.position.set(x,y,z);G.add(m);return m});
+  $('slam').textContent=X.slam;
+  return t=>{const a=eo(P(t,.15,1.0));A.position.set(-3.1-(1-a)*7,0,0);B.position.set(3.1+(1-a)*7,0,0);show(lA,back(P(t,.7,1.1)));show(lB,back(P(t,.8,1.2)));
+    show(bA,back(P(t,.8,1.3)));show(bB,back(P(t,2,2.5)));talk(A,t,t>.9&&t<2.0);talk(B,t,t>2.1&&t<2.9);
+    B.userData.head.rotation.z+=eo(P(t,2.4,3.0))*.22;
+    qs.forEach((q,i)=>{const p=P(t,2.4+i*.25,2.8+i*.25);show(q,back(p));q.position.y=[3.9,3.0,4.6][i]+Math.sin(t*3+i*2)*.12;q.rotation.z=Math.sin(t*2+i)*.15});
+    const s=P(t,3.4,3.7),sh=t>3.7&&t<4.1?Math.sin(t*90)*8:0;css($('slam'),Math.min(s,1-P(t,5.5,5.8)),`scale(${2.2-1.2*eo(s)}) translateX(${sh}px)`)}});
+
+// ═════════ 1 揭曉 6–10 ═════════
+function logoTile(size){const tex=mkTex(512,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#4c9dff');gr.addColorStop(1,'#3ecf8e');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    const hl=g.createLinearGradient(0,0,0,h*.5);hl.addColorStop(0,'rgba(255,255,255,.35)');hl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=hl;g.fillRect(0,0,w,h*.5);
+    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';font(g,150,900);g.fillText('PCG',w/2,h*.39);font(g,170,900);g.fillText('AI',w/2,h*.69)});tex.userData.set(1);
+  const m=slab(size,size,size*.26,size*.24,new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.55,roughness:.3,metalness:.1}),stdMat(0x3a8fe6,{roughness:.3,metalness:.2}));return m}
+const NB=90,burstGeo=new THREE.SphereGeometry(.09,10,8);
+function burst(G,y){const m=new THREE.InstancedMesh(burstGeo,new THREE.MeshBasicMaterial({color:0xffffff}),NB);m.frustumCulled=false;const d=new THREE.Object3D(),c=new THREE.Color();
+  for(let i=0;i<NB;i++){c.set(i%3===0?0x3ecf8e:i%3===1?0x4c9dff:0xbfe0ff).multiplyScalar(2.2);m.setColorAt(i,c)}G.add(m);
+  return p=>{m.visible=p>0&&p<1;if(!m.visible)return;const e=eo(p);for(let i=0;i<NB;i++){const th=hash(i)*Math.PI*2,ph=(hash(i+11)-.5)*Math.PI*.9,r=(4+hash(i+23)*7)*e;
+    d.position.set(Math.cos(th)*Math.cos(ph)*r,y+Math.sin(ph)*r-p*p*1.5,Math.sin(th)*Math.cos(ph)*r*.6);d.scale.setScalar((1-p)*(.6+hash(i+31)*1.2));d.updateMatrix();m.setMatrixAt(i,d.matrix)}m.instanceMatrix.needsUpdate=true}}
+station(T.reveal,0,-36,0,[[6,[0,3.4,12.6],[0,2.75,0]],[10,[-.6,3.2,11.2],[0,2.7,0],'lin']],G=>{
+  const logo=logoTile(2.7);G.add(logo);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.035,12,96),new THREE.MeshBasicMaterial({color:0x9fd0ff,transparent:true,depthWrite:false}));G.add(ring);
+  const orb=new THREE.Mesh(new THREE.TorusGeometry(2.5,.025,10,120),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,opacity:.7}));G.add(orb);
+  const orb2=orb.clone();orb2.material=orb.material.clone();orb2.material.color.set(0x3ecf8e);G.add(orb2);
+  const bu=burst(G,3.6);
+  $('name1').innerHTML=[...X.name].map(c=>`<span>${c===' '?'&nbsp;':c}</span>`).join('');$('tag1').textContent=X.tag;if(LANG!=='zh')$('name1').style.fontSize='88px';
+  return t=>{const l=P(t,5.9,6.6);logo.position.set(0,3.6+(1-eo(l))*5,0);logo.rotation.y=(1-eo(P(t,6,7.4)))*-Math.PI*2+Math.sin(t*.9)*.22;logo.rotation.x=Math.sin(t*.7)*.06;show(logo,t<5.9?0:.4+.6*back(l));
+    const sk=P(t,6.1,7.3);ring.position.set(0,3.6,0);ring.visible=sk>0&&sk<1;ring.scale.setScalar(.5+sk*9);ring.material.opacity=(1-sk)*.9;
+    const o=eo(P(t,6.6,7.6));for(const[r,s]of[[orb,1],[orb2,-1]]){r.position.set(0,3.6,0);r.visible=o>0;r.scale.setScalar(o);r.rotation.set(Math.PI/2+s*.5+Math.sin(t*.5)*.1,t*.7*s,0)}
+    bu(P(t,6.05,8.2));
+    $('flash').style.opacity=t>=6?Math.max(0,.9-(t-6)*2.4):0;
+    const out=1-P(t,9.45,9.75);[...$('name1').children].forEach((c,i)=>{const p=eo(P(t,6.6+i*.045,7.2+i*.045));css(c,p,`translateY(${(1-p)*50}px) scale(${1.6-.6*p})`)});$('name1').style.opacity=out;
+    const tg=eo(P(t,7.5,8.3));css($('tag1'),Math.min(tg,out),`translateY(${(1-tg)*24}px)`)}});
+
+// ═════════ 2 線上課 10–18：筆電打開、點兩下、字幕卡從螢幕飛出來 ═════════
+const loader=new THREE.TextureLoader();
+const UI=await Promise.all(['a','b','c'].map(k=>loader.loadAsync(`ui-${LANG}-${k}.png`).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})));
+function laptop(){const g=new THREE.Group();const metal=stdMat(0x9aa9c9,{metalness:.7,roughness:.3}),dark=stdMat(0x1a2440,{metalness:.5,roughness:.4});
+  const kb=mkTex(1024,690,(c,w,h)=>{c.fillStyle='#8b9abb';c.fillRect(0,0,w,h);c.fillStyle='#232e4d';for(let r=0;r<5;r++)for(let k=0;k<14;k++){rr(c,60+k*65,60+r*72,54,58,9);c.fill()}rr(c,362,470,300,170,14);c.fillStyle='#7887aa';c.fill()});kb.userData.set(1);
+  const base=slab(3.5,2.36,.13,.16,new THREE.MeshStandardMaterial({map:kb,metalness:.5,roughness:.4}),metal);base.rotation.x=-Math.PI/2;base.position.y=.065;g.add(base);
+  const hinge=new THREE.Group();hinge.position.set(0,.13,-1.16);g.add(hinge);
+  const lid=slab(3.5,2.3,.09,.14,dark,metal);lid.position.y=1.15;hinge.add(lid);
+  const scrM=new THREE.MeshBasicMaterial({map:UI[0]});const SCR=.8;const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.26,2.02),scrM);scr.position.set(0,1.15,.048);hinge.add(scr);
+  g.userData={hinge,scr,scrM};return g}
+station(T.lap,36,-36,-18,[[10,[-3.6,3.3,9.6],[-2.9,1.75,0]],[12.9,[-3.0,3.1,8.8],[-2.9,1.75,0],'lin'],[13.9,[-.4,3.5,13.2],[.3,2.05,0]],[18,[1.2,3.2,12.2],[.5,2.0,0],'lin']],G=>{
+  const lp=laptop();lp.position.set(-3.2,0,0);lp.rotation.y=.34;lp.scale.setScalar(1.45);G.add(lp);
+  const {hinge,scrM}=lp.userData;
+  const live=mkTex(1000,620,(g,w,h,n)=>{g.fillStyle='#0f1626';g.fillRect(0,0,w,h);g.fillStyle='#3ecf8e';g.beginPath();g.arc(40,40,10,0,7);g.fill();g.fillStyle='#9fb0d0';font(g,24,700);g.textBaseline='middle';g.fillText('LIVE',60,42);
+    let y=h-30;for(let i=n-1;i>=0;i--){const x=L2[i];const bh=150;y-=bh;g.fillStyle='#fff';rr(g,30,y,w-60,bh-16,18);g.fill();
+      let tx=52+tagW(g,x[0],52,y+18,32);g.fillStyle='#5a6474';fitFont(g,x[1],w-tx-60,30,600);g.textBaseline='middle';g.fillText(x[1],tx,y+35);
+      tx=52+tagW(g,x[2],52,y+70,42);g.fillStyle='#121a2b';fitFont(g,x[3],w-tx-60,44,900);g.fillText(x[3],tx,y+92)}});
+  const curT=mkTex(96,96,(g)=>{g.fillStyle='#111827';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';g.beginPath();g.moveTo(10,6);g.lineTo(10,78);g.lineTo(30,60);g.lineTo(44,90);g.lineTo(58,84);g.lineTo(44,56);g.lineTo(70,56);g.closePath();g.stroke();g.fill()});curT.userData.set(1);
+  const cur=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:curT,transparent:true,depthWrite:false}));hinge.add(cur);
+  const rip=new THREE.Mesh(new THREE.RingGeometry(.1,.125,40),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,depthWrite:false}));hinge.add(rip);
+  const sxy=([px,py])=>[(px/1000-.5)*3.26,1.15+(.5-py/620)*2.02];
+  const cards=L2.map((x,i)=>{const c=card(5.0,1.1,(g,w,h,f)=>drawPair(g,w,h,x,f));G.add(c);return c});
+  const T2=[13.5,14.7,15.9],END=[[3.4,3.35,.4],[3.8,2.2,.9],[3.4,1.05,1.4]];
+  const src=new THREE.Vector3();
+  head(10.2,17.35,X.h2,X.s2);cap(16.7,17.45,X.cap2,true);
+  return t=>{hinge.rotation.x=lerp(Math.PI/2,-.2,eio(P(t,10.25,11.15)));const lo=eo(P(t,9.6,10.8));lp.position.y=(1-lo)*-.0;
+    const on=P(t,10.7,11.2);scrM.color.setScalar(on*.8);
+    const m1=eio(P(t,11.0,11.7)),m2=eio(P(t,12.2,12.8));const s0=[500,330],[a,b]=CLK;
+    const cx=s0[0]+(a[0]-s0[0])*m1+(b[0]-a[0])*m2,cy=s0[1]+(a[1]-s0[1])*m1+(b[1]-a[1])*m2;const [wx,wy]=sxy([cx,cy]);
+    cur.visible=t>10.95&&t<13.3;cur.position.set(wx+.1,wy-.1,.06);
+    const r1=P(t,11.75,12.25),r2=P(t,12.85,13.35),r=t<12.5?r1:r2,[rx,ry]=sxy(t<12.5?a:b);rip.visible=(r1>0&&r1<1)||(r2>0&&r2<1);rip.position.set(rx,ry,.055);rip.scale.setScalar(.6+r*2.4);rip.material.opacity=1-r;
+    const n=t<13.3?-1:(t>=T2[2]?3:t>=T2[1]?2:t>=T2[0]?1:0);
+    if(n>=0){live.userData.set(n,n);scrM.map=live}else scrM.map=t>=12.9?UI[2]:t>=11.8?UI[1]:UI[0];
+    lp.updateMatrixWorld();src.set(0,1.15,.1);hinge.localToWorld(src);G.worldToLocal(src);
+    cards.forEach((c,i)=>{const p=eo(P(t,T2[i],T2[i]+.75));c.visible=p>0;if(!c.visible)return;const E=END[i];c.position.set(lerp(src.x,E[0],p),lerp(src.y,E[1],p)+Math.sin(p*Math.PI)*.5+Math.sin(t*1.6+i)*.04,lerp(src.z,E[2],p));
+      c.scale.setScalar(.15+.85*p);c.rotation.y=lerp(.38,-.16,p);c.rotation.x=(1-p)*-.4;c.userData.set(Math.round(P(t,T2[i]+.45,T2[i]+(L2[i][2]==='zh'?1.0:1.25))*60),P(t,T2[i]+.45,T2[i]+(L2[i][2]==='zh'?1.0:1.25)))})}});
+
+// ═════════ 3 手機 18–24：QR 碼、五支手機各看各的語言 ═════════
+station(T.phone,70,-22,-34,[[18,[-1.6,3.5,15.2],[-.1,2.15,0]],[24,[1.4,3.2,14.2],[.2,2.1,0],'lin']],G=>{
+  const qr=card(2.7,2.7,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const N=21,m=w*.1,s=(w-2*m)/N;g.fillStyle='#0b1a33';
+    const fin=(x,y)=>{g.fillRect(m+x*s,m+y*s,7*s,7*s);g.fillStyle='#fff';g.fillRect(m+(x+1)*s,m+(y+1)*s,5*s,5*s);g.fillStyle='#0b1a33';g.fillRect(m+(x+2)*s,m+(y+2)*s,3*s,3*s)};
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const inF=(x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12);if(!inF&&hash(x*31+y*17+5)>.52)g.fillRect(m+x*s,m+y*s,s+.6,s+.6)}
+    fin(0,0);fin(14,0);fin(0,14)},{r:.26,d:.16});qr.userData.set(1);qr.position.set(-5.7,2.1,0);qr.rotation.y=.32;G.add(qr);
+  const scan=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.02),new THREE.MeshBasicMaterial({color:new THREE.Color(0x3ecf8e).multiplyScalar(2.5)}));qr.add(scan);
+  const stand=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.9,16),stdMat(0x34436b,{metalness:.6}));stand.position.set(0,-1.6,-.05);stand.castShadow=true;qr.add(stand);
+  const phones=PH.map((p,i)=>{const g=new THREE.Group();const body=slab(1.12,2.2,.12,.2,0x0d1426,stdMat(0x9aa9c9,{metalness:.7,roughness:.3}));g.add(body);g.scale.setScalar(1.55);
+    const tx=mkTex(480,960,(c,w,h)=>{c.fillStyle='#17223f';c.fillRect(0,0,w,h);c.fillStyle='#0b1226';rr(c,w/2-60,26,120,22,11);c.fill();
+      font(c,64,800);const lines=wrapLines(c,p[1],w-96);const bh=110+lines.length*80;const y=(h-bh)/2+20;c.fillStyle='#fff';rr(c,28,y,w-56,bh,30);c.fill();
+      tagW(c,p[0],50,y+26,50);c.fillStyle='#121a2b';font(c,64,800);c.textBaseline='middle';lines.forEach((l,k)=>c.fillText(l,50,y+124+k*80))});tx.userData.set(1);
+    const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.0,2.0),new THREE.MeshBasicMaterial({map:tx,color:0xd9d9d9}));sc.position.z=.065;g.add(sc);G.add(g);return g});
+  head(18.2,23.35,X.h3,X.s3);
+  return t=>{const q=P(t,17.55,18.2);show(qr,.5+.5*back(q));qr.visible=q>0;qr.rotation.y=.42-P(t,18,24)*.18;scan.position.set(0,Math.sin(t*2.4)*1.05,.1);
+    phones.forEach((g,i)=>{const pp=P(t,18.05+i*.16,18.8+i*.16),k=i-2;g.visible=pp>0;g.position.set(-2.5+i*1.98,2.1-Math.abs(k)*.08-(1-back(pp))*4.5+Math.sin(t*2+i)*.07,Math.abs(k)*.6-.5);g.rotation.y=-k*.17;g.rotation.x=-.08+Math.sin(t*1.3+i)*.03})}});
+
+// ═════════ 4 教室 24–30：一支麥克風，自動判斷每一句的語言 ═════════
+station(T.room,104,-22,-8,[[24,[-2.2,4.8,14.6],[0,2.85,-1]],[30,[1.6,4.5,13.6],[0,2.8,-1],'lin']],G=>{
+  const scr=card(8.6,3.0,(g,w,h,cur,f)=>{cardBg(g,w,h,'#ffffff','#e8effc');if(cur<0)return;const [l,o,tr]=ROOM[cur],tl=l==='zh'?FL:'zh';const pad=h*.1;g.textBaseline='middle';
+    let x=pad+tagW(g,l,pad,h*.13,h*.13);g.fillStyle='#5a6474';fitFont(g,o,w-x-pad,h*.12,600);g.fillText(o,x,h*.2);
+    x=pad+tagW(g,tl,pad,h*.45,h*.18);g.fillStyle='#121a2b';const s=fitFont(g,tr,w-x-pad,h*.2,900,.6);g.fillText(typed(tr,f),x,h*.545)},{r:.12,d:.12,side:0x8fa3c9});
+  scr.position.set(0,3.2,-3);G.add(scr);
+  for(const sx of[-3.6,3.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.75,12),stdMat(0x5a6b96,{metalness:.6}));p.position.set(sx,.87,-3);p.castShadow=true;G.add(p)}
+  const det=card(4.2,.62,(g,w,h,txt)=>{g.fillStyle='#0f2148';g.fillRect(0,0,w,h);g.strokeStyle='#4c9dff';g.lineWidth=8;rr(g,6,6,w-12,h-12,h/2);g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';fitFont(g,txt,w-80,62,800);g.fillText(txt,w/2,h/2+3)},{r:.31,d:.1,side:0x0a1736});
+  det.position.set(-2.1,5.12,-2.9);G.add(det);
+  const teacher=figure(COL.t);teacher.position.set(-5.4,0,-2.2);teacher.rotation.y=.5;G.add(teacher);
+  const seats=[[-2.6,3.2,COL.m],[-.9,3.4,FCOL],[.9,3.4,COL.m],[2.6,3.2,FCOL],[-1.8,5.0,FCOL],[0,5.2,COL.m],[1.8,5.0,FCOL]].map(([x,z,c])=>{const f=figure(c,{helmet:HELM});f.position.set(x,0,z);f.rotation.y=Math.PI+x*-.06;f.scale.setScalar(.86);G.add(f);return f});
+  const spk=seats[3];
+  const mic=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.5,12),stdMat(0x8fa3c9,{metalness:.7}));st.position.y=.75;const bs=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.07,32),stdMat(0x34436b,{metalness:.7}));bs.position.y=.035;
+  const hd=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.2,8,20),stdMat(0x202c4c,{metalness:.8,roughness:.25}));hd.position.y=1.62;hd.rotation.x=.3;mic.add(st,bs,hd);mic.traverse(m=>{if(m.isMesh)m.castShadow=true});mic.position.set(0,0,.3);G.add(mic);
+  const rings=[0,1].map(()=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,60),new THREE.MeshBasicMaterial({color:0x7fc0ff,transparent:true,depthWrite:false}));r.position.set(0,1.65,.3);G.add(r);return r});
+  const hT=halo(0xffd166),hB=halo(0x7bdff2);hT.position.set(-5.4,.04,-2.2);hB.position.set(spk.position.x,.04,spk.position.z);G.add(hT,hB);
+  head(24.2,29.35,X.h4,X.s4);
+  const S=[25.0,27.5];
+  return t=>{let cur=-1;S.forEach((s,i)=>{if(t>=s)cur=i});const pj=eo(P(t,23.5,24.3));scr.rotation.x=(1-pj)*.7;scr.position.y=3.2+(1-pj)*3;
+    const l=cur>=0?ROOM[cur][0]:'';const f=cur>=0?P(t,S[cur]+.4,S[cur]+(l==='zh'?1.5:1.1)):0;scr.userData.set(cur+':'+Math.round(f*60),cur,f);
+    det.visible=cur>=0;if(cur>=0){det.userData.set(cur,X.det+(l==='zh'?X.lzh:X.lid));const d=eo(P(t,S[cur],S[cur]+.35));det.rotation.x=(1-d)*Math.PI/2}
+    rings.forEach((r,i)=>{const ph=(t*1.1+i*.5)%1;r.visible=t>24.9;r.scale.setScalar(.5+ph*5);r.material.opacity=(1-ph)*.8;r.lookAt(camera.position)});
+    const pu=.6+.4*Math.sin(t*6);hT.visible=l==='zh';hB.visible=l&&l!=='zh';hT.material.opacity=hB.material.opacity=pu;hT.scale.setScalar(1+.06*Math.sin(t*6));hB.scale.setScalar(1+.06*Math.sin(t*6));
+    talk(teacher,t,l==='zh'&&t<S[0]+1.8);talk(spk,t,l&&l!=='zh'&&t<S[1]+1.6);spk.position.y=l&&l!=='zh'?Math.abs(Math.sin((t-S[1])*3))*.12*(1-P(t,S[1],S[1]+1.5)):0}});
+
+// ═════════ 5 外語同仁直接互翻 30–36 ═════════
+station(T.pair,138,-36,14,[[30,[-1.6,3.4,13.2],[0,2.15,0]],[36,[1.6,3.2,12.2],[0,2.1,0],'lin']],G=>{
+  const cM=LANG==='vi'?COL.b:COL.m,cB=LANG==='vi'?COL.m:COL.b;
+  const Mi=figure(cM,{helmet:HELM}),Bu=figure(cB,{helmet:0xffe08a});Mi.rotation.y=.6;Bu.rotation.y=-.6;G.add(Mi,Bu);
+  const lM=pill(X.nM,{px:54,h:.5}),lB=pill(X.nB,{px:54,h:.5});lM.position.set(-4.9,.3,1.0);lB.position.set(4.9,.3,1.0);G.add(lM,lB);
+  const c0=card(6.0,1.3,(g,w,h,f)=>drawPair(g,w,h,XT[0],f)),c1=card(6.0,1.3,(g,w,h,f)=>drawPair(g,w,h,XT[1],f));G.add(c0,c1);
+  const ND=26,dots=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0x7fc0ff).multiplyScalar(2)}),ND);dots.frustumCulled=false;G.add(dots);const d=new THREE.Object3D();
+  const hM=halo(0xb6f09c),hB=halo(0x7bdff2);G.add(hM,hB);
+  head(30.2,35.35,X.h8,X.s8);cap(34.1,35.4,X.xb);
+  const X0=31.0,X1=32.8;
+  return t=>{const a=eo(P(t,29.5,30.3));Mi.position.set(-4.9-(1-a)*6,0,0);Bu.position.set(4.9+(1-a)*6,0,0);show(lM,back(P(t,30.2,30.6)));show(lB,back(P(t,30.3,30.7)));
+    const p0=eo(P(t,X0,X0+.6));c0.visible=p0>0;c0.position.set(-.7-(1-p0)*4,3.0,.2+Math.sin(t*1.4)*.05);c0.rotation.y=(1-p0)*.8+.08;c0.scale.setScalar(.3+.7*p0);c0.userData.set(Math.round(P(t,X0+.5,X0+1.4)*60),P(t,X0+.5,X0+1.4));
+    const p1=eo(P(t,X1,X1+.6));c1.visible=p1>0;c1.position.set(.7+(1-p1)*4,1.45,.7+Math.sin(t*1.4+2)*.05);c1.rotation.y=(1-p1)*-.8-.08;c1.scale.setScalar(.3+.7*p1);c1.userData.set(Math.round(P(t,X1+.5,X1+1.2)*60),P(t,X1+.5,X1+1.2));
+    const dir=t<X1?1:-1;dots.visible=t>X0;for(let i=0;i<ND;i++){const u=mod(i/ND+t*.35*dir,1),x=lerp(-4.5,4.5,u);d.position.set(x,2.2+Math.sin(u*Math.PI)*2.1,-1.1);d.scale.setScalar(.5+Math.sin(u*Math.PI));d.updateMatrix();dots.setMatrixAt(i,d.matrix)}dots.instanceMatrix.needsUpdate=true;
+    const pu=.6+.4*Math.sin(t*6);hM.position.copy(Mi.position).setY(.04);hB.position.copy(Bu.position).setY(.04);hM.visible=t>=X0&&t<X1;hB.visible=t>=X1&&t<34.6;hM.material.opacity=hB.material.opacity=pu;
+    talk(Mi,t,t>=X0&&t<X1-.3);talk(Bu,t,t>=X1&&t<34.3)}});
+
+// ═════════ 6 聲音測試 36–40：立體的音量條 ═════════
+station(T.sound,172,-36,0,[[36,[-1.8,3.6,12.6],[0,2.0,0]],[40,[1.4,3.3,11.6],[0,2.0,0],'lin']],G=>{
+  const pn=new THREE.Group();pn.position.set(0,2.05,0);G.add(pn);
+  const base=card(9.4,3.5,(g,w,h)=>{cardBg(g,w,h,'#ffffff','#e6eeff');g.textBaseline='middle';
+    [[X.a9s,'#16a34a',h*.29],[X.a9m,'#1f6feb',h*.71]].forEach(([txt,c,y],i)=>{g.fillStyle=c;g.beginPath();g.arc(h*.16,y,h*.075,0,7);g.fill();
+      g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=h*.014;g.lineCap='round';
+      if(i===0){g.beginPath();g.moveTo(h*.125,y-h*.018);g.lineTo(h*.148,y-h*.018);g.lineTo(h*.175,y-h*.042);g.lineTo(h*.175,y+h*.042);g.lineTo(h*.148,y+h*.018);g.lineTo(h*.125,y+h*.018);g.closePath();g.fill();g.beginPath();g.arc(h*.178,y,h*.03,-.8,.8);g.stroke()}
+      else{rr(g,h*.145,y-h*.045,h*.03,h*.06,h*.015);g.fill();g.beginPath();g.arc(h*.16,y,h*.035,.2,Math.PI-.2);g.stroke();g.beginPath();g.moveTo(h*.16,y+h*.035);g.lineTo(h*.16,y+h*.05);g.stroke()}
+      g.fillStyle='#121a2b';fitFont(g,txt,w*.27,h*.1,800);g.fillText(txt,h*.27,y+2);
+      g.fillStyle='#dde6f5';rr(g,w*.4,y-h*.09,w*.36,h*.18,h*.04);g.fill()})},{r:.3,d:.2});base.userData.set(1);pn.add(base);
+  const NBAR=20,mk=(col)=>{const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,1,.11),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9,roughness:.3}),NBAR);m.frustumCulled=false;m.castShadow=true;pn.add(m);return m};
+  const bs=mk(0x22c55e),bm=mk(0x3b82f6);const d=new THREE.Object3D();
+  const k1=pill(X.k9s,{px:60,h:.62,bg:'#16a34a',side:0x0f7a37}),k2=pill(X.k9m,{px:60,h:.62,bg:'#16a34a',side:0x0f7a37});k1.position.set(3.55,.74,.3);k2.position.set(3.55,-.74,.3);pn.add(k1,k2);
+  head(36.2,39.4,X.h9,X.s9);cap(38.35,39.5,X.b9);
+  const lay=(m,y,lv,t,seed)=>{for(let i=0;i<NBAR;i++){const on=i/NBAR<lv;const hgt=on?.14+.4*(.5+.5*Math.sin(t*9+i*1.3+seed))*(.5+.5*hash(i+seed)):.04;d.position.set(-.86+i*.17,y-.24+hgt/2,.19);d.scale.set(1,hgt,1);d.updateMatrix();m.setMatrixAt(i,d.matrix)}m.instanceMatrix.needsUpdate=true};
+  return t=>{const c=eo(P(t,35.5,36.3));pn.rotation.x=-.16+(1-c)*.9;pn.position.y=2.05-(1-c)*4;pn.rotation.y=Math.sin(t*.8)*.05;
+    lay(bs,.74,P(t,37.0,37.3)*(.25+.75*Math.pow(Math.abs(Math.sin((t-37)*4.5)),.6)),t,0);
+    lay(bm,-.74,P(t,37.4,37.7)*(.3+.6*Math.abs(Math.sin(t*7.3)*Math.sin(t*2.9+1))),t,40);
+    show(k1,back(P(t,37.7,38.05)));show(k2,back(P(t,38.1,38.45)))}});
+
+// ═════════ 7 打字回覆 40–46 ═════════
+station(T.type,172,-72,0,[[40,[-1.6,3.5,13.4],[0,2.1,0]],[46,[1.6,3.2,12.4],[0,2.05,0],'lin']],G=>{
+  const typer=LANG==='zh'?figure(COL.t):figure(FCOL,{helmet:HELM}),reader=LANG==='zh'?figure(FCOL,{helmet:HELM}):figure(COL.t);
+  typer.position.set(-5.9,0,.2);typer.rotation.y=.6;reader.position.set(5.9,0,.2);reader.rotation.y=-.6;G.add(typer,reader);
+  const inp=card(9.2,1.15,(g,w,h,f,cur,press)=>{cardBg(g,w,h);const bw=fitBtn(g,h);g.textBaseline='middle';g.fillStyle='#121a2b';const s=fitFont(g,TY[0],w-bw-h*.6,h*.36,800,.45);const tx=typed(TY[0],f);g.fillText(tx,h*.26,h*.52);
+    if(cur){g.fillStyle='#1f6feb';g.fillRect(h*.26+g.measureText(tx).width+6,h*.28,5,h*.46)}
+    g.fillStyle=press?'#6fb2ff':'#1f6feb';rr(g,w-bw-h*.14,h*.16,bw,h*.68,h*.2);g.fill();g.fillStyle='#fff';font(g,h*.3,800);g.textAlign='center';g.fillText(X.go10,w-bw/2-h*.14,h*.52);g.textAlign='left'},{r:.3});
+  function fitBtn(g,h){font(g,h*.3,800);return g.measureText(X.go10).width+h*.5}
+  inp.position.set(0,3.35,.3);G.add(inp);
+  const out=card(8.4,2.0,(g,w,h,f)=>{cardBg(g,w,h,'#10224c','#0b1836');g.strokeStyle='#4c9dff';g.lineWidth=8;rr(g,5,5,w-10,h-10,60);g.stroke();
+    g.fillStyle='#9fc6ff';font(g,h*.11,700);g.textBaseline='middle';g.textAlign='center';g.fillText(X.k10,w/2,h*.16);
+    g.fillStyle='#fff';const s=fitFont(g,TY[1],w*.88,h*.26,900,.5);const full=g.measureText(TY[1]).width;g.textAlign='left';g.fillText(typed(TY[1],f),(w-full)/2,h*.58)},{r:.3,side:0x07122c});
+  G.add(out);
+  head(40.2,45.4,X.h10,X.s10);cap(44.1,45.5,X.b10);
+  return t=>{const a=eo(P(t,39.5,40.3));typer.position.x=-5.9-(1-a)*6;reader.position.x=5.9+(1-a)*6;
+    const c=eo(P(t,39.8,40.5));inp.visible=c>0;inp.rotation.x=(1-c)*.9;inp.position.y=3.35+(1-c)*2;inp.scale.setScalar(.6+.4*c);
+    const f=P(t,40.9,42.2),g=P(t,42.3,42.5);inp.userData.set(Math.round(f*60)+':'+(t<42.4&&Math.floor(t*3)%2)+':'+(g>0&&g<1),f,t<42.4&&Math.floor(t*3)%2,g>0&&g<1);
+    const o=eo(P(t,42.5,43.2));out.visible=o>0;out.position.set(0,1.55,.9);out.rotation.x=(1-o)*-1.3;out.scale.setScalar(.5+.5*o);const f2=P(t,42.9,43.8);out.userData.set(Math.round(f2*60),f2);
+    talk(typer,t,false);reader.userData.head.rotation.x=eo(P(t,43.6,44))*.12*Math.abs(Math.sin((t-43.6)*4))}});
+
+// ═════════ 8 即時紀要＋改正聽錯的詞 46–54（r35）═════════
+station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2],[.1,2.0,0],'lin'],[50.8,[12.6,3.3,12.4],[13.5,2.2,0]],[54,[14.2,3.1,11.4],[13.5,2.15,0],'lin']],G=>{
+  // 左邊：螢幕上的字幕
+  const mon=new THREE.Group();mon.position.set(-3.3,0,0);mon.rotation.y=.22;G.add(mon);
+  const bez=slab(5.6,3.3,.14,.16,0x141d36,stdMat(0x39486f,{metalness:.6,roughness:.35}));bez.position.y=2.25;mon.add(bez);
+  const subs=[['zh','設備要先關電源，再做安全檢查。',FL,F.l2[0]],['zh','請大家戴上安全帽。',FL,F.room[0]],['zh','新設備下週一開始試產。',FL,F.good]];
+  const mt=mkTex(1100,640,(g,w,h,n)=>{g.fillStyle='#0f1626';g.fillRect(0,0,w,h);let y=24;for(let i=0;i<n;i++){const x=subs[i];g.fillStyle=i===n-1?'#fff':'#dfe6f3';rr(g,24,y,w-48,180,18);g.fill();
+      let tx=46+tagW(g,x[0],46,y+22,36);g.fillStyle='#5a6474';fitFont(g,x[1],w-tx-50,34,600);g.textBaseline='middle';g.fillText(x[1],tx,y+41);
+      const main=LANG==='zh'?x[1]:x[3];tx=46+tagW(g,LANG==='zh'?x[2]:x[2],46,y+88,50);g.fillStyle='#121a2b';fitFont(g,LANG==='zh'?x[3]:x[3],w-tx-50,50,900);g.fillText(x[3],tx,y+114);y+=200}});
+  const ms=new THREE.Mesh(new THREE.PlaneGeometry(5.3,3.0),new THREE.MeshBasicMaterial({map:mt,color:0xd9d9d9}));ms.position.set(0,2.25,.075);mon.add(ms);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.7,16),stdMat(0x39486f,{metalness:.6}));neck.position.set(0,.35,-.05);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.9,.95,.06,40),stdMat(0x39486f,{metalness:.6}));foot.position.y=.03;mon.add(neck,foot);mon.traverse(m=>{if(m.isMesh)m.castShadow=true});
+  // 右邊：紀要一張一張出來
+  const title=pill('✦ '+X.nt,{px:62,h:.66,bg:'#1f6feb',side:0x154fb0});title.position.set(3.4,3.62,.4);G.add(title);
+  const NC=['#1f6feb','#16a34a','#d97706'],lines=[X.nsum,X.doc[2],X.doc[4]];
+  const notes=lines.map((ln,i)=>{const c=card(5.6,.92,(g,w,h)=>{cardBg(g,w,h);g.fillStyle=NC[i];g.fillRect(0,0,h*.1,h);g.textBaseline='middle';font(g,h*.2,800);g.fillText(X.nk[i],h*.3,h*.27);g.fillStyle='#121a2b';fitFont(g,ln,w-h*.55,h*.3,800,.55);g.fillText(ln,h*.3,h*.64)},{r:.16});c.userData.set(1);G.add(c);return c});
+  // 第二部分：一張大字幕卡，聽錯的詞翻過來變成對的
+  const FX=14,fx=new THREE.Group();fx.position.set(FX,2.3,0);G.add(fx);
+  const big=LANG==='zh';const CW=8.6,CH=big?2.3:3.0;
+  let chipX=0,chipW=1,chipY=0,chipH=.6;
+  const lay=g=>{const w=CW*PPU,h=CH*PPU,fs=big?h*.3:h*.15,y=big?h*.36:h*.2;font(g,fs,900);const full=FIX.pre+FIX.bad+FIX.post,tw=g.measureText(full).width,tagw=big?0:fs*1.75;const x0=(w-tw-tagw)/2+tagw;
+    return {w,h,fs,y,x0,pw:g.measureText(FIX.pre).width,bw:g.measureText(FIX.bad).width,tagw}};
+  const slabFx=card(CW,CH,(g,w,h,fixed,tr)=>{cardBg(g,w,h);const L=lay(g);g.textBaseline='middle';if(!big)tagW(g,'zh',L.x0-L.tagw,L.y-L.fs*.5,L.fs);
+    font(g,L.fs,900);g.fillStyle='#121a2b';g.fillText(FIX.pre,L.x0,L.y);g.fillText(FIX.post,L.x0+L.pw+L.bw,L.y);
+    if(!big){const y2=h*.53,ts=h*.2;const txt=fixed?F.good:F.bad;let s=fitFont(g,txt,w-h*.5-ts*1.5,ts,900,.5);const tw=g.measureText(txt).width;const tg=ts*1.5;const x=(w-tw-tg)/2;tagW(g,FL,x,y2-ts*.5,ts*.95);font(g,s,900);g.fillStyle=fixed?'#0f7a37':'#121a2b';g.globalAlpha=tr;g.fillText(txt,x+tg,y2);g.globalAlpha=1}
+    if(fixed){const y3=big?h*.76:h*.83,fs=big?h*.14:h*.105;font(g,fs,800);const txt='✓ '+X.fixed+FIX.bad+' → '+FIX.good;const tw=g.measureText(txt).width;g.fillStyle='#dcfce7';rr(g,(w-tw)/2-fs*.6,y3-fs*.85,tw+fs*1.2,fs*1.7,fs*.85);g.fill();g.fillStyle='#0f7a37';g.fillText(txt,(w-tw)/2,y3+2)}},{r:.3,d:.18});
+  fx.add(slabFx);
+  {const L=lay(_mc);chipW=(L.bw+L.fs*.16)/PPU;chipH=L.fs*1.25/PPU;chipX=(L.x0+L.pw+L.bw/2)/PPU-CW/2;chipY=CH/2-L.y/PPU;}
+  const mkChip=(txt,bg,fg)=>{const c=card(chipW,chipH,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;const L=lay(g);font(g,L.fs,900);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2)},{r:.1,d:.07,side:bg});c.userData.set(1);return c};
+  const chip=new THREE.Group();const cA=mkChip(FIX.bad,'#fee2e2','#b91c1c'),cB=mkChip(FIX.good,'#bbf7d0','#0f7a37');cA.position.z=.036;cB.position.z=-.036;cB.rotation.x=Math.PI;chip.add(cA,cB);chip.position.set(chipX,chipY,.16);fx.add(chip);
+  const wav=new THREE.Mesh(new THREE.PlaneGeometry(chipW,.07),new THREE.MeshBasicMaterial({color:0xe5484d}));wav.position.set(chipX,chipY-chipH*.56,.14);fx.add(wav);
+  const tch=figure(COL.t);tch.position.set(FX-5.3,0,.4);tch.rotation.y=.6;G.add(tch);
+  const spark=new THREE.Mesh(new THREE.TorusGeometry(.55,.018,10,60),new THREE.MeshBasicMaterial({color:new THREE.Color(0x3ecf8e).multiplyScalar(1.8),transparent:true,depthWrite:false}));fx.add(spark);
+  head(46.2,49.85,X.h11,X.s11);head(50.5,53.5,X.h12,X.s12);
+  const TN=[47.0,47.8,48.6];
+  return t=>{const m=eo(P(t,45.5,46.3));mon.position.y=(1-m)*-4.5;mt.userData.set(t<47.2?1:t<48.3?2:3,t<47.2?1:t<48.3?2:3);
+    show(title,back(P(t,46.7,47.1)));
+    notes.forEach((c,i)=>{const p=eo(P(t,TN[i],TN[i]+.7));c.visible=p>0;c.position.set(lerp(-1.2,3.4,p),lerp(2.2,2.72-i*1.06,p)+Math.sin(p*Math.PI)*.4,lerp(.2,.5+i*.25,p)+Math.sin(t*1.5+i)*.03);c.scale.setScalar(.2+.8*p);c.rotation.y=lerp(.5,-.2,p)});
+    const fl=eio(P(t,51.9,52.5));chip.rotation.x=fl*Math.PI;chip.position.z=.16+Math.sin(fl*Math.PI)*.5;const pu=P(t,51.2,51.9);chip.scale.setScalar(1+Math.sin(pu*Math.PI*3)*.08*(pu<1?1:0));
+    wav.visible=t<52.2;wav.material.opacity=1;const fixed=t>=52.3;slabFx.userData.set(fixed+':'+Math.round(P(t,52.3,52.8)*20),fixed,fixed?P(t,52.3,52.8):1);
+    const sp=P(t,52.2,53.0);spark.visible=sp>0&&sp<1;spark.position.set(chipX,chipY,.3);spark.scale.setScalar(.6+sp*3);spark.material.opacity=1-sp;
+    fx.rotation.y=Math.sin(t*.7)*.05;fx.position.y=2.3+Math.sin(t*1.2)*.04;talk(tch,t,t>50.6&&t<51.6)}});
+
+// ═════════ 9 會後 54–60：逐字稿點一句回放錄音、會議紀錄 ═════════
+station(T.after,98,-72,8,[[54,[-1.6,3.5,13.4],[0,2.1,0]],[60,[1.6,3.2,12.4],[0,2.05,0],'lin']],G=>{
+  const rows=LANG==='zh'?['請大家戴上安全帽。','安全帽要放在哪裡？','放在門口的架子上。','新設備下週一開始試產。']:[F.room[0],F.room[1],F.room[2],F.good];
+  const tr=card(5.6,3.7,(g,w,h,act)=>{cardBg(g,w,h);g.textBaseline='middle';g.fillStyle='#121a2b';font(g,h*.07,900);g.fillText(X.trT,h*.07,h*.09);
+    rows.forEach((r,i)=>{const y=h*.2+i*h*.155,on=i===act;if(on){g.fillStyle='#dbeafe';rr(g,h*.04,y-h*.065,w-h*.08,h*.13,h*.03);g.fill()}
+      g.fillStyle=on?'#1f6feb':'#c9d5ea';g.beginPath();g.arc(h*.11,y,h*.042,0,7);g.fill();g.fillStyle='#fff';
+      if(on){g.fillRect(h*.094,y-h*.02,h*.011,h*.04);g.fillRect(h*.115,y-h*.02,h*.011,h*.04)}else{g.beginPath();g.moveTo(h*.098,y-h*.022);g.lineTo(h*.13,y);g.lineTo(h*.098,y+h*.022);g.closePath();g.fill()}
+      g.fillStyle='#7a8699';font(g,h*.042,600);g.fillText(`0${i+1}:${[12,31,47,58][i]}`,h*.18,y);g.fillStyle='#121a2b';fitFont(g,r,w-h*.4,h*.058,on?900:700,.55);g.fillText(r,h*.31,y)});
+    g.fillStyle='#eef3fb';rr(g,h*.04,h*.8,w-h*.08,h*.16,h*.03);g.fill()},{r:.24});
+  tr.position.set(-3.3,2.1,0);tr.rotation.y=.2;G.add(tr);
+  const NW=34,wave=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,1,.07),new THREE.MeshStandardMaterial({color:0x1f6feb,emissive:0x1f6feb,emissiveIntensity:.8}),NW);wave.frustumCulled=false;tr.add(wave);const d=new THREE.Object3D();
+  const rp=pill('▶ '+X.replay,{px:58,h:.62,bg:'#1f6feb',side:0x154fb0});rp.position.set(-3.1,.38,1.5);rp.rotation.y=.1;G.add(rp);
+  const D=X.doc;
+  const doc=card(4.6,3.7,(g,w,h,n,hl)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1f6feb';g.fillRect(0,0,w,h*.035);g.textBaseline='middle';g.fillStyle='#121a2b';font(g,h*.075,900);g.fillText(D[0],h*.08,h*.12);
+    const items=[[1,'k'],[2,'l'],[3,'k'],[4,'l'],[5,'l'],[6,'k'],[7,'l']];let y=h*.24,li=0;items.forEach(([di,kind],i)=>{if(i>=n)return;
+      if(kind==='k'){g.fillStyle='#1f6feb';font(g,h*.045,800);g.fillText(D[di],h*.08,y);y+=h*.075}
+      else{if(li===hl){g.fillStyle='#fef3c7';rr(g,h*.06,y-h*.045,w-h*.12,h*.09,h*.02);g.fill()}g.fillStyle='#121a2b';fitFont(g,'• '+D[di],w-h*.18,h*.052,700,.55);g.fillText('• '+D[di],h*.09,y);y+=h*.1;li++}
+      if(kind==='l'&&items[i+1]&&items[i+1][1]==='k')y+=h*.02})},{r:.1,d:.06,side:0xe6ebf5});
+  G.add(doc);
+  head(54.2,59.4,X.h5,X.s5);
+  return t=>{const a=eo(P(t,53.5,54.3));tr.position.y=2.1-(1-a)*5;const act=t>=56.3?1:-1;tr.userData.set(act,act);
+    for(let i=0;i<NW;i++){const on=P(t,56.3+i*.012,56.6+i*.012);const hh=.05+on*(.08+.4*Math.abs(Math.sin(i*.7+t*6))*(.55+.45*Math.sin(i*.31)));d.position.set(-2.4+i*.145,-1.41,.13);d.scale.set(1,hh,1);d.updateMatrix();wave.setMatrixAt(i,d.matrix)}wave.instanceMatrix.needsUpdate=true;
+    show(rp,back(P(t,56.7,57.1)));
+    const dp=eio(P(t,54.6,55.6));doc.visible=dp>0;doc.position.set(3.4,2.1,.2);doc.rotation.y=(1-dp)*1.5-.22;const n=Math.floor(P(t,55.6,57.0)*7.01),hl=t>57.6?Math.floor((t-57.6)/.5):-1;doc.userData.set(n+':'+hl,n,hl)}});
+
+// ═════════ 10 信任 60–66：三塊立體圖示 ═════════
+station(T.trust,62,-96,0,[[60,[-1.4,3.5,13.4],[0,2.2,0]],[66,[1.4,3.2,12.4],[0,2.15,0],'lin']],G=>{
+  const ic=[(g,s)=>{g.lineWidth=s*.07;g.lineCap='round';for(let k=1;k<=3;k++){g.beginPath();g.arc(s*.5,s*.68,s*.13*k,-Math.PI*.78,-Math.PI*.22);g.stroke()}g.beginPath();g.arc(s*.5,s*.68,s*.04,0,7);g.fill();g.strokeStyle='#ff6b6b';g.lineWidth=s*.075;g.beginPath();g.moveTo(s*.24,s*.24);g.lineTo(s*.76,s*.78);g.stroke()},
+    (g,s)=>{g.lineWidth=s*.05;for(let k=0;k<3;k++){rr(g,s*.26,s*.24+k*s*.18,s*.48,s*.14,s*.03);g.stroke();g.beginPath();g.arc(s*.34,s*.31+k*s*.18,s*.022,0,7);g.fill()}g.strokeStyle='#ff6b6b';g.lineWidth=s*.075;g.lineCap='round';g.beginPath();g.moveTo(s*.2,s*.22);g.lineTo(s*.8,s*.8);g.stroke()},
+    (g,s)=>{g.lineWidth=s*.045;g.beginPath();g.arc(s*.5,s*.5,s*.3,0,7);g.stroke();g.beginPath();g.ellipse(s*.5,s*.5,s*.13,s*.3,0,0,7);g.stroke();g.beginPath();g.moveTo(s*.2,s*.5);g.lineTo(s*.8,s*.5);g.stroke();
+      g.fillStyle='#ffd166';g.beginPath();g.arc(s*.74,s*.28,s*.15,0,7);g.fill();g.fillStyle='#0b1a33';font(g,s*.2,900);g.textAlign='center';g.textBaseline='middle';g.fillText('5',s*.74,s*.295)}];
+  const cols=[['#4c9dff','#2563eb',0x2a66d8],['#3ecf8e','#16a34a',0x15924a],['#a78bfa','#6d28d9',0x5b21b6]];
+  const tiles=ic.map((fn,i)=>{const g=new THREE.Group();const tex=mkTex(512,512,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,cols[i][0]);gr.addColorStop(1,cols[i][1]);c.fillStyle=gr;c.fillRect(0,0,w,h);
+      const hl=c.createLinearGradient(0,0,0,h*.5);hl.addColorStop(0,'rgba(255,255,255,.3)');hl.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=hl;c.fillRect(0,0,w,h*.5);c.strokeStyle='#fff';c.fillStyle='#fff';fn(c,w)});tex.userData.set(1);
+    const tile=slab(2.5,2.5,.6,.55,new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}),stdMat(cols[i][2],{roughness:.3,metalness:.2}));tile.position.y=1.15;
+    const lab=pill(X.t[i],{px:74,h:.74,bg:'#ffffff',fg:'#121a2b',side:0xcfdaf0,wt:900});lab.position.set(0,-.72,.45);if(lab.userData.w>3.7)lab.scale.setScalar(3.7/lab.userData.w);g.add(tile,lab);g.userData={tile,lab};G.add(g);return g});
+  cap(63.1,65.45,X.t4);
+  return t=>{tiles.forEach((g,i)=>{const p=P(t,59.9+i,60.5+i);g.visible=p>0;const y=p<1?(1-eo(p))*9:0;const bn=P(t,60.75+i,61.3+i);g.position.set((i-1)*4.1,1.55+y+Math.sin(bn*Math.PI)*.0+Math.sin(t*1.4+i*2)*.06,0);
+      g.userData.tile.rotation.y=(1-eo(P(t,59.9+i,61.0+i)))*-Math.PI*1.5+Math.sin(t*.9+i*1.7)*.28;g.userData.tile.rotation.x=Math.sin(t*.7+i)*.08;show(g.userData.lab,back(P(t,60.5+i,60.85+i)))})}});
+
+// ═════════ 11 行動呼籲 66–70.5 ═════════
+station(T.cta,24,-96,-8,[[66,[0,3.5,13.6],[0,2.5,0]],[70.5,[0,3.2,12.2],[0,2.5,0],'lin']],G=>{
+  const logo=logoTile(2.2);G.add(logo);
+  const A=figure(COL.t),B=figure(COL.b,{helmet:HELM}),M=figure(COL.m,{helmet:0xffe08a});const fs=[[A,-4.3,.45],[B,4.3,-.45],[M,5.9,-.6]];fs.forEach(([f,x,r])=>{f.position.set(x,0,.3);f.rotation.y=r;G.add(f)});
+  const orb=new THREE.Mesh(new THREE.TorusGeometry(2.1,.022,10,120),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,opacity:.7}));G.add(orb);const orb2=orb.clone();orb2.material=orb.material.clone();orb2.material.color.set(0x3ecf8e);G.add(orb2);
+  const bu=burst(G,3.0);
+  $('line7').textContent=X.line;$('name7').textContent=X.name;$('ctaT').textContent=X.cta;if(LANG!=='zh')$('line7').style.fontSize='84px';
+  return t=>{const l=eo(P(t,66.1,66.9));logo.position.set(0,3.05,0);logo.rotation.y=(1-l)*-Math.PI*1.2+Math.sin(t*.9)*.3;show(logo,t<66?0:.3+.7*back(P(t,66.1,66.8)));
+    for(const[r,s]of[[orb,1],[orb2,-1]]){r.position.set(0,3.05,0);r.scale.setScalar(l);r.rotation.set(Math.PI/2+s*.5,t*.7*s,0)}
+    bu(P(t,66.05,68.2));
+    fs.forEach(([f,x],i)=>{const a=eo(P(t,65.7+i*.12,66.5+i*.12));f.position.x=x+(x<0?-1:1)*(1-a)*7;const j=mod((t-67.2-i*.18)*1.6,1);f.position.y=t>67.2+i*.18&&t<69.4?Math.sin(j*Math.PI)*.38*(j<1?1:0):0});
+    const ln=P(t,66.5,67.2);css($('line7'),ln,`scale(${1.4-.4*eo(ln)})`);css($('name7'),eo(P(t,67.3,67.9)));const c=P(t,67.8,68.4);css($('cta7'),c,`scale(${.6+.4*back(c)})`)}});
+
+// ───────── 每一格 ─────────
+function seek(t){t=cl(t,0,DUR);
+  const dim=t<6?.42:1;key.intensity=1.9*dim;hemi.intensity=.75*(t<6?.6:1);scene.environmentIntensity=t<6?.16:.32;fillL.intensity=75*(t<6?.5:1);rimL.color.set(t<6?0xff8a4c:0x3ecf8e);
+  placeCamera(t);
+  for(const s of SC)s.update(t);
+  overlays(t);
+  $('fade').style.opacity=Math.max(1-P(t,0,.35),P(t,DUR-.9,DUR-.05));
+  composer.render();renderer.getContext().finish()}
+window.seek=seek;window.DUR=DUR;
+function fit(){if(RENDER)return;const s=Math.min(innerWidth/1920,innerHeight/1080);$('root').style.transform=`scale(${s})`}
+fit();addEventListener('resize',fit);
+await document.fonts.ready;
+seek(0);window.ready=true;
+if(!RENDER){const t0=performance.now();(function loop(){const t=((performance.now()-t0)/1000)%(DUR+1);seek(t);requestAnimationFrame(loop)})()}
+</script>
+</body>
+</html>
