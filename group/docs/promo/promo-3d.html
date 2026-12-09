@@ -174,10 +174,11 @@ function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;c
 const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.34,map:dotTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0x86bfff,opacity:.85}));
 points.frustumCulled=false;scene.add(points);
 const mod=(a,n)=>((a%n)+n)%n;
-function particles(t,cx,cz){const BX=70,BY=16,BZ=70;for(let i=0;i<NP;i++){const sp=.25+hash(i+7)*.5;
+function particles(t,cx,cz,cy){const BX=70,BY=16,BZ=70;for(let i=0;i<NP;i++){const sp=.25+hash(i+7)*.5;
   pPos[i*3]=cx-BX/2+mod(hash(i)*BX+Math.sin(t*.3+i)*1.2-cx,BX);
   pPos[i*3+1]=.3+mod(hash(i+3)*BY+t*sp,BY);
-  pPos[i*3+2]=cz-BZ/2+mod(hash(i+5)*BZ-cz,BZ)}
+  pPos[i*3+2]=cz-BZ/2+mod(hash(i+5)*BZ-cz,BZ);
+  const dx=pPos[i*3]-cx,dy=pPos[i*3+1]-cy,dz=pPos[i*3+2]-cz;if(dx*dx+dy*dy+dz*dz<64)pPos[i*3+1]=-40}
   pGeo.attributes.position.needsUpdate=true}
 
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{samples:4,type:THREE.HalfFloatType}));
@@ -274,7 +275,7 @@ function placeCamera(t){let i=0;for(let k=0;k<SC.length;k++)if(t>=SC[k].T0-.55)i
   sky.position.copy(cP);sky.material.uniforms.uT.value=t;
   key.target.position.copy(cL);key.position.set(cL.x+7,cL.y+13,cL.z+9);
   fillL.position.set(cL.x-9,cL.y+6,cL.z+6);rimL.position.set(cL.x+9,cL.y+6,cL.z-6);
-  particles(t,cP.x,cP.z);
+  particles(t,cP.x,cP.z,cP.y);
   SC.forEach((s,k)=>{const end=k+1<SC.length?SC[k+1].T0:DUR;s.G.visible=t>=s.T0-.75&&t<end+.6})}
 
 // ───────── 網頁文字（標題、字卡）─────────
@@ -472,7 +473,7 @@ station(T.type,172,-72,0,[[40,[-1.6,3.5,13.4],[0,2.1,0]],[46,[1.6,3.2,12.4],[0,2
     talk(typer,t,false);reader.userData.head.rotation.x=eo(P(t,43.6,44))*.12*Math.abs(Math.sin((t-43.6)*4))}});
 
 // ═════════ 8 即時紀要＋改正聽錯的詞 46–54（r35）═════════
-station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2],[.1,2.0,0],'lin'],[50.8,[12.6,3.3,12.4],[13.5,2.2,0]],[54,[14.2,3.1,11.4],[13.5,2.15,0],'lin']],G=>{
+station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2],[.1,2.0,0],'lin'],[50.8,[-15.4,3.3,12.4],[-14.5,2.2,0]],[54,[-13.8,3.1,11.4],[-14.5,2.15,0],'lin']],G=>{
   // 左邊：螢幕上的字幕
   const mon=new THREE.Group();mon.position.set(-3.3,0,0);mon.rotation.y=.22;G.add(mon);
   const bez=slab(5.6,3.3,.14,.16,0x141d36,stdMat(0x39486f,{metalness:.6,roughness:.35}));bez.position.y=2.25;mon.add(bez);
@@ -487,7 +488,7 @@ station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2]
   const NC=['#1f6feb','#16a34a','#d97706'],lines=[X.nsum,X.doc[2],X.doc[4]];
   const notes=lines.map((ln,i)=>{const c=card(5.6,.92,(g,w,h)=>{cardBg(g,w,h);g.fillStyle=NC[i];g.fillRect(0,0,h*.1,h);g.textBaseline='middle';font(g,h*.2,800);g.fillText(X.nk[i],h*.3,h*.27);g.fillStyle='#121a2b';fitFont(g,ln,w-h*.55,h*.3,800,.55);g.fillText(ln,h*.3,h*.64)},{r:.16});c.userData.set(1);G.add(c);return c});
   // 第二部分：一張大字幕卡，聽錯的詞翻過來變成對的
-  const FX=14,fx=new THREE.Group();fx.position.set(FX,2.3,0);G.add(fx);
+  const FX=-14,fx=new THREE.Group();fx.position.set(FX,2.3,0);G.add(fx);
   const big=LANG==='zh';const CW=8.6,CH=big?2.3:3.0;
   let chipX=0,chipW=1,chipY=0,chipH=.6;
   const lay=g=>{const w=CW*PPU,h=CH*PPU,fs=big?h*.3:h*.15,y=big?h*.36:h*.2;font(g,fs,900);const full=FIX.pre+FIX.bad+FIX.post,tw=g.measureText(full).width,tagw=big?0:fs*1.75;const x0=(w-tw-tagw)/2+tagw;
@@ -505,7 +506,7 @@ station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2]
   const spark=new THREE.Mesh(new THREE.TorusGeometry(.55,.018,10,60),new THREE.MeshBasicMaterial({color:new THREE.Color(0x3ecf8e).multiplyScalar(1.8),transparent:true,depthWrite:false}));fx.add(spark);
   head(46.2,49.85,X.h11,X.s11);head(50.5,53.5,X.h12,X.s12);
   const TN=[47.0,47.8,48.6];
-  return t=>{const m=eo(P(t,45.5,46.3));mon.position.y=(1-m)*-4.5;mt.userData.set(t<47.2?1:t<48.3?2:3,t<47.2?1:t<48.3?2:3);
+  return t=>{fx.visible=tch.visible=t>49.6;const m=eo(P(t,45.5,46.3));mon.position.y=(1-m)*-4.5;mt.userData.set(t<47.2?1:t<48.3?2:3,t<47.2?1:t<48.3?2:3);
     show(title,back(P(t,46.7,47.1)));
     notes.forEach((c,i)=>{const p=eo(P(t,TN[i],TN[i]+.7));c.visible=p>0;c.position.set(lerp(-1.2,3.4,p),lerp(2.2,2.72-i*1.06,p)+Math.sin(p*Math.PI)*.4,lerp(.2,.5+i*.25,p)+Math.sin(t*1.5+i)*.03);c.scale.setScalar(.2+.8*p);c.rotation.y=lerp(.5,-.2,p)});
     const fl=eio(P(t,51.9,52.5));chip.rotation.x=fl*Math.PI;chip.position.z=.16+Math.sin(fl*Math.PI)*.5;const pu=P(t,51.2,51.9);chip.scale.setScalar(1+Math.sin(pu*Math.PI*3)*.08*(pu<1?1:0));
@@ -550,8 +551,8 @@ station(T.trust,62,-96,0,[[60,[-1.4,3.5,13.4],[0,2.2,0]],[66,[1.4,3.2,12.4],[0,2
     const tile=slab(2.5,2.5,.6,.55,new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}),stdMat(cols[i][2],{roughness:.3,metalness:.2}));tile.position.y=1.15;
     const lab=pill(X.t[i],{px:74,h:.74,bg:'#ffffff',fg:'#121a2b',side:0xcfdaf0,wt:900});lab.position.set(0,-.72,.45);if(lab.userData.w>3.7)lab.scale.setScalar(3.7/lab.userData.w);g.add(tile,lab);g.userData={tile,lab};G.add(g);return g});
   cap(63.1,65.45,X.t4);
-  return t=>{tiles.forEach((g,i)=>{const p=P(t,59.9+i,60.5+i);g.visible=p>0;const y=p<1?(1-eo(p))*9:0;const bn=P(t,60.75+i,61.3+i);g.position.set((i-1)*4.1,1.55+y+Math.sin(bn*Math.PI)*.0+Math.sin(t*1.4+i*2)*.06,0);
-      g.userData.tile.rotation.y=(1-eo(P(t,59.9+i,61.0+i)))*-Math.PI*1.5+Math.sin(t*.9+i*1.7)*.28;g.userData.tile.rotation.x=Math.sin(t*.7+i)*.08;show(g.userData.lab,back(P(t,60.5+i,60.85+i)))})}});
+  return t=>{tiles.forEach((g,i)=>{const p=P(t,59.65+i,60.3+i);g.visible=p>0;const y=p<1?(1-eo(p))*9:0;const bn=P(t,60.75+i,61.3+i);g.position.set((i-1)*4.1,1.55+y+Math.sin(bn*Math.PI)*.0+Math.sin(t*1.4+i*2)*.06,0);
+      g.userData.tile.rotation.y=(1-eo(P(t,59.65+i,60.8+i)))*-Math.PI*1.5+Math.sin(t*.9+i*1.7)*.28;g.userData.tile.rotation.x=Math.sin(t*.7+i)*.08;show(g.userData.lab,back(P(t,60.3+i,60.65+i)))})}});
 
 // ═════════ 11 行動呼籲 66–70.5 ═════════
 station(T.cta,24,-96,-8,[[66,[0,3.5,13.6],[0,2.5,0]],[70.5,[0,3.2,12.2],[0,2.5,0],'lin']],G=>{

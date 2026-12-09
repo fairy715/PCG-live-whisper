@@ -19,7 +19,7 @@ const serve=()=>new Promise(res=>{const s=http.createServer((q,r)=>{const u=deco
   if(shot){fs.mkdirSync(a[1],{recursive:true});for(const t of a.slice(2)){await pg.evaluate(x=>window.seek(x),+t);await pg.screenshot({path:path.join(a[1],`${lang}-${(+t).toFixed(2).padStart(5,'0')}.jpg`),type:'jpeg',quality:88})}}
   else{const FPS=30,DUR=await pg.evaluate('window.DUR');const [,music,out]=a;
     const ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate',String(FPS),'-i','-','-i',music,
-      '-c:v','libx264','-preset','slow','-crf',process.env.CRF||'23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',out],{stdio:['pipe','inherit','inherit']});
+      '-c:v','libx264','-preset','slow','-crf',process.env.CRF||'26','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',out],{stdio:['pipe','inherit','inherit']});
     const n=Math.round(DUR*FPS);
     for(let i=0;i<n;i++){await pg.evaluate(x=>window.seek(x),i/FPS);const buf=await pg.screenshot({type:'jpeg',quality:95});
       if(!ff.stdin.write(buf))await new Promise(r=>ff.stdin.once('drain',r));if(i%150===0)console.log(lang,'frame',i,'/',n)}
