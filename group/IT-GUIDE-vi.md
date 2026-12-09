@@ -649,6 +649,8 @@ Phần lớn máy tính của nhân viên không chạy nổi mô hình lớn. "
 
 **Tệp hình**: nằm trong `group/lingu/` (PNG, tổng khoảng 0,5 MB), được cung cấp tại `/simple/lingu/lingu-*.png`. Các hình này **không cần mật khẩu** (hình công khai, giống biểu tượng thẻ); giới hạn IP nguồn vẫn áp dụng. Chỉ cung cấp tệp PNG trong thư mục đó có tên bắt đầu bằng `lingu-`; tên khác luôn trả về 404.
 
+**Số phiên bản (chuẩn bị cho việc đổi cách ghi sau này)**: số phiên bản của r39 vẫn như cũ (`2026.12.9.r39`). Từ r39, việc kiểm tra cập nhật nhận biết thêm dạng ba phần như `1.0.0`, bên cạnh dạng "năm.tháng.ngày.r+lần chạy" hiện nay, và luôn coi dạng mới là mới hơn. Nếu phiên bản sau chuyển sang dạng mới, **máy đang dùng r38 trở về trước sẽ không hiểu và không hiện "có phiên bản mới"**: hãy cập nhật lên r39 trước, hoặc cài lại bằng bộ cài đầy đủ. Ghi chú phát hành của phiên bản đổi cách ghi sẽ nhắc lại điều này.
+
 **Đã kiểm chứng đến đâu** (2026-12-09): kiểm thử đơn vị (đường dẫn hình, mọi hình mà các trang dùng đều tồn tại, tập lệnh cài đặt xóa lối tắt cũ, tên tệp và AppId không đổi); các trang thật với bộ máy thay thế được thao tác trong trình duyệt (sáng và tối, tiếng Trung, tiếng Indonesia, tiếng Việt, bề rộng điện thoại); trên GitHub, máy Windows sạch biên dịch bộ cài, cài đặt im lặng, chạy tự kiểm tra và mở các trang. **Chưa xem trên máy thật**: lối tắt cũ có được xóa sạch sau khi cập nhật từ r38 không, và biểu tượng mới có hiện ngay không. Vui lòng kiểm tra trên máy đầu tiên bạn cập nhật.
 
 ## ③ Máy nhân viên cần phụ đề trực tiếp

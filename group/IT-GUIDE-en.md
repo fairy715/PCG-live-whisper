@@ -643,6 +643,8 @@ Most staff computers cannot run the large models. The "meeting-room subtitle com
 
 **Image files**: in `group/lingu/` (PNG, about 0.5 MB in total), served at `/simple/lingu/lingu-*.png`. These pictures **need no password** (they are public, like the tab icon); the source IP restriction still applies. Only PNG files in that folder whose names start with `lingu-` are served; any other name returns 404.
 
+**Version numbers (preparing for a later change of format)**: r39 keeps the usual version number (`2026.12.9.r39`). From r39 the update check also understands three-part numbers such as `1.0.0`, in addition to the current "year.month.day.r+run", and always treats them as newer. If a later version switches to the new format, **computers on r38 or earlier will not understand it and will not show "new version"**: update them to r39 first, or reinstall with the full installer. The release notes of the version that switches will say so again.
+
 **How far this was verified** (2026-12-09): unit tests (the image route, every picture used by the pages exists, the installer script removes the old shortcuts and keeps the file names and AppId); the real pages with a stand-in engine driven in a browser (light and dark, Chinese, Indonesian, Vietnamese, phone width); on GitHub, a clean Windows machine compiles the installer, installs silently, runs the self-check and opens the pages. **Not yet seen on a real computer**: whether the old shortcuts are fully removed after updating from r38, and whether the new icon appears right away. Please check on the first computer you update.
 
 ## ③ Staff computers that need live subtitles

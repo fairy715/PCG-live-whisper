@@ -21,8 +21,11 @@ from pathlib import Path
 GITHUB_REPO = "fairy715/PCG-live-whisper"
 GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_DL_PREFIX = f"https://github.com/{GITHUB_REPO}/releases/download/"
-PATCH_RE = re.compile(r"^PCG-Update-(\d{4}\.\d{1,2}\.\d{1,2}\.r\d+)\.exe$", re.I)
-FULL_RE = re.compile(r"^PCG-Meeting-Translator-Setup-(\d{4}\.\d{1,2}\.\d{1,2}\.r\d+)\.exe$", re.I)
+# 版本號兩種寫法都認得（r39 起）：到 r39 為止的「年.月.日.r第幾次」，以及之後要換的「1.0.0」這種三段數字。
+# 先讓裝好的電腦看得懂新寫法，下一版才能真的換，不然它們收不到更新。新寫法一律比舊寫法新。
+VER_PAT = r"(?:\d{4}\.\d{1,2}\.\d{1,2}\.r\d+|\d{1,3}\.\d{1,3}\.\d{1,3})"
+PATCH_RE = re.compile(r"^PCG-Update-(" + VER_PAT + r")\.exe$", re.I)
+FULL_RE = re.compile(r"^PCG-Meeting-Translator-Setup-(" + VER_PAT + r")\.exe$", re.I)
 MAX_PATCH_BYTES = 300 * 1024 * 1024
 # 這一版新增的功能（r19）：發布頁附 whats-new.json，共用資料夾放 PCG-Update-<版本>.whats-new.json。
 # 同仁頁面打開時用它跳出「有新版本、這次新增了什麼」。內容只當純文字顯示；版本對不上就不用（避免舊說明配新版）
@@ -47,9 +50,17 @@ def highlights(data, version):
 
 
 def parse_ver(v):
-    """'2026.11.5.r7'（可有前置 v）→ (2026, 11, 5, 7)；格式不對（例如 dev）→ None"""
-    m = re.fullmatch(r"v?(\d{4})\.(\d{1,2})\.(\d{1,2})\.r(\d+)", str(v or "").strip())
-    return tuple(int(x) for x in m.groups()) if m else None
+    """版本號 → 可以比大小的數組（可有前置 v）；格式不對（例如 dev）→ None。
+    '2026.11.5.r7' → (0, 2026, 11, 5, 7)；'1.2.3' → (1, 1, 2, 3, 0)：第一個數字讓新寫法一定比舊寫法新。
+    '0.0.0' 是沒有帶版本號編譯時的預設值，當成 dev"""
+    s = str(v or "").strip()
+    m = re.fullmatch(r"v?(\d{4})\.(\d{1,2})\.(\d{1,2})\.r(\d+)", s)
+    if m:
+        return (0,) + tuple(int(x) for x in m.groups())
+    m = re.fullmatch(r"v?(\d{1,3})\.(\d{1,3})\.(\d{1,3})", s)
+    if m and any(int(x) for x in m.groups()):
+        return (1,) + tuple(int(x) for x in m.groups()) + (0,)
+    return None
 
 
 def _sha256(path):

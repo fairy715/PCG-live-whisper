@@ -645,6 +645,8 @@ Kebanyakan komputer karyawan tidak kuat menjalankan model besar. "Komputer subti
 
 **File gambar**: di `group/lingu/` (PNG, total sekitar 0,5 MB), disajikan di `/simple/lingu/lingu-*.png`. Gambar ini **tidak memerlukan kata sandi** (gambar publik, sama seperti ikon tab); pembatasan IP sumber tetap berlaku. Hanya file PNG di folder itu yang namanya diawali `lingu-` yang disajikan; nama lain selalu menghasilkan 404.
 
+**Nomor versi (persiapan untuk perubahan format nanti)**: nomor versi r39 tetap seperti biasa (`2026.12.9.r39`). Mulai r39, pemeriksaan pembaruan juga mengenali nomor tiga bagian seperti `1.0.0`, selain format "tahun.bulan.hari.r+urutan" yang sekarang, dan selalu menganggapnya lebih baru. Jika versi berikutnya beralih ke format baru, **komputer dengan r38 ke bawah tidak mengenalinya dan tidak menampilkan "versi baru"**: perbarui dulu ke r39, atau pasang ulang dengan penginstal lengkap. Catatan rilis versi yang beralih format akan mengingatkannya lagi.
+
 **Sejauh mana sudah diverifikasi** (2026-12-09): uji unit (rute gambar, semua gambar yang dipakai halaman tersedia, skrip penginstal menghapus pintasan lama serta nama file dan AppId tidak berubah); halaman asli dengan mesin pengganti dioperasikan di browser (terang dan gelap, Mandarin, Indonesia, Vietnam, lebar ponsel); di GitHub, mesin Windows bersih mengompilasi penginstal, memasang secara senyap, menjalankan pemeriksaan mandiri, dan membuka halaman. **Belum dilihat di komputer sungguhan**: apakah pintasan lama terhapus bersih setelah diperbarui dari r38, dan apakah ikon baru langsung muncul. Mohon periksa di komputer pertama yang Anda perbarui.
 
 ## ③ Komputer karyawan yang perlu subtitle langsung
