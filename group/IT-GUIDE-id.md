@@ -242,7 +242,7 @@ Penginstal utama hanya berisi yang dasar (Whisper small, M2M100, Moonshine untuk
 | Whisper base / medium / large-v3-turbo (multibahasa, OpenAI) | "Model pengenalan lokal" untuk semua bahasa (termasuk Mandarin), juga dipakai untuk dua arah dan mode kelas | sekitar 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Terjemahan lokal (lebih lambat; dalam uji terjemahan ada tambahan isi, bandingkan dulu sebelum mengganti) | sekitar 2,8 GB | Apache-2.0 |
 
-**Rekomendasi otomatis saat halaman dibuka** (r25): berdasarkan komputer ini dan "bahasa lawan bicara" yang terakhir dipilih staf, program merekomendasikan satu paket model yang belum terpasang, satu per satu: akselerasi GPU + Mandarin → Breeze ASR 25; Vietnam / Indonesia / Hindi → paket untuk bahasa itu (medium jika ada akselerasi GPU, small jika tidak; mulai r39 tidak ada rekomendasi untuk bahasa Indonesia tanpa akselerasi GPU, lihat hasil uji di bawah); ada akselerasi GPU dan belum ada model multibahasa besar → large-v3-turbo; komputer 2 inti → base. Staf bisa menekan "Pasang" (paket langsung ditetapkan untuk bahasa itu), "Nanti saja" (paket ini diingatkan lagi setelah 7 hari), atau "Jangan ingatkan lagi". Jika "siapa yang boleh memperbarui" hanya IT, jendela hanya meminta staf menghubungi IT. Rekomendasi terkait perangkat keras tidak ditampilkan jika IT sudah menetapkan "model subtitle langsung lokal". Tidak ada rekomendasi jika daftar tidak terbaca (tanpa internet dan tidak ada `catalog.json` di folder bersama) atau ruang disk kurang.
+**Rekomendasi otomatis saat halaman dibuka** (r25): berdasarkan komputer ini dan "bahasa lawan bicara" yang terakhir dipilih staf, program merekomendasikan satu paket model yang belum terpasang, satu per satu: akselerasi GPU + Mandarin → Breeze ASR 25; Vietnam / Indonesia / Hindi → paket untuk bahasa itu (medium jika ada akselerasi GPU, small jika tidak; mulai r39 paket bahasa Indonesia tidak lagi direkomendasikan, lihat hasil uji di bawah: tanpa kartu grafis paket small tidak lebih akurat daripada model bawaan, dan dengan kartu grafis large-v3-turbo lebih akurat); ada akselerasi GPU dan belum ada model multibahasa besar → large-v3-turbo; komputer 2 inti → base. Staf bisa menekan "Pasang" (paket langsung ditetapkan untuk bahasa itu), "Nanti saja" (paket ini diingatkan lagi setelah 7 hari), atau "Jangan ingatkan lagi". Jika "siapa yang boleh memperbarui" hanya IT, jendela hanya meminta staf menghubungi IT. Rekomendasi terkait perangkat keras tidak ditampilkan jika IT sudah menetapkan "model subtitle langsung lokal". Tidak ada rekomendasi jika daftar tidak terbaca (tanpa internet dan tidak ada `catalog.json` di folder bersama) atau ruang disk kurang.
 
 Bahasa Indonesia small memakai maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id hanya bertanda "cc", sehingga pemakaian komersial tidak bisa dipastikan dan otomatis dilewati saat pembuatan paket.
 
@@ -253,7 +253,7 @@ Bahasa Indonesia small memakai maleo-ai/whisper-small-id (Apache-2.0); cahya/whi
 | Bahasa | Subtitle langsung (laptop biasa, CPU) | Subtitle langsung (kartu NVIDIA + paket GPU) | Rekaman |
 |---|---|---|---|
 | Vietnam | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Indonesia | Tetap pakai model bawaan (hasil uji paket small tidak lebih baik, r39) | Whisper medium bahasa Indonesia (cahya) | Whisper medium bahasa Indonesia (cahya) |
+| Indonesia | Tetap pakai model bawaan (hasil uji paket small tidak lebih baik, r39) | Whisper large-v3-turbo (hasil uji lebih akurat daripada paket medium bahasa Indonesia, r39) | Whisper large-v3-turbo; tanpa kartu grafis pakai Whisper medium bahasa Indonesia (cahya, lebih cepat) |
 | Hindi | Whisper small bahasa Hindi | Whisper medium bahasa Hindi | Whisper medium bahasa Hindi |
 | Terjemahan lokal | Tetap M2M100 bawaan | Tetap M2M100 bawaan | Sementara tetap M2M100; putuskan MADLAD-400 setelah dibandingkan |
 
@@ -262,40 +262,41 @@ Bahasa Indonesia small memakai maleo-ai/whisper-small-id (Apache-2.0); cahya/whi
 - Uji pengenalan saat pembuatan paket (suara sintetis): PhoWhisper medium dan Indonesia small benar seluruhnya; PhoWhisper small dan Indonesia medium masing-masing salah satu kata. Uji dengan rekaman nyata
 - Dalam mode server dengan server GPU, pengenalan suara dilakukan di server dan paket di komputer karyawan tidak dipakai
 
-#### Hasil uji: tingkat kesalahan tiap model (dataset publik, 2026-11-19)
+#### Hasil uji: tingkat kesalahan tiap model (dataset publik, 2026-12-09)
 
-Saran di atas didukung hasil uji: setiap model dijalankan sekali pada dataset suara publik lalu dibandingkan dengan teks acuan. 50 kalimat per bahasa; tingkat kesalahan = karakter (Mandarin) atau kata (bahasa lain) yang salah ÷ jumlah karakter/kata pada teks acuan, **makin rendah makin baik**.
+Saran di atas didukung hasil uji: setiap model dijalankan sekali pada dataset suara publik lalu dibandingkan dengan teks acuan. 200 kalimat per bahasa (tabel sampai r38 diukur pada 2026-11-19 dengan 50 kalimat; untuk versi ini semuanya diukur ulang); tingkat kesalahan = karakter (Mandarin) atau kata (bahasa lain) yang salah ÷ jumlah karakter/kata pada teks acuan, **makin rendah makin baik**.
 
 | Model | Mandarin | Indonesia | Vietnam | Hindi | Inggris | Campuran Mandarin-Inggris | Waktu proses ÷ panjang suara |
 |---|---|---|---|---|---|---|---|
-| Whisper base (paket) | 17,2% | 30,6% | 40,1% | 105,7% | 8,9% | 37,6% | 0,1 |
-| **Whisper small (bawaan installer)** | 10,6% | 16,1% | 20,7% | 55,9% | 6,1% | 28,1% | 0,3 |
-| Paket small khusus bahasa itu | — | 9,2% | 13,1% | 14,8% | — | — | 0,3 (Hindi 0,6) |
-| Whisper medium (paket) | 6,0% | 9,1% | 14,0% | 36,7% | 4,4% | 26,8% | 0,85 |
-| Paket medium khusus bahasa itu | — | 7,1% | 9,7% | 11,2% | — | — | 0,85 (Hindi 1,5) |
-| Whisper large-v3-turbo (paket) | 5,9% | 7,6% | 10,2% | 30,5% | 4,8% | 20,9% | 1,0 |
-| Breeze ASR 25 (paket) | 5,3% | — | — | — | — | 17,8% | 1,6 |
+| Whisper base (paket) | 17,0% | 31,7% | 41,4% | 106,5% | 9,7% | 36,8% | 0,1 |
+| **Whisper small (bawaan installer)** | 9,8% | 14,9% | 20,9% | 57,1% | 6,2% | 25,7% | 0,3 |
+| Paket small khusus bahasa itu | — | 14,3% | 12,5% | 16,9% | — | — | 0,2 (Hindi 0,4) |
+| Whisper medium (paket) | 5,9% | 8,6% | 12,6% | 39,4% | 4,7% | 23,9% | 1,1 |
+| Paket medium khusus bahasa itu | — | 8,0% | 10,2% | 13,2% | — | — | 0,5–0,8 (Hindi 1,5) |
+| Whisper large-v3-turbo (paket) | 5,9% | 6,0% | 9,0% | 31,5% | 4,8% | 18,2% | 1,2 |
+| Breeze ASR 25 (paket) | 5,6% | — | — | — | — | 15,2% | 1,4 |
 
 - "Khusus bahasa itu": PhoWhisper untuk bahasa Vietnam, maleo-ai (small) / cahya (medium) untuk bahasa Indonesia, vasista22 untuk bahasa Hindi.
-- Kolom terakhir diukur pada mesin 4 inti **tanpa kartu grafis**: 0,3 berarti suara 10 detik diproses dalam 3 detik; mendekati atau di atas 1 tidak bisa mengikuti subtitle langsung dan memerlukan kartu NVIDIA dengan paket GPU.
+- Kolom terakhir diukur pada mesin 4 inti **tanpa kartu grafis**: 0,2 berarti suara 10 detik diproses dalam 2 detik; mendekati atau di atas 1 tidak bisa mengikuti subtitle langsung dan memerlukan kartu NVIDIA dengan paket GPU. Anggap kolom ini sebagai perkiraan kasar: kecepatan mesin GitHub berbeda setiap kali dijalankan, dan model yang sama bisa berbeda 0,1–0,3 di antara dua pengukuran.
 
 **Yang terlihat dari angka ini**
 
-- **Model small bawaan adalah titik lemahnya**: kecuali bahasa Inggris, menggantinya mengurangi kesalahan 40% sampai lebih dari separuh; paling jelas pada bahasa Hindi (55,9% → 11,2%).
-- **Bahasa asing bisa membaik tanpa kartu grafis**: paket small untuk bahasa Indonesia, Vietnam, dan Hindi kecepatannya hampir sama dengan model bawaan dan menurunkan tingkat kesalahan dari 16,1% / 20,7% / 55,9% menjadi 9,2% / 13,1% / 14,8%. Untuk komputer yang sering mendengarkan bahasa-bahasa ini, inilah langkah paling murah.
-- **Bahasa Mandarin tidak punya pilihan murah**: hanya medium, large-v3-turbo, dan Breeze ASR 25 yang menurunkan 10,6% menjadi di bawah 6%, dan ketiganya berada di batas atau melewati batas subtitle langsung pada komputer biasa, jadi perlu kartu grafis.
-- **Komputer dengan kartu grafis**: Breeze ASR 25 untuk bahasa Mandarin dan campuran Mandarin-Inggris; paket medium masing-masing untuk bahasa Indonesia, Vietnam, dan Hindi; large-v3-turbo kalau hanya ingin satu model umum, tetapi hasilnya untuk bahasa Hindi buruk (30,5%).
-- **Breeze dan large-v3-turbo tidak bisa dibedakan pada bahasa Mandarin murni** (5,3% vs 5,9%, selisih 11 karakter); selisih pada campuran Mandarin-Inggris lebih jelas (17,8% vs 20,9%).
+- **Model small bawaan adalah titik lemahnya**: kecuali bahasa Inggris, menggantinya mengurangi kesalahan 40% sampai lebih dari separuh; paling jelas pada bahasa Hindi (57,1% → 13,2%).
+- **Bahasa Vietnam dan Hindi bisa membaik tanpa kartu grafis**: paket small keduanya berjalan hampir secepat model bawaan dan menurunkan tingkat kesalahan dari 20,9% / 57,1% menjadi 12,5% / 16,9%. Untuk komputer yang sering mendengarkan kedua bahasa ini, inilah langkah paling murah.
+- **Paket bahasa Indonesia tidak sepadan untuk dipasang**: paket small tidak lebih akurat daripada model bawaan (14,3% vs 14,9%, selisih 23 kata dari 3902; dengan 50 kalimat hasilnya terlihat jauh lebih baik, yaitu 9,2%), dan paket medium (8,0%) kalah dari large-v3-turbo yang umum (6,0%). Karena itu mulai r39 program tidak lagi merekomendasikan paket bahasa Indonesia: komputer tanpa kartu grafis tetap memakai model bawaan, komputer dengan kartu grafis memakai large-v3-turbo. Untuk rekaman bahasa Indonesia di komputer tanpa kartu grafis, paket medium tetap jauh lebih akurat daripada model bawaan dan lebih cepat daripada large-v3-turbo (waktu prosesnya sekitar setengah panjang suara).
+- **Bahasa Mandarin tidak punya pilihan murah**: model bawaan 9,8%; yang jelas lebih baik adalah medium (5,9%), large-v3-turbo (5,9%), dan Breeze ASR 25 (5,6%), dan ketiganya berada di batas atau melewati batas subtitle langsung pada komputer biasa, jadi perlu kartu grafis.
+- **Komputer dengan kartu grafis**: Breeze ASR 25 untuk bahasa Mandarin dan campuran Mandarin-Inggris; bahasa Hindi harus memakai paket medium khususnya (13,2%; large-v3-turbo 31,5%); large-v3-turbo untuk bahasa Indonesia (6,0%); untuk bahasa Vietnam large-v3-turbo (9,0%) dan PhoWhisper medium (10,2%) hampir sama, jadi boleh pilih salah satu. Kalau hanya ingin satu model umum, pakai large-v3-turbo: kecuali untuk bahasa Hindi, model ini paling akurat atau mendekati yang paling akurat.
+- **Breeze dan large-v3-turbo tidak bisa dibedakan pada bahasa Mandarin murni** (5,6% vs 5,9%, selisih 21 karakter dari 7055); selisih pada campuran Mandarin-Inggris lebih jelas (15,2% vs 18,2%).
 
 **Batasan (angka ini tidak bisa langsung dipakai untuk rapat sebenarnya)**
 
 - Datanya rekaman bacaan yang bersih; rapat sebenarnya memiliki mikrofon yang jauh, orang berbicara bersamaan, dan logat, sehingga tingkat kesalahannya lebih tinggi daripada tabel. Urutan antarmodel tetap bisa dijadikan acuan.
 - Data bahasa Mandarin berasal dari Tiongkok daratan, bukan logat Taiwan; keunggulan Breeze ASR 25 pada bahasa Mandarin Taiwan mungkin terlihat lebih kecil daripada sebenarnya.
-- Hanya 50 kalimat per bahasa: selisih satu atau dua poin persen belum tentu berarti benar-benar berbeda.
+- 200 kalimat per bahasa: selisih sekitar satu poin persen belum tentu berarti benar-benar berbeda. Dengan kalimat yang lebih sedikit, kesimpulannya makin tidak pasti: paket small bahasa Indonesia terukur 9,2% dengan 50 kalimat dan 14,3% dengan 200 kalimat.
 - Bahasa Hindi dengan base melebihi 100%, artinya model mengeluarkan banyak kata salah tambahan; penyebabnya belum diperiksa per kalimat.
 - Kalau rapat sebenarnya jauh lebih buruk daripada tabel ini, penyebabnya biasanya suara (mikrofon terlalu jauh, gema ruangan); mengganti model atau kartu grafis tidak membantu untuk hal itu.
 
-**Data dan menjalankan ulang**: bahasa Mandarin, Indonesia, Vietnam, Hindi, dan Inggris memakai [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), campuran Mandarin-Inggris memakai [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); tidak ada rekaman perusahaan yang dipakai. Skripnya `group/bench_asr.py`; jalankan ulang di GitHub lewat Actions → "語音辨識模型比較" → Run workflow (bahasa, jumlah kalimat, dan model bisa dipilih; semua model dengan 50 kalimat memerlukan sekitar 3 jam 40 menit). Hasil kali ini: [catatan eksekusi](https://github.com/fairy715/PCG-live-whisper/actions/runs/44498791993).
+**Data dan menjalankan ulang**: bahasa Mandarin, Indonesia, Vietnam, Hindi, dan Inggris memakai [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), campuran Mandarin-Inggris memakai [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); tidak ada rekaman perusahaan yang dipakai. Skripnya `group/bench_asr.py`; jalankan ulang di GitHub lewat Actions → "語音辨識模型比較" → Run workflow (bahasa, jumlah kalimat, dan model bisa dipilih). Dengan 200 kalimat, semua model tidak selesai dalam satu kali jalan (batasnya 350 menit per jalan), jadi kali ini dibagi menjadi 5 kali jalan; yang paling lama sekitar 3 jam 53 menit. Hasil kali ini: catatan eksekusi [1](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279144568), [2](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279173077), [3](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279185833), [4](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279200559), [5](https://github.com/fairy715/PCG-live-whisper/actions/runs/48282054796).
 
 #### Menurut spesifikasi komputer (laptop baru)
 

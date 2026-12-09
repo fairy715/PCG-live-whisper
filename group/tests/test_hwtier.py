@@ -192,17 +192,23 @@ class ModelHint(unittest.TestCase):
         self.assertFalse(self.hint(CPU4, "zh")["show"])                             # 一般筆電說中文：內建的就好
         self.assertFalse(self.hint(CPU4, "")["show"])
 
-    def test_indonesian_small_pack_not_recommended_without_gpu(self):
-        """r39：200 句實測，印尼文 small 包（14.3%）和內建的（14.9%）沒有差別 → 沒有顯示卡不推薦；有顯示卡推薦 medium"""
+    def test_indonesian_packs_not_recommended(self):
+        """r39：200 句實測，印尼文 small 包（14.3%）和內建的（14.9%）沒有差別，medium 包（8.0%）不如 large-v3-turbo（6.0%）
+        → 兩邊都不推薦印尼文專用的包；有顯示卡時照硬體建議推薦 large-v3-turbo"""
         cat = dict(CAT, **{"whisper-id-medium": {"id": "whisper-id-medium", "name": "ID MEDIUM", "size_mb": 740}})
         self.assertFalse(self.hint(CPU4, "id", cat=cat)["show"])
         self.assertEqual(self.hint(CPU2, "id", cat=cat)["id"], "whisper-base")       # 弱電腦照舊推薦比較快的
         h = self.hint(GPU, "id", cat=cat)
-        self.assertEqual((h["id"], h["why"], h["lang"]), ("whisper-id-medium", "lang", "id"))
+        self.assertEqual((h["id"], h["why"]), ("whisper-large-v3-turbo", "gpu"))
+        turbo = [{"id": "whisper-large-v3-turbo", "type": "asr", "languages": ["zh", "en"], "multilingual": True}]
+        self.assertFalse(self.hint(GPU, "id", cat=cat, installed=turbo)["show"])     # 已經有 large-v3-turbo：不再推薦印尼文的包
+        R = model_bench.RESULTS
         for lang, (cpu_pack, gpu_pack) in hwtier.LANG_PACKS.items():                 # 推薦的包都要有實測數字，而且比內建的好
             for pid in (cpu_pack, gpu_pack):
                 if pid:
-                    self.assertLess(model_bench.RESULTS[pid][lang], model_bench.RESULTS["small"][lang] * 0.9, pid)
+                    self.assertLess(R[pid][lang], R["small"][lang] * 0.9, pid)
+            if gpu_pack:                                                              # 有顯示卡時推薦的專用包不能明顯輸給通用的大模型
+                self.assertLess(R[gpu_pack][lang], R[hwtier.GPU_ORDER[0]][lang] + 1.5, gpu_pack)
 
     def test_skips_installed_and_moves_to_next(self):
         vi = [{"id": "phowhisper-small", "type": "asr", "languages": ["vi"]}]

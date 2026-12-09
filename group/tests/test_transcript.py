@@ -184,10 +184,15 @@ class Usage(unittest.TestCase):
 class Bench(unittest.TestCase):
     def test_every_measured_pack_compares_with_the_built_in_model(self):
         b = model_bench.for_pack("whisper-id-small")
-        self.assertEqual(b["rates"], [["id", 9.2, 16.1]])
+        R = model_bench.RESULTS                 # 數字每次重測會變（r39 改成 200 句），這裡只檢查有沒有跟內建的配成一對
+        self.assertEqual(b["rates"], [["id", R["whisper-id-small"]["id"], R["small"]["id"]]])
         self.assertIsNone(model_bench.for_pack("madlad400-3b"))
         s = model_bench.summary()
-        self.assertEqual(s["builtin"]["rates"][0], ["zh", 10.6, 10.6])
+        self.assertEqual(s["builtin"]["rates"][0], ["zh", R["small"]["zh"], R["small"]["zh"]])
+        self.assertEqual((s["sentences"], s["date"]), (model_bench.SENTENCES, model_bench.DATE))
+        for pid, r in R.items():               # 每個數字都是合理的百分比與速度
+            self.assertGreater(r["cpu"], 0, pid)
+            self.assertTrue(all(0 < r[l] < 200 for l in model_bench.LANGS if l in r), pid)
         self.assertNotIn("small", s["packs"])
         self.assertIn("breeze-asr-25", s["packs"])
 

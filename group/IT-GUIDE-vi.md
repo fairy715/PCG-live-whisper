@@ -244,7 +244,7 @@ Bộ cài chính chỉ có phần cơ bản (Whisper small, M2M100, Moonshine ch
 | Whisper base / medium / large-v3-turbo (đa ngôn ngữ, OpenAI) | "Mô hình nhận dạng cục bộ" cho mọi ngôn ngữ (kể cả tiếng Trung), cũng dùng cho hai chiều và chế độ lớp học | khoảng 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Dịch cục bộ (chậm hơn; khi dịch thử có thêm nội dung không có trong câu gốc, hãy so sánh trước khi đổi) | khoảng 2,8 GB | Apache-2.0 |
 
-**Tự động gợi ý khi mở trang** (r25): dựa trên máy này và "ngôn ngữ của người kia" mà nhân viên chọn lần trước, chương trình gợi ý một gói mô hình chưa cài, mỗi lần một gói: có tăng tốc GPU + tiếng Trung → Breeze ASR 25; tiếng Việt / Indonesia / Hindi → gói của ngôn ngữ đó (medium nếu có tăng tốc GPU, small nếu không; từ r39 không gợi ý gì cho tiếng Indonesia khi không có tăng tốc GPU, xem kết quả đo bên dưới); có tăng tốc GPU và chưa có mô hình đa ngôn ngữ lớn → large-v3-turbo; máy 2 nhân → base. Nhân viên có thể bấm "Cài đặt" (gói được tự gán cho ngôn ngữ đó), "Để sau" (nhắc lại gói này sau 7 ngày) hoặc "Không nhắc lại". Khi mục "ai được cập nhật" là chỉ IT, cửa sổ chỉ đề nghị nhân viên liên hệ IT. Không gợi ý theo phần cứng khi IT đã chọn cố định "mô hình phụ đề trực tiếp cục bộ". Không gợi ý khi không đọc được danh sách (không có internet và thư mục dùng chung không có `catalog.json`) hoặc thiếu dung lượng đĩa.
+**Tự động gợi ý khi mở trang** (r25): dựa trên máy này và "ngôn ngữ của người kia" mà nhân viên chọn lần trước, chương trình gợi ý một gói mô hình chưa cài, mỗi lần một gói: có tăng tốc GPU + tiếng Trung → Breeze ASR 25; tiếng Việt / Indonesia / Hindi → gói của ngôn ngữ đó (medium nếu có tăng tốc GPU, small nếu không; từ r39 không còn gợi ý các gói tiếng Indonesia, xem kết quả đo bên dưới: không có card đồ họa thì gói small không chính xác hơn mô hình có sẵn, còn có card đồ họa thì large-v3-turbo chính xác hơn); có tăng tốc GPU và chưa có mô hình đa ngôn ngữ lớn → large-v3-turbo; máy 2 nhân → base. Nhân viên có thể bấm "Cài đặt" (gói được tự gán cho ngôn ngữ đó), "Để sau" (nhắc lại gói này sau 7 ngày) hoặc "Không nhắc lại". Khi mục "ai được cập nhật" là chỉ IT, cửa sổ chỉ đề nghị nhân viên liên hệ IT. Không gợi ý theo phần cứng khi IT đã chọn cố định "mô hình phụ đề trực tiếp cục bộ". Không gợi ý khi không đọc được danh sách (không có internet và thư mục dùng chung không có `catalog.json`) hoặc thiếu dung lượng đĩa.
 
 Tiếng Indonesia small dùng maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id chỉ ghi "cc" nên không xác nhận được việc dùng thương mại, khi đóng gói tự động bỏ qua.
 
@@ -255,7 +255,7 @@ Tiếng Indonesia small dùng maleo-ai/whisper-small-id (Apache-2.0); cahya/whis
 | Ngôn ngữ | Phụ đề trực tiếp (laptop thường, CPU) | Phụ đề trực tiếp (card NVIDIA + gói GPU) | Bản ghi âm |
 |---|---|---|---|
 | Tiếng Việt | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Tiếng Indonesia | Giữ mô hình có sẵn (gói small đo được không chính xác hơn, r39) | Whisper medium tiếng Indonesia (cahya) | Whisper medium tiếng Indonesia (cahya) |
+| Tiếng Indonesia | Giữ mô hình có sẵn (gói small đo được không chính xác hơn, r39) | Whisper large-v3-turbo (đo được chính xác hơn gói medium tiếng Indonesia, r39) | Whisper large-v3-turbo; không có card đồ họa thì dùng Whisper medium tiếng Indonesia (cahya, nhanh hơn) |
 | Tiếng Hindi | Whisper small tiếng Hindi | Whisper medium tiếng Hindi | Whisper medium tiếng Hindi |
 | Dịch cục bộ | Giữ M2M100 có sẵn | Giữ M2M100 có sẵn | Tạm giữ M2M100; quyết định MADLAD-400 sau khi so sánh |
 
@@ -264,40 +264,41 @@ Tiếng Indonesia small dùng maleo-ai/whisper-small-id (Apache-2.0); cahya/whis
 - Nhận dạng thử khi đóng gói (giọng tổng hợp): PhoWhisper medium và tiếng Indonesia small đúng hoàn toàn; PhoWhisper small và tiếng Indonesia medium mỗi gói sai một từ. Hãy thử với bản ghi âm thật
 - Ở chế độ máy chủ có máy chủ GPU, nhận dạng chạy trên máy chủ và các gói trên máy nhân viên không được dùng
 
-#### Kết quả đo: tỷ lệ lỗi của từng mô hình (bộ dữ liệu công khai, 2026-11-19)
+#### Kết quả đo: tỷ lệ lỗi của từng mô hình (bộ dữ liệu công khai, 2026-12-09)
 
-Các đề xuất ở trên có số liệu đo: mỗi mô hình được chạy một lần trên các bộ dữ liệu giọng nói công khai rồi so với văn bản chuẩn. Mỗi ngôn ngữ 50 câu; tỷ lệ lỗi = số chữ (tiếng Trung) hoặc số từ (ngôn ngữ khác) bị sai ÷ số chữ/từ trong văn bản chuẩn, **càng thấp càng tốt**.
+Các đề xuất ở trên có số liệu đo: mỗi mô hình được chạy một lần trên các bộ dữ liệu giọng nói công khai rồi so với văn bản chuẩn. Mỗi ngôn ngữ 200 câu (bảng đến r38 được đo ngày 2026-11-19 với 50 câu; phiên bản này đo lại toàn bộ); tỷ lệ lỗi = số chữ (tiếng Trung) hoặc số từ (ngôn ngữ khác) bị sai ÷ số chữ/từ trong văn bản chuẩn, **càng thấp càng tốt**.
 
 | Mô hình | Tiếng Trung | Tiếng Indonesia | Tiếng Việt | Tiếng Hindi | Tiếng Anh | Trung-Anh xen kẽ | Thời gian xử lý ÷ độ dài âm thanh |
 |---|---|---|---|---|---|---|---|
-| Whisper base (gói) | 17,2% | 30,6% | 40,1% | 105,7% | 8,9% | 37,6% | 0,1 |
-| **Whisper small (có sẵn trong bộ cài)** | 10,6% | 16,1% | 20,7% | 55,9% | 6,1% | 28,1% | 0,3 |
-| Gói small riêng cho ngôn ngữ đó | — | 9,2% | 13,1% | 14,8% | — | — | 0,3 (tiếng Hindi 0,6) |
-| Whisper medium (gói) | 6,0% | 9,1% | 14,0% | 36,7% | 4,4% | 26,8% | 0,85 |
-| Gói medium riêng cho ngôn ngữ đó | — | 7,1% | 9,7% | 11,2% | — | — | 0,85 (tiếng Hindi 1,5) |
-| Whisper large-v3-turbo (gói) | 5,9% | 7,6% | 10,2% | 30,5% | 4,8% | 20,9% | 1,0 |
-| Breeze ASR 25 (gói) | 5,3% | — | — | — | — | 17,8% | 1,6 |
+| Whisper base (gói) | 17,0% | 31,7% | 41,4% | 106,5% | 9,7% | 36,8% | 0,1 |
+| **Whisper small (có sẵn trong bộ cài)** | 9,8% | 14,9% | 20,9% | 57,1% | 6,2% | 25,7% | 0,3 |
+| Gói small riêng cho ngôn ngữ đó | — | 14,3% | 12,5% | 16,9% | — | — | 0,2 (tiếng Hindi 0,4) |
+| Whisper medium (gói) | 5,9% | 8,6% | 12,6% | 39,4% | 4,7% | 23,9% | 1,1 |
+| Gói medium riêng cho ngôn ngữ đó | — | 8,0% | 10,2% | 13,2% | — | — | 0,5–0,8 (tiếng Hindi 1,5) |
+| Whisper large-v3-turbo (gói) | 5,9% | 6,0% | 9,0% | 31,5% | 4,8% | 18,2% | 1,2 |
+| Breeze ASR 25 (gói) | 5,6% | — | — | — | — | 15,2% | 1,4 |
 
 - "Riêng cho ngôn ngữ đó": PhoWhisper cho tiếng Việt, maleo-ai (small) / cahya (medium) cho tiếng Indonesia, vasista22 cho tiếng Hindi.
-- Cột cuối được đo trên máy 4 nhân **không có card đồ họa**: 0,3 nghĩa là 10 giây âm thanh mất 3 giây xử lý; gần bằng hoặc lớn hơn 1 thì không theo kịp phụ đề trực tiếp, cần card NVIDIA và gói GPU.
+- Cột cuối được đo trên máy 4 nhân **không có card đồ họa**: 0,2 nghĩa là 10 giây âm thanh mất 2 giây xử lý; gần bằng hoặc lớn hơn 1 thì không theo kịp phụ đề trực tiếp, cần card NVIDIA và gói GPU. Chỉ nên xem cột này là ước lượng: máy của GitHub mỗi lần chạy nhanh chậm khác nhau, cùng một mô hình có thể chênh 0,1–0,3 giữa hai lần đo.
 
 **Những điều thấy được từ số liệu**
 
-- **Mô hình small có sẵn là điểm nghẽn**: trừ tiếng Anh, thay nó giúp giảm từ 40% đến hơn một nửa số lỗi; rõ nhất là tiếng Hindi (55,9% → 11,2%).
-- **Ngoại ngữ vẫn cải thiện được khi không có card đồ họa**: các gói small cho tiếng Indonesia, tiếng Việt và tiếng Hindi chạy nhanh gần bằng mô hình có sẵn và giảm tỷ lệ lỗi từ 16,1% / 20,7% / 55,9% xuống 9,2% / 13,1% / 14,8%. Với máy thường nghe các ngôn ngữ này, đây là bước ít tốn kém nhất.
-- **Tiếng Trung không có lựa chọn ít tốn kém**: chỉ medium, large-v3-turbo và Breeze ASR 25 mới giảm từ 10,6% xuống dưới 6%, và cả ba đều ở mức sát hoặc vượt giới hạn phụ đề trực tiếp trên máy thường, nên cần card đồ họa.
-- **Máy có card đồ họa**: Breeze ASR 25 cho tiếng Trung và Trung-Anh xen kẽ; gói medium riêng cho tiếng Indonesia, tiếng Việt và tiếng Hindi; large-v3-turbo nếu chỉ muốn cài một mô hình chung, nhưng tiếng Hindi của nó kém (30,5%).
-- **Breeze và large-v3-turbo không phân biệt được trên tiếng Trung thuần** (5,3% so với 5,9%, chênh 11 chữ); khoảng cách ở Trung-Anh xen kẽ rõ hơn (17,8% so với 20,9%).
+- **Mô hình small có sẵn là điểm nghẽn**: trừ tiếng Anh, thay nó giúp giảm từ 40% đến hơn một nửa số lỗi; rõ nhất là tiếng Hindi (57,1% → 13,2%).
+- **Tiếng Việt và tiếng Hindi vẫn cải thiện được khi không có card đồ họa**: gói small của hai ngôn ngữ này chạy nhanh gần bằng mô hình có sẵn và giảm tỷ lệ lỗi từ 20,9% / 57,1% xuống 12,5% / 16,9%. Với máy thường nghe hai ngôn ngữ này, đây là bước ít tốn kém nhất.
+- **Các gói tiếng Indonesia không đáng cài**: gói small không chính xác hơn mô hình có sẵn (14,3% so với 14,9%, chỉ chênh 23 từ trên 3902 từ; với 50 câu thì trông tốt hơn nhiều, là 9,2%), còn gói medium (8,0%) thua mô hình chung large-v3-turbo (6,0%). Vì vậy từ r39 chương trình không còn gợi ý các gói tiếng Indonesia: máy không có card đồ họa giữ mô hình có sẵn, máy có card đồ họa dùng large-v3-turbo. Với bản ghi âm tiếng Indonesia trên máy không có card đồ họa, gói medium vẫn chính xác hơn mô hình có sẵn rất nhiều và nhanh hơn large-v3-turbo (thời gian xử lý bằng khoảng một nửa độ dài âm thanh).
+- **Tiếng Trung không có lựa chọn ít tốn kém**: mô hình có sẵn là 9,8%; chính xác hơn rõ rệt là medium (5,9%), large-v3-turbo (5,9%) và Breeze ASR 25 (5,6%), và cả ba đều ở mức sát hoặc vượt giới hạn phụ đề trực tiếp trên máy thường, nên cần card đồ họa.
+- **Máy có card đồ họa**: Breeze ASR 25 cho tiếng Trung và Trung-Anh xen kẽ; tiếng Hindi bắt buộc dùng gói medium riêng (13,2%; large-v3-turbo là 31,5%); tiếng Indonesia dùng large-v3-turbo (6,0%); với tiếng Việt, large-v3-turbo (9,0%) và PhoWhisper medium (10,2%) gần như nhau, cài gói nào cũng được. Nếu chỉ muốn cài một mô hình chung thì dùng large-v3-turbo: trừ tiếng Hindi, nó chính xác nhất hoặc gần nhất.
+- **Breeze và large-v3-turbo không phân biệt được trên tiếng Trung thuần** (5,6% so với 5,9%, chênh 21 chữ trên 7055 chữ); khoảng cách ở Trung-Anh xen kẽ rõ hơn (15,2% so với 18,2%).
 
 **Giới hạn (không áp dụng trực tiếp các con số này cho cuộc họp thực tế)**
 
 - Dữ liệu là bản ghi đọc sạch; cuộc họp thực tế có micro đặt xa, nhiều người nói chen nhau và giọng địa phương, nên tỷ lệ lỗi sẽ cao hơn trong bảng. Thứ hạng giữa các mô hình vẫn dùng để tham khảo được.
 - Bộ tiếng Trung là tiếng phổ thông của Trung Quốc đại lục, không phải giọng Đài Loan; ưu thế của Breeze ASR 25 với tiếng Trung Đài Loan có thể bị đánh giá thấp.
-- Mỗi ngôn ngữ chỉ có 50 câu: chênh một hai điểm phần trăm chưa chắc là khác biệt thật.
+- Mỗi ngôn ngữ 200 câu: chênh khoảng một điểm phần trăm chưa chắc là khác biệt thật. Ít câu hơn thì càng khó kết luận: gói small tiếng Indonesia đo được 9,2% với 50 câu và 14,3% với 200 câu.
 - Tiếng Hindi với base vượt 100%, nghĩa là mô hình xuất ra thêm nhiều từ sai; chưa kiểm tra nguyên nhân từng câu.
 - Nếu cuộc họp thực tế tệ hơn bảng này nhiều thì nguyên nhân thường là âm thanh (micro quá xa, phòng bị vang); đổi mô hình hay card đồ họa không giúp được phần đó.
 
-**Dữ liệu và chạy lại**: tiếng Trung, tiếng Indonesia, tiếng Việt, tiếng Hindi và tiếng Anh dùng [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), Trung-Anh xen kẽ dùng [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); không dùng bản ghi âm nào của công ty. Mã nguồn là `group/bench_asr.py`; chạy lại trên GitHub tại Actions → "語音辨識模型比較" → Run workflow (chọn được ngôn ngữ, số câu và mô hình; tất cả mô hình với 50 câu mất khoảng 3 giờ 40 phút). Kết quả lần này: [nhật ký chạy](https://github.com/fairy715/PCG-live-whisper/actions/runs/44498791993).
+**Dữ liệu và chạy lại**: tiếng Trung, tiếng Indonesia, tiếng Việt, tiếng Hindi và tiếng Anh dùng [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), Trung-Anh xen kẽ dùng [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); không dùng bản ghi âm nào của công ty. Mã nguồn là `group/bench_asr.py`; chạy lại trên GitHub tại Actions → "語音辨識模型比較" → Run workflow (chọn được ngôn ngữ, số câu và mô hình). Với 200 câu, không thể chạy hết mọi mô hình trong một lần (giới hạn 350 phút mỗi lần), nên lần này chia thành 5 lần chạy; lần lâu nhất mất khoảng 3 giờ 53 phút. Kết quả lần này: nhật ký chạy [1](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279144568), [2](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279173077), [3](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279185833), [4](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279200559), [5](https://github.com/fairy715/PCG-live-whisper/actions/runs/48282054796).
 
 #### Theo cấu hình máy (laptop mới)
 

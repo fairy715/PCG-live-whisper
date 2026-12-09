@@ -3,22 +3,27 @@
  "release": "r39",
  "zh": [
   "名稱改成「靈咕會議翻譯」，多了一位小幫手「靈咕」：戴耳機的貓頭鷹，幫大家聽、幫大家翻",
-  "功能和操作方式都沒有變；桌面捷徑會自動換成新名稱和新圖示"
+  "功能和操作方式都沒有變；桌面捷徑會自動換成新名稱和新圖示",
+  "語音模型的實測錯誤率改用每種語言 200 句重新量過；印尼文不再推薦專用的模型包（實測沒有比較準）"
  ],
  "en": [
   "The app is now called “Lingu Meeting Translator”, with a new helper, Lingu: an owl wearing a headset who listens and translates for everyone",
-  "Features and how you use them have not changed; the desktop shortcut switches to the new name and icon automatically"
+  "Features and how you use them have not changed; the desktop shortcut switches to the new name and icon automatically",
+  "The error rate of each speech model was measured again with 200 sentences per language; the Indonesian packs are no longer recommended (they did not measure better)"
  ],
  "id": [
   "Nama aplikasi sekarang “Penerjemah Rapat Lingu”, dengan asisten kecil baru, Lingu: burung hantu berheadset yang membantu mendengarkan dan menerjemahkan",
-  "Fitur dan cara pakainya tidak berubah; pintasan desktop otomatis berganti ke nama dan ikon baru"
+  "Fitur dan cara pakainya tidak berubah; pintasan desktop otomatis berganti ke nama dan ikon baru",
+  "Tingkat kesalahan tiap model suara diukur ulang dengan 200 kalimat per bahasa; paket bahasa Indonesia tidak lagi direkomendasikan (hasil ukurnya tidak lebih baik)"
  ],
  "vi": [
   "Ứng dụng nay có tên “Phiên dịch cuộc họp Lingu”, cùng trợ lý nhỏ mới là Lingu: chú cú đeo tai nghe, giúp mọi người nghe và dịch",
-  "Tính năng và cách dùng không thay đổi; lối tắt trên màn hình tự đổi sang tên và biểu tượng mới"
+  "Tính năng và cách dùng không thay đổi; lối tắt trên màn hình tự đổi sang tên và biểu tượng mới",
+  "Tỷ lệ lỗi của từng mô hình giọng nói được đo lại với 200 câu mỗi ngôn ngữ; không còn gợi ý các gói tiếng Indonesia (đo được không chính xác hơn)"
  ],
  "hi": [
   "ऐप का नाम अब “Lingu मीटिंग अनुवादक” है, और एक नया छोटा सहायक जुड़ा है, Lingu: हेडसेट पहना उल्लू, जो सबके लिए सुनता और अनुवाद करता है",
-  "सुविधाएँ और इस्तेमाल का तरीका नहीं बदला; डेस्कटॉप शॉर्टकट अपने-आप नए नाम और नए आइकन में बदल जाता है"
+  "सुविधाएँ और इस्तेमाल का तरीका नहीं बदला; डेस्कटॉप शॉर्टकट अपने-आप नए नाम और नए आइकन में बदल जाता है",
+  "हर स्पीच मॉडल की त्रुटि दर हर भाषा के 200 वाक्यों से दोबारा मापी गई; इंडोनेशियाई पैक अब सुझाए नहीं जाते (माप में वे बेहतर नहीं निकले)"
  ]
 }

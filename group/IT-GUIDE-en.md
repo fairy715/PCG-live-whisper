@@ -242,7 +242,7 @@ The main installer only contains the basics (Whisper small, M2M100, Moonshine fo
 | Whisper base / medium / large-v3-turbo (multilingual, OpenAI) | The "local recognition model" for all languages (including Chinese), also used for two-way and classroom mode | about 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Local translation (slower; added content in test translations, compare before switching) | about 2.8 GB | Apache-2.0 |
 
-**Automatic recommendation when the page opens** (r25): based on this computer and the "other side's language" the staff member chose last time, the program recommends one model pack that is not installed yet, one at a time: GPU acceleration + Chinese → Breeze ASR 25; Vietnamese / Indonesian / Hindi → the pack for that language (medium with GPU acceleration, small without; from r39 nothing is recommended for Indonesian without GPU acceleration, see the measurement below); GPU acceleration and no large multilingual model → large-v3-turbo; 2-core computers → base. Staff can press "Install" (the pack is then assigned to that language automatically), "Later" (reminds about this pack again after 7 days) or "Do not remind me again". When "who can update" is IT only, the window only asks staff to contact IT. Hardware-related recommendations are not shown when IT has chosen a fixed "local live subtitle model". Nothing is recommended when the catalog cannot be read (no internet and no `catalog.json` in the shared folder) or disk space is short.
+**Automatic recommendation when the page opens** (r25): based on this computer and the "other side's language" the staff member chose last time, the program recommends one model pack that is not installed yet, one at a time: GPU acceleration + Chinese → Breeze ASR 25; Vietnamese / Indonesian / Hindi → the pack for that language (medium with GPU acceleration, small without; from r39 the Indonesian packs are no longer recommended, see the measurement below: without a graphics card the small pack is no more accurate than the built-in model, and with one large-v3-turbo is more accurate); GPU acceleration and no large multilingual model → large-v3-turbo; 2-core computers → base. Staff can press "Install" (the pack is then assigned to that language automatically), "Later" (reminds about this pack again after 7 days) or "Do not remind me again". When "who can update" is IT only, the window only asks staff to contact IT. Hardware-related recommendations are not shown when IT has chosen a fixed "local live subtitle model". Nothing is recommended when the catalog cannot be read (no internet and no `catalog.json` in the shared folder) or disk space is short.
 
 Indonesian small uses maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id is tagged only "cc", so commercial use cannot be confirmed and the build skips it automatically.
 
@@ -253,7 +253,7 @@ Indonesian small uses maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-smal
 | Language | Live subtitles (ordinary laptop, CPU) | Live subtitles (NVIDIA card + GPU pack) | Recordings |
 |---|---|---|---|
 | Vietnamese | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Indonesian | Keep the built-in model (the small pack measured no better than it, r39) | Whisper medium Indonesian (cahya) | Whisper medium Indonesian (cahya) |
+| Indonesian | Keep the built-in model (the small pack measured no better than it, r39) | Whisper large-v3-turbo (measured more accurate than the Indonesian medium pack, r39) | Whisper large-v3-turbo; without a graphics card Whisper medium Indonesian (cahya, faster) |
 | Hindi | Whisper small Hindi | Whisper medium Hindi | Whisper medium Hindi |
 | Local translation | Keep the built-in M2M100 | Keep the built-in M2M100 | Keep M2M100 for now; decide on MADLAD-400 after comparing |
 
@@ -262,40 +262,41 @@ Indonesian small uses maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-smal
 - Test recognition during packaging (synthetic speech): PhoWhisper medium and Indonesian small were fully correct; PhoWhisper small and Indonesian medium had one wrong word each. Test with real recordings
 - In server mode with a GPU server, recognition happens on the server and the packs on staff computers are not used
 
-#### Measured: error rate of each model (public datasets, 2026-11-19)
+#### Measured: error rate of each model (public datasets, 2026-12-09)
 
-The recommendations above are backed by a measurement: every model was run once on public speech datasets and compared with the reference text. 50 sentences per language; error rate = wrong characters (Chinese) or words (other languages) ÷ characters/words in the reference, **lower is better**.
+The recommendations above are backed by a measurement: every model was run once on public speech datasets and compared with the reference text. 200 sentences per language (the table up to r38 was measured on 2026-11-19 with 50 sentences; everything was measured again for this version); error rate = wrong characters (Chinese) or words (other languages) ÷ characters/words in the reference, **lower is better**.
 
 | Model | Chinese | Indonesian | Vietnamese | Hindi | English | Mixed Chinese-English | Processing time ÷ audio length |
 |---|---|---|---|---|---|---|---|
-| Whisper base (pack) | 17.2% | 30.6% | 40.1% | 105.7% | 8.9% | 37.6% | 0.1 |
-| **Whisper small (built into the installer)** | 10.6% | 16.1% | 20.7% | 55.9% | 6.1% | 28.1% | 0.3 |
-| The language's own small pack | — | 9.2% | 13.1% | 14.8% | — | — | 0.3 (Hindi 0.6) |
-| Whisper medium (pack) | 6.0% | 9.1% | 14.0% | 36.7% | 4.4% | 26.8% | 0.85 |
-| The language's own medium pack | — | 7.1% | 9.7% | 11.2% | — | — | 0.85 (Hindi 1.5) |
-| Whisper large-v3-turbo (pack) | 5.9% | 7.6% | 10.2% | 30.5% | 4.8% | 20.9% | 1.0 |
-| Breeze ASR 25 (pack) | 5.3% | — | — | — | — | 17.8% | 1.6 |
+| Whisper base (pack) | 17.0% | 31.7% | 41.4% | 106.5% | 9.7% | 36.8% | 0.1 |
+| **Whisper small (built into the installer)** | 9.8% | 14.9% | 20.9% | 57.1% | 6.2% | 25.7% | 0.3 |
+| The language's own small pack | — | 14.3% | 12.5% | 16.9% | — | — | 0.2 (Hindi 0.4) |
+| Whisper medium (pack) | 5.9% | 8.6% | 12.6% | 39.4% | 4.7% | 23.9% | 1.1 |
+| The language's own medium pack | — | 8.0% | 10.2% | 13.2% | — | — | 0.5–0.8 (Hindi 1.5) |
+| Whisper large-v3-turbo (pack) | 5.9% | 6.0% | 9.0% | 31.5% | 4.8% | 18.2% | 1.2 |
+| Breeze ASR 25 (pack) | 5.6% | — | — | — | — | 15.2% | 1.4 |
 
 - "The language's own pack": PhoWhisper for Vietnamese, maleo-ai (small) / cahya (medium) for Indonesian, vasista22 for Hindi.
-- The last column was measured on a 4-core machine **without a graphics card**: 0.3 means 10 seconds of audio take 3 seconds; close to or above 1 cannot keep up with live subtitles and needs an NVIDIA card with the GPU pack.
+- The last column was measured on a 4-core machine **without a graphics card**: 0.2 means 10 seconds of audio take 2 seconds; close to or above 1 cannot keep up with live subtitles and needs an NVIDIA card with the GPU pack. Read this column as a rough guide: GitHub's machines differ in speed from run to run, and the same model can differ by 0.1–0.3 between two runs.
 
 **What the numbers show**
 
-- **The built-in small model is the bottleneck**: except for English, replacing it removes 40% to more than half of the errors; Hindi shows it most (55.9% → 11.2%).
-- **Foreign languages improve even without a graphics card**: the small packs for Indonesian, Vietnamese and Hindi run at about the same speed as the built-in model and lower the error rate from 16.1% / 20.7% / 55.9% to 9.2% / 13.1% / 14.8%. On computers that often listen to these languages this is the cheapest step.
-- **Chinese has no cheap option**: only medium, large-v3-turbo and Breeze ASR 25 go from 10.6% to below 6%, and all three are at or beyond the live limit on an ordinary computer, so a graphics card is needed.
-- **Computers with a graphics card**: Breeze ASR 25 for Chinese and mixed Chinese-English; each language's medium pack for Indonesian, Vietnamese and Hindi; large-v3-turbo if you want one general model, but its Hindi is poor (30.5%).
-- **Breeze and large-v3-turbo cannot be told apart on plain Chinese** (5.3% vs 5.9%, a difference of 11 characters); the gap on mixed Chinese-English is clearer (17.8% vs 20.9%).
+- **The built-in small model is the bottleneck**: except for English, replacing it removes 40% to more than half of the errors; Hindi shows it most (57.1% → 13.2%).
+- **Vietnamese and Hindi improve even without a graphics card**: their small packs run at about the same speed as the built-in model and lower the error rate from 20.9% / 57.1% to 12.5% / 16.9%. On computers that often listen to these two languages this is the cheapest step.
+- **The Indonesian packs are not worth installing**: the small pack is no more accurate than the built-in model (14.3% vs 14.9%, a difference of 23 words out of 3902; with 50 sentences it looked much better, at 9.2%), and the medium pack (8.0%) is behind the general large-v3-turbo (6.0%). So from r39 the program no longer recommends the Indonesian packs: keep the built-in model on computers without a graphics card, and use large-v3-turbo on computers with one. For Indonesian recordings on a computer without a graphics card the medium pack is still far more accurate than the built-in model, and faster than large-v3-turbo (processing time is about half the audio length).
+- **Chinese has no cheap option**: the built-in model is at 9.8%; clearly better are medium (5.9%), large-v3-turbo (5.9%) and Breeze ASR 25 (5.6%), and all three are at or beyond the live limit on an ordinary computer, so a graphics card is needed.
+- **Computers with a graphics card**: Breeze ASR 25 for Chinese and mixed Chinese-English; Hindi must use its own medium pack (13.2%; large-v3-turbo is at 31.5%); large-v3-turbo for Indonesian (6.0%); for Vietnamese large-v3-turbo (9.0%) and PhoWhisper medium (10.2%) are about the same, so either is fine. If you want one general model, use large-v3-turbo: except for Hindi it is the most accurate or close to it.
+- **Breeze and large-v3-turbo cannot be told apart on plain Chinese** (5.6% vs 5.9%, a difference of 21 characters out of 7055); the gap on mixed Chinese-English is clearer (15.2% vs 18.2%).
 
 **Limits (the numbers do not transfer directly to real meetings)**
 
 - The data is clean read speech; real meetings have distant microphones, people talking over each other and accents, so error rates will be higher than in the table. The ranking between models is still a useful guide.
 - The Chinese set is Mandarin from mainland China, not a Taiwanese accent; the advantage of Breeze ASR 25 on Taiwanese Mandarin may be understated.
-- Only 50 sentences per language: a difference of one or two percentage points does not mean a real difference.
+- 200 sentences per language: a difference of about one percentage point does not mean a real difference. With fewer sentences even less can be concluded: the Indonesian small pack measured 9.2% with 50 sentences and 14.3% with 200.
 - Hindi with base is above 100%, which means it output many extra wrong words; the cause was not checked sentence by sentence.
 - If real meetings are much worse than this table, the cause is usually the audio (microphone too far away, room echo); a different model or a graphics card does not help with that.
 
-**Data and re-running**: Chinese, Indonesian, Vietnamese, Hindi and English use [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), mixed Chinese-English uses [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); no company recordings were used. The script is `group/bench_asr.py`; re-run it on GitHub under Actions → "語音辨識模型比較" → Run workflow (languages, number of sentences and models can be chosen; all models with 50 sentences each take about 3 hours 40 minutes). This result: [run log](https://github.com/fairy715/PCG-live-whisper/actions/runs/44498791993).
+**Data and re-running**: Chinese, Indonesian, Vietnamese, Hindi and English use [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC-BY 4.0), mixed Chinese-English uses [ASCEND](https://huggingface.co/datasets/CAiRE/ASCEND) (CAiRE, CC-BY-SA 4.0); no company recordings were used. The script is `group/bench_asr.py`; re-run it on GitHub under Actions → "語音辨識模型比較" → Run workflow (languages, number of sentences and models can be chosen). With 200 sentences all models do not fit into one run (the limit is 350 minutes per run), so this time it was split into 5 runs; the longest took about 3 h 53 min. These results: run logs [1](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279144568), [2](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279173077), [3](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279185833), [4](https://github.com/fairy715/PCG-live-whisper/actions/runs/48279200559), [5](https://github.com/fairy715/PCG-live-whisper/actions/runs/48282054796).
 
 #### By computer (new laptops)
 
