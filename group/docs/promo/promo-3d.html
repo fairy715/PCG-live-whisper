@@ -2,8 +2,8 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>PCG AI Meeting Translator — 3D</title>
-<!-- 3D 立體版宣傳影片（70.5 秒，1920×1080）。真正的 3D 場景（three.js／WebGL）：人物、筆電、手機、教室都是立體模型，有燈光與影子，
+<title>Lingu Meeting Translator — 3D</title>
+<!-- 靈咕會議翻譯（Lingu）3D 立體版宣傳影片（70.5 秒，1920×1080）。主角是靈咕：戴耳機的貓頭鷹小精靈（lingu()）。真正的 3D 場景（three.js／WebGL）：人物、筆電、手機、教室都是立體模型，有燈光與影子，
      鏡頭在各個場景之間飛行。標題與字卡用網頁文字疊在上面。
      段落：問題 → 揭曉 → 線上課 → 手機 → 教室 → 外語同仁直接互翻 → 聲音測試 → 打字回覆 → 即時紀要與改正聽錯的詞（r35）→ 會後紀錄與回放錄音（r35）→ 信任 → 行動呼籲。
      ?lang=zh|id|vi；畫面完全由 seek(秒) 決定，render-webgl.js 逐格錄。three.js 不放進版本庫：render-webgl.js 會從 node_modules 提供 /three/。 -->
@@ -59,7 +59,7 @@ const RENDER=QS.has('render');
 
 // ───────── 文案（h2–h10 沿用上一版廣告的文字；h11–h13 是 r35 的新功能）─────────
 const X={
-zh:{n0t:'林老師・台灣',n0b:'Budi・印尼',slam:'聽不懂，會就白開了。',name:'PCG AI 會議翻譯',tag:'讓每個人都聽得懂',
+zh:{n0t:'林老師・台灣',n0b:'Budi・印尼',slam:'聽不懂，會就白開了。',name:'靈咕會議翻譯',tag:'讓每個人都聽得懂',
  h2:'線上課，雙向字幕',s2:'選你和對方的語言，按開始',cap2:'老師說中文、學生說印尼文，字幕即時互翻',
  h3:'掃一下，手機就能看',s3:'多語字幕：每個人選自己的語言',h4:'訓練教室：一支麥克風就夠',s4:'每一句自動判斷是中文還是印尼文',det:'自動判斷：',lzh:'中文',lid:'Bahasa Indonesia',
  h5:'課後，會議紀錄自動整理好',s5:'上傳錄音 → 逐字稿、決議、待辦',doc:['會議紀錄','決議','新設備下週一開始試產','待辦','準備訓練教材（林老師，11/12）','確認安全檢查表（Budi，11/10）','風險','備品到貨可能延後'],
@@ -70,7 +70,7 @@ zh:{n0t:'林老師・台灣',n0b:'Budi・印尼',slam:'聽不懂，會就白開�
  h11:'開會中，重點自動整理',s11:'即時紀要：重點、決定的事、待辦，邊開邊出來',nt:'即時紀要',nk:['目前的重點','決定的事','待辦事項'],nsum:'新設備的安全訓練與試產時程',
  h12:'聽錯的詞，當場改正',s12:'AI 對照你貼的名詞，發現聽錯就改',fixed:'已改正：',
  trT:'逐字稿',replay:'點一句，回放那段錄音'},
-id:{n0t:'Guru Lin ・ Taiwan',n0b:'Budi ・ Indonesia',slam:'Tidak paham, rapat jadi sia-sia.',name:'Penerjemah Rapat AI PCG',tag:'Semua orang bisa saling paham',
+id:{n0t:'Guru Lin ・ Taiwan',n0b:'Budi ・ Indonesia',slam:'Tidak paham, rapat jadi sia-sia.',name:'Lingu ・ Penerjemah Rapat AI',tag:'Semua orang bisa saling paham',
  h2:'Kelas online, subtitle dua arah',s2:'Pilih bahasa Anda dan lawan bicara, tekan Mulai',cap2:'Guru berbahasa Mandarin, siswa menjawab bahasa Indonesia — langsung diterjemahkan',
  h3:'Pindai, langsung di ponsel',s3:'Subtitle multibahasa: setiap orang memilih bahasanya sendiri',h4:'Kelas pelatihan: cukup satu mikrofon',s4:'Setiap kalimat dikenali otomatis: Mandarin atau Indonesia',det:'Deteksi otomatis: ',lzh:'Mandarin',lid:'Bahasa Indonesia',
  h5:'Setelah kelas, notulen langsung jadi',s5:'Unggah rekaman → transkrip, keputusan, tindak lanjut',doc:['Notulen','Keputusan','Mesin baru mulai uji produksi Senin depan','Tindak lanjut','Siapkan materi pelatihan (Guru Lin, 12/11)','Periksa daftar keselamatan (Budi, 10/11)','Risiko','Suku cadang mungkin terlambat'],
@@ -81,7 +81,7 @@ id:{n0t:'Guru Lin ・ Taiwan',n0b:'Budi ・ Indonesia',slam:'Tidak paham, rapat 
  h11:'Saat rapat, poin penting dirangkum otomatis',s11:'Catatan langsung: ringkasan, keputusan, tindak lanjut muncul selama rapat',nt:'Catatan langsung',nk:['Ringkasan sejauh ini','Keputusan','Tindak lanjut'],nsum:'Pelatihan keselamatan & jadwal uji produksi mesin baru',
  h12:'Kata yang salah dengar, langsung diperbaiki',s12:'AI mencocokkan dengan istilah yang Anda tempel, lalu memperbaikinya',fixed:'Diperbaiki: ',
  trT:'Transkrip',replay:'Klik satu kalimat, putar ulang rekamannya'},
-vi:{n0t:'Giảng viên Lin ・ Đài Loan',n0b:'Minh ・ Việt Nam',slam:'Không hiểu thì họp cũng vô ích.',name:'Phiên dịch cuộc họp AI PCG',tag:'Ai cũng hiểu được nhau',
+vi:{n0t:'Giảng viên Lin ・ Đài Loan',n0b:'Minh ・ Việt Nam',slam:'Không hiểu thì họp cũng vô ích.',name:'Lingu ・ Phiên dịch cuộc họp AI',tag:'Ai cũng hiểu được nhau',
  h2:'Lớp học online, phụ đề hai chiều',s2:'Chọn ngôn ngữ của bạn và người kia, bấm Bắt đầu',cap2:'Giảng viên nói tiếng Trung, học viên trả lời tiếng Việt — dịch ngay lập tức',
  h3:'Quét mã, xem ngay trên điện thoại',s3:'Phụ đề đa ngôn ngữ: mỗi người chọn ngôn ngữ của mình',h4:'Phòng đào tạo: chỉ cần một micro',s4:'Tự nhận biết từng câu: tiếng Trung hay tiếng Việt',det:'Tự nhận biết: ',lzh:'Tiếng Trung',lid:'Tiếng Việt',
  h5:'Sau buổi học, biên bản tự động xong',s5:'Tải bản ghi âm lên → bản ghi lời, quyết định, việc cần làm',doc:['Biên bản họp','Quyết định','Máy mới chạy thử từ thứ Hai tuần sau','Việc cần làm','Chuẩn bị tài liệu đào tạo (GV Lin, 12/11)','Kiểm tra danh sách an toàn (Minh, 10/11)','Rủi ro','Phụ tùng có thể về trễ'],
@@ -257,6 +257,67 @@ const COL={t:0xffd166,b:0x7bdff2,m:0xb6f09c};
 const FCOL=COL.b;                     // 前面幾段的外國同事（印尼文版 Budi、越南文版 Minh）都用同一個顏色
 const HELM=0xdfe5ef;
 
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+// ───────── 靈咕 Lingu：戴耳機的貓頭鷹小精靈 ─────────
+// 回傳 Group；userData.pose(t,{look,listen,talk,happy,wave}) 設定姿勢（都只由參數決定）
+function lingu(){const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
+  // 身體：蛋形，上藍下綠的漸層（和標誌同色）
+  const bodyT=ctex(1024,1024,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#3a8af2');gr.addColorStop(.5,'#43a2ee');gr.addColorStop(1,'#2fc3a0');c.fillStyle=gr;c.fillRect(0,0,w,h);
+    const cx=w*.25,cy=h*.69;c.save();c.shadowColor='rgba(255,255,255,.9)';c.shadowBlur=18;c.fillStyle='#f3f8ff';c.beginPath();c.ellipse(cx,cy,w*.118,h*.215,0,0,7);c.fill();c.restore();
+    c.strokeStyle='#8cc2ff';c.lineWidth=13;c.lineCap='round';for(let k=0;k<3;k++){c.beginPath();c.ellipse(cx,cy-h*.13+k*h*.07,w*(.04+k*.014),h*.035,0,Math.PI*.12,Math.PI*.88);c.stroke()}});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1,72,48),new THREE.MeshStandardMaterial({map:bodyT,roughness:.5}));body.scale.set(.96,1.06,.9);rig.add(body);
+  // 臉盤：兩個大眼窩
+  const face=new THREE.Group();face.position.set(0,.36,0);rig.add(face);
+  const eyes=[];
+  for(const s of[-1,1]){const e=new THREE.Group();e.position.set(s*.37,.02,.69);e.rotation.y=s*.3;e.rotation.x=-.1;face.add(e);
+    const rimM=new THREE.Mesh(new THREE.SphereGeometry(.39,40,28),stdMat(0xbfe0ff,{roughness:.5}));rimM.scale.z=.3;e.add(rimM);
+    const white=new THREE.Mesh(new THREE.SphereGeometry(.33,40,28),stdMat(0xffffff,{roughness:.25}));white.scale.z=.34;white.position.z=.04;e.add(white);
+    const pupil=new THREE.Group();pupil.position.z=.13;e.add(pupil);
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.185,32,24),stdMat(0x10203f,{roughness:.15}));p.scale.z=.35;pupil.add(p);
+    const hl=new THREE.Mesh(new THREE.SphereGeometry(.058,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));hl.position.set(.07,.08,.06);pupil.add(hl);
+    const hl2=new THREE.Mesh(new THREE.SphereGeometry(.028,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));hl2.position.set(-.06,-.06,.06);pupil.add(hl2);
+    // 開心時的彎彎眼
+    const arc=new THREE.Mesh(new THREE.TorusGeometry(.16,.04,10,28,Math.PI),stdMat(0x10203f,{roughness:.3}));arc.position.set(0,-.04,.13);e.add(arc);
+    eyes.push({e,pupil,arc})}
+  const beak=new THREE.Mesh(new THREE.ConeGeometry(.15,.3,24),stdMat(0xffb547,{roughness:.35}));beak.position.set(0,-.2,.85);beak.rotation.x=Math.PI*.62;face.add(beak);
+  // 耳羽：大大的兩撮
+  const tufts=[];for(const s of[-1,1]){const t=new THREE.Group();t.position.set(s*.52,.78,.0);rig.add(t);
+    const c=new THREE.Mesh(new THREE.SphereGeometry(.3,28,20),stdMat(0x2f7df0,{roughness:.5}));c.scale.set(.62,1.25,.5);c.position.y=.26;t.add(c);
+    const c2=new THREE.Mesh(new THREE.SphereGeometry(.22,24,18),stdMat(0x8cc2ff,{roughness:.5}));c2.scale.set(.5,1.15,.42);c2.position.set(s*-.03,.3,.09);t.add(c2);t.userData.s=s;tufts.push(t)}
+  // 耳機：頭帶、耳罩、麥克風
+  const dark=stdMat(0x16233f,{roughness:.3,metalness:.5});
+  const band=new THREE.Mesh(new THREE.TorusGeometry(1.0,.055,14,56,Math.PI),dark);band.position.set(0,.3,-.1);band.scale.set(1,1.02,1);rig.add(band);
+  const glowG=new THREE.MeshStandardMaterial({color:0x3ecf8e,emissive:0x3ecf8e,emissiveIntensity:1.6,roughness:.3});
+  for(const s of[-1,1]){const cup=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.17,36),dark);cup.rotation.z=Math.PI/2;cup.position.set(s*1.0,.3,-.1);rig.add(cup);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.028,10,36),glowG);ring.rotation.y=Math.PI/2;ring.position.set(s*1.09,.3,-.1);rig.add(ring)}
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-1.0,.2,.0),new THREE.Vector3(-.98,-.12,.4),new THREE.Vector3(-.7,-.25,.82),new THREE.Vector3(-.36,-.22,.98)]);
+  const boom=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.03,10),dark);rig.add(boom);
+  const mic=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),glowG);mic.position.set(-.36,-.22,.98);rig.add(mic);
+  // 翅膀、腳
+  const wings=[];for(const s of[-1,1]){const w=new THREE.Group();w.position.set(s*.86,.05,.05);rig.add(w);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.44,32,24),stdMat(0x2f7df0,{roughness:.42}));m.scale.set(.26,.86,.6);m.position.set(s*.05,-.4,0);w.add(m);w.userData.s=s;wings.push(w)}
+  const feet=[];for(const s of[-1,1]){const f=new THREE.Mesh(new THREE.SphereGeometry(.16,24,16),stdMat(0xffb547,{roughness:.35}));f.scale.set(1,.55,1.35);f.position.set(s*.32,-1.04,.3);rig.add(f);feet.push(f)}
+  // 小精靈的光：腳下的光環、身邊的小光點
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.8,.03,10,64),new THREE.MeshBasicMaterial({color:new THREE.Color(0x4c9dff).multiplyScalar(1.8),transparent:true,opacity:.8}));halo.rotation.x=Math.PI/2;g.add(halo);
+  const NS=7,sp=[];for(let i=0;i<NS;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.06),new THREE.MeshBasicMaterial({color:new THREE.Color(i%2?0x3ecf8e:0x9fd0ff).multiplyScalar(2.2)}));g.add(m);sp.push(m)}
+  // 聽到聲音時，耳邊的聲波
+  const waves=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(.3+i*.2,.022,8,40,Math.PI*.6),new THREE.MeshBasicMaterial({color:new THREE.Color(0x3ecf8e).multiplyScalar(1.7),transparent:true}));m.rotation.set(0,Math.PI/2,-Math.PI*.3);m.rotation.order='YXZ';g.add(m);waves.push(m)}
+  g.traverse(m=>{if(m.isMesh&&!m.material.isMeshBasicMaterial){m.castShadow=true;m.receiveShadow=true}});
+  g.userData.pose=(t,o={})=>{const hover=1.42+Math.sin(t*2)*.07+(o.happy?Math.abs(Math.sin(t*5))*.25:0);rig.position.y=hover;
+    rig.rotation.set((o.talk?Math.sin(t*9)*.03:0)+(o.listen?.06:0),(o.look??0),(o.listen?-.14:0)+Math.sin(t*1.3)*.02);
+    rig.scale.set(1,1+(o.talk?Math.sin(t*18)*.015:0),1);
+    const blink=o.happy?0:(((t*.37)%1)>.96?.1:1);
+    for(const {pupil,arc,e} of eyes){arc.visible=!!o.happy;pupil.visible=!o.happy;pupil.scale.set(1,blink,1);pupil.position.x=(o.eye??0)*.06;pupil.position.y=(o.eyeY??0)*.05}
+    tufts.forEach(tf=>{const s=tf.userData.s;tf.rotation.z=-s*(.62-(o.listen&&s>0?.42:0)-(o.happy?.15:0))+Math.sin(t*3+s)*.03;tf.rotation.x=-.1});
+    wings.forEach(w=>{const s=w.userData.s;w.rotation.z=s*((o.happy?1.5+Math.sin(t*12)*.35:o.wave&&s>0?2.45+Math.sin(t*9)*.3:o.talk?.5+Math.sin(t*6+s)*.15:.12)+Math.sin(t*2)*.03)});
+    beak.rotation.x=Math.PI*.62+(o.talk?Math.abs(Math.sin(t*10))*.25:0);
+    feet.forEach((f,i)=>{f.position.y=-1.04+(o.happy?.08:0);f.rotation.x=o.happy?.4:0});
+    halo.visible=!o.fly;halo.position.y=.05;halo.scale.setScalar(1+Math.sin(t*2)*.05-(hover-1.42)*.3);halo.material.opacity=.55+.25*Math.sin(t*2);
+    sp.forEach((m,i)=>{const a=t*.9+i*Math.PI*2/NS,r=1.35+Math.sin(t*1.7+i)*.12;m.position.set(Math.cos(a)*r,hover+Math.sin(t*1.3+i*1.7)*.75,Math.sin(a)*r);m.rotation.set(t*2+i,t*3,0);m.scale.setScalar(.6+.5*Math.sin(t*4+i*2))});
+    waves.forEach((m,i)=>{m.visible=!!o.listen;if(!m.visible)return;const ph=((t*.9+i/3)%1);m.position.set(1.25+ph*.9,hover+.3,-.1).applyAxisAngle(new THREE.Vector3(0,1,0),o.look??0);m.rotation.y=Math.PI/2+(o.look??0);m.material.opacity=(1-ph)*.9;m.scale.setScalar(.7+ph*.6)})};
+  return g}
+
+
 // ───────── 場景站台與鏡頭 ─────────
 const SC=[];                           // {T0,G,cam:[[t,[x,y,z],[lx,ly,lz]],…],update}
 function station(T0,x,z,rot,cam,build){const G=new THREE.Group();G.position.set(x,0,z);G.rotation.y=rot*Math.PI/180;scene.add(G);const sc={T0,G,cam};sc.update=build(G)||(()=>{});SC.push(sc);return sc}
@@ -322,13 +383,13 @@ function burst(G,y){const m=new THREE.InstancedMesh(burstGeo,new THREE.MeshBasic
   return p=>{m.visible=p>0&&p<1;if(!m.visible)return;const e=eo(p);for(let i=0;i<NB;i++){const th=hash(i)*Math.PI*2,ph=(hash(i+11)-.5)*Math.PI*.9,r=(4+hash(i+23)*7)*e;
     d.position.set(Math.cos(th)*Math.cos(ph)*r,y+Math.sin(ph)*r-p*p*1.5,Math.sin(th)*Math.cos(ph)*r*.6);d.scale.setScalar((1-p)*(.6+hash(i+31)*1.2));d.updateMatrix();m.setMatrixAt(i,d.matrix)}m.instanceMatrix.needsUpdate=true}}
 station(T.reveal,0,-36,0,[[6,[0,3.4,12.6],[0,2.75,0]],[10,[-.6,3.2,11.2],[0,2.7,0],'lin']],G=>{
-  const logo=logoTile(2.7);G.add(logo);
+  const logo=lingu();G.add(logo);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.035,12,96),new THREE.MeshBasicMaterial({color:0x9fd0ff,transparent:true,depthWrite:false}));G.add(ring);
   const orb=new THREE.Mesh(new THREE.TorusGeometry(2.5,.025,10,120),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,opacity:.7}));G.add(orb);
   const orb2=orb.clone();orb2.material=orb.material.clone();orb2.material.color.set(0x3ecf8e);G.add(orb2);
   const bu=burst(G,3.6);
   $('name1').innerHTML=[...X.name].map(c=>`<span>${c===' '?'&nbsp;':c}</span>`).join('');$('tag1').textContent=X.tag;if(LANG!=='zh')$('name1').style.fontSize='88px';
-  return t=>{const l=P(t,5.9,6.6);logo.position.set(0,3.6+(1-eo(l))*5,0);logo.rotation.y=(1-eo(P(t,6,7.4)))*-Math.PI*2+Math.sin(t*.9)*.22;logo.rotation.x=Math.sin(t*.7)*.06;show(logo,t<5.9?0:.4+.6*back(l));
+  return t=>{const l=P(t,5.9,6.6);logo.position.set(0,1.75+(1-eo(l))*5,0);logo.rotation.y=(1-eo(P(t,6,7.4)))*-Math.PI*2;show(logo,t<5.9?0:1.3*(.4+.6*back(l)));logo.userData.pose(t,{fly:1,happy:t>6.9&&t<8.1,wave:t>=8.1,eye:.2});
     const sk=P(t,6.1,7.3);ring.position.set(0,3.6,0);ring.visible=sk>0&&sk<1;ring.scale.setScalar(.5+sk*9);ring.material.opacity=(1-sk)*.9;
     const o=eo(P(t,6.6,7.6));for(const[r,s]of[[orb,1],[orb2,-1]]){r.position.set(0,3.6,0);r.visible=o>0;r.scale.setScalar(o);r.rotation.set(Math.PI/2+s*.5+Math.sin(t*.5)*.1,t*.7*s,0)}
     bu(P(t,6.05,8.2));
@@ -360,8 +421,10 @@ station(T.lap,36,-36,-18,[[10,[-3.6,3.3,9.6],[-2.9,1.75,0]],[12.9,[-3.0,3.1,8.8]
   const cards=L2.map((x,i)=>{const c=card(5.0,1.1,(g,w,h,f)=>drawPair(g,w,h,x,f));G.add(c);return c});
   const T2=[13.5,14.7,15.9],END=[[3.4,3.35,.4],[3.8,2.2,.9],[3.4,1.05,1.4]];
   const src=new THREE.Vector3();
+  const lg=lingu();lg.position.set(.1,0,2.3);G.add(lg);
   head(10.2,17.35,X.h2,X.s2);cap(16.7,17.45,X.cap2,true);
-  return t=>{hinge.rotation.x=lerp(Math.PI/2,-.2,eio(P(t,10.25,11.15)));const lo=eo(P(t,9.6,10.8));lp.position.y=(1-lo)*-.0;
+  return t=>{show(lg,.55*back(P(t,13.1,13.5)));{const k=T2.findIndex(x=>t>=x&&t<x+1.2);lg.userData.pose(t,{look:k>=0?.5:-.45,listen:k<0&&t<17,talk:k>=0,happy:t>=17.1})}
+    hinge.rotation.x=lerp(Math.PI/2,-.2,eio(P(t,10.25,11.15)));const lo=eo(P(t,9.6,10.8));lp.position.y=(1-lo)*-.0;
     const on=P(t,10.7,11.2);scrM.color.setScalar(on*.8);
     const m1=eio(P(t,11.0,11.7)),m2=eio(P(t,12.2,12.8));const s0=[500,330],[a,b]=CLK;
     const cx=s0[0]+(a[0]-s0[0])*m1+(b[0]-a[0])*m2,cy=s0[1]+(a[1]-s0[1])*m1+(b[1]-a[1])*m2;const [wx,wy]=sxy([cx,cy]);
@@ -406,9 +469,11 @@ station(T.room,104,-22,-8,[[24,[-2.2,4.8,14.6],[0,2.85,-1]],[30,[1.6,4.5,13.6],[
   const hd=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.2,8,20),stdMat(0x202c4c,{metalness:.8,roughness:.25}));hd.position.y=1.62;hd.rotation.x=.3;mic.add(st,bs,hd);mic.traverse(m=>{if(m.isMesh)m.castShadow=true});mic.position.set(0,0,.3);G.add(mic);
   const rings=[0,1].map(()=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,60),new THREE.MeshBasicMaterial({color:0x7fc0ff,transparent:true,depthWrite:false}));r.position.set(0,1.65,.3);G.add(r);return r});
   const hT=halo(0xffd166),hB=halo(0x7bdff2);hT.position.set(-5.4,.04,-2.2);hB.position.set(spk.position.x,.04,spk.position.z);G.add(hT,hB);
+  const lg=lingu();lg.position.set(5.7,1.9,-2.4);lg.scale.setScalar(.78);G.add(lg);
   head(24.2,29.35,X.h4,X.s4);
   const S=[25.0,27.5];
-  return t=>{let cur=-1;S.forEach((s,i)=>{if(t>=s)cur=i});const pj=eo(P(t,23.5,24.3));scr.rotation.x=(1-pj)*.7;scr.position.y=3.2+(1-pj)*3;
+  return t=>{{const k=S.findIndex(x=>t>=x+.4&&t<x+1.6);lg.userData.pose(t,{fly:1,look:-.45,listen:k<0&&t>24.6,talk:k>=0})}
+    let cur=-1;S.forEach((s,i)=>{if(t>=s)cur=i});const pj=eo(P(t,23.5,24.3));scr.rotation.x=(1-pj)*.7;scr.position.y=3.2+(1-pj)*3;
     const l=cur>=0?ROOM[cur][0]:'';const f=cur>=0?P(t,S[cur]+.4,S[cur]+(l==='zh'?1.5:1.1)):0;scr.userData.set(cur+':'+Math.round(f*60),cur,f);
     det.visible=cur>=0;if(cur>=0){det.userData.set(cur,X.det+(l==='zh'?X.lzh:X.lid));const d=eo(P(t,S[cur],S[cur]+.35));det.rotation.x=(1-d)*Math.PI/2}
     rings.forEach((r,i)=>{const ph=(t*1.1+i*.5)%1;r.visible=t>24.9;r.scale.setScalar(.5+ph*5);r.material.opacity=(1-ph)*.8;r.lookAt(camera.position)});
@@ -423,9 +488,11 @@ station(T.pair,138,-36,14,[[30,[-1.6,3.4,13.2],[0,2.15,0]],[36,[1.6,3.2,12.2],[0
   const c0=card(6.0,1.3,(g,w,h,f)=>drawPair(g,w,h,XT[0],f)),c1=card(6.0,1.3,(g,w,h,f)=>drawPair(g,w,h,XT[1],f));G.add(c0,c1);
   const ND=26,dots=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0x7fc0ff).multiplyScalar(2)}),ND);dots.frustumCulled=false;G.add(dots);const d=new THREE.Object3D();
   const hM=halo(0xb6f09c),hB=halo(0x7bdff2);G.add(hM,hB);
+  const lg=lingu();lg.position.set(3.3,2.2,.3);G.add(lg);
   head(30.2,35.35,X.h8,X.s8);cap(34.1,35.4,X.xb);
   const X0=31.0,X1=32.8;
-  return t=>{const a=eo(P(t,29.5,30.3));Mi.position.set(-4.9-(1-a)*6,0,0);Bu.position.set(4.9+(1-a)*6,0,0);show(lM,back(P(t,30.2,30.6)));show(lB,back(P(t,30.3,30.7)));
+  return t=>{show(lg,.5*back(P(t,30.3,30.7)));lg.userData.pose(t,{fly:1,look:t<X1?-.6:.5,listen:(t>=X0&&t<X0+.5)||(t>=X1&&t<X1+.5),talk:(t>=X0+.5&&t<X0+1.5)||(t>=X1+.5&&t<X1+1.3),happy:t>34.1});
+    const a=eo(P(t,29.5,30.3));Mi.position.set(-4.9-(1-a)*6,0,0);Bu.position.set(4.9+(1-a)*6,0,0);show(lM,back(P(t,30.2,30.6)));show(lB,back(P(t,30.3,30.7)));
     const p0=eo(P(t,X0,X0+.6));c0.visible=p0>0;c0.position.set(-.7-(1-p0)*4,3.0,.2+Math.sin(t*1.4)*.05);c0.rotation.y=(1-p0)*.8+.08;c0.scale.setScalar(.3+.7*p0);c0.userData.set(Math.round(P(t,X0+.5,X0+1.4)*60),P(t,X0+.5,X0+1.4));
     const p1=eo(P(t,X1,X1+.6));c1.visible=p1>0;c1.position.set(.7+(1-p1)*4,1.45,.7+Math.sin(t*1.4+2)*.05);c1.rotation.y=(1-p1)*-.8-.08;c1.scale.setScalar(.3+.7*p1);c1.userData.set(Math.round(P(t,X1+.5,X1+1.2)*60),P(t,X1+.5,X1+1.2));
     const dir=t<X1?1:-1;dots.visible=t>X0;for(let i=0;i<ND;i++){const u=mod(i/ND+t*.35*dir,1),x=lerp(-4.5,4.5,u);d.position.set(x,2.2+Math.sin(u*Math.PI)*2.1,-1.1);d.scale.setScalar(.5+Math.sin(u*Math.PI));d.updateMatrix();dots.setMatrixAt(i,d.matrix)}dots.instanceMatrix.needsUpdate=true;
@@ -445,9 +512,11 @@ station(T.sound,172,-36,0,[[36,[-1.8,3.6,12.6],[0,2.0,0]],[40,[1.4,3.3,11.6],[0,
   const NBAR=20,mk=(col)=>{const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,1,.11),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9,roughness:.3}),NBAR);m.frustumCulled=false;m.castShadow=true;pn.add(m);return m};
   const bs=mk(0x22c55e),bm=mk(0x3b82f6);const d=new THREE.Object3D();
   const k1=pill(X.k9s,{px:60,h:.62,bg:'#16a34a',side:0x0f7a37}),k2=pill(X.k9m,{px:60,h:.62,bg:'#16a34a',side:0x0f7a37});k1.position.set(3.55,.74,.3);k2.position.set(3.55,-.74,.3);pn.add(k1,k2);
+  const lg=lingu();lg.position.set(4.25,-.1,2.5);G.add(lg);
   head(36.2,39.4,X.h9,X.s9);cap(38.35,39.5,X.b9);
   const lay=(m,y,lv,t,seed)=>{for(let i=0;i<NBAR;i++){const on=i/NBAR<lv;const hgt=on?.14+.4*(.5+.5*Math.sin(t*9+i*1.3+seed))*(.5+.5*hash(i+seed)):.04;d.position.set(-.86+i*.17,y-.24+hgt/2,.19);d.scale.set(1,hgt,1);d.updateMatrix();m.setMatrixAt(i,d.matrix)}m.instanceMatrix.needsUpdate=true};
-  return t=>{const c=eo(P(t,35.5,36.3));pn.rotation.x=-.16+(1-c)*.9;pn.position.y=2.05-(1-c)*4;pn.rotation.y=Math.sin(t*.8)*.05;
+  return t=>{show(lg,.5*back(P(t,36.3,36.7)));lg.userData.pose(t,{look:-.5,listen:t>37&&t<38.1,happy:t>=38.1});
+    const c=eo(P(t,35.5,36.3));pn.rotation.x=-.16+(1-c)*.9;pn.position.y=2.05-(1-c)*4;pn.rotation.y=Math.sin(t*.8)*.05;
     lay(bs,.74,P(t,37.0,37.3)*(.25+.75*Math.pow(Math.abs(Math.sin((t-37)*4.5)),.6)),t,0);
     lay(bm,-.74,P(t,37.4,37.7)*(.3+.6*Math.abs(Math.sin(t*7.3)*Math.sin(t*2.9+1))),t,40);
     show(k1,back(P(t,37.7,38.05)));show(k2,back(P(t,38.1,38.45)))}});
@@ -504,9 +573,12 @@ station(T.notes,136,-72,0,[[46,[-1.6,3.5,14.0],[-.1,2.05,0]],[49.9,[.6,3.3,13.2]
   const wav=new THREE.Mesh(new THREE.PlaneGeometry(chipW,.07),new THREE.MeshBasicMaterial({color:0xe5484d}));wav.position.set(chipX,chipY-chipH*.56,.14);fx.add(wav);
   const tch=figure(COL.t);tch.position.set(FX-5.3,0,.4);tch.rotation.y=.6;G.add(tch);
   const spark=new THREE.Mesh(new THREE.TorusGeometry(.55,.018,10,60),new THREE.MeshBasicMaterial({color:new THREE.Color(0x3ecf8e).multiplyScalar(1.8),transparent:true,depthWrite:false}));fx.add(spark);
+  const lg=lingu();lg.position.set(-.1,0,2.4);G.add(lg);const lg2=lingu();lg2.position.set(FX+4.1,.1,2.0);G.add(lg2);
   head(46.2,49.85,X.h11,X.s11);head(50.5,53.5,X.h12,X.s12);
   const TN=[47.0,47.8,48.6];
-  return t=>{fx.visible=tch.visible=t>49.6;const m=eo(P(t,45.5,46.3));mon.position.y=(1-m)*-4.5;mt.userData.set(t<47.2?1:t<48.3?2:3,t<47.2?1:t<48.3?2:3);
+  return t=>{show(lg,t>50.3?0:.55*back(P(t,46.4,46.8)));{const k=TN.findIndex(x=>t>=x&&t<x+.75);lg.userData.pose(t,{look:k>=0?.5:-.4,listen:k<0,talk:k>=0})}
+    show(lg2,t>49.6?.5:0);lg2.userData.pose(t,{look:-.6,listen:t>51.1&&t<51.8,wave:t>=51.8&&t<52.5,happy:t>=52.5,eye:-.6});
+    fx.visible=tch.visible=t>49.6;const m=eo(P(t,45.5,46.3));mon.position.y=(1-m)*-4.5;mt.userData.set(t<47.2?1:t<48.3?2:3,t<47.2?1:t<48.3?2:3);
     show(title,back(P(t,46.7,47.1)));
     notes.forEach((c,i)=>{const p=eo(P(t,TN[i],TN[i]+.7));c.visible=p>0;c.position.set(lerp(-1.2,3.4,p),lerp(2.2,2.72-i*1.06,p)+Math.sin(p*Math.PI)*.4,lerp(.2,.5+i*.25,p)+Math.sin(t*1.5+i)*.03);c.scale.setScalar(.2+.8*p);c.rotation.y=lerp(.5,-.2,p)});
     const fl=eio(P(t,51.9,52.5));chip.rotation.x=fl*Math.PI;chip.position.z=.16+Math.sin(fl*Math.PI)*.5;const pu=P(t,51.2,51.9);chip.scale.setScalar(1+Math.sin(pu*Math.PI*3)*.08*(pu<1?1:0));
@@ -556,13 +628,13 @@ station(T.trust,62,-96,0,[[60,[-1.4,3.5,13.4],[0,2.2,0]],[66,[1.4,3.2,12.4],[0,2
 
 // ═════════ 11 行動呼籲 66–70.5 ═════════
 station(T.cta,24,-96,-8,[[66,[0,3.5,13.6],[0,2.5,0]],[70.5,[0,3.2,12.2],[0,2.5,0],'lin']],G=>{
-  const logo=logoTile(2.2);G.add(logo);
+  const logo=lingu();G.add(logo);
   const A=figure(COL.t),B=figure(COL.b,{helmet:HELM}),M=figure(COL.m,{helmet:0xffe08a});const fs=[[A,-4.3,.45],[B,4.3,-.45],[M,5.9,-.6]];fs.forEach(([f,x,r])=>{f.position.set(x,0,.3);f.rotation.y=r;G.add(f)});
   const orb=new THREE.Mesh(new THREE.TorusGeometry(2.1,.022,10,120),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,opacity:.7}));G.add(orb);const orb2=orb.clone();orb2.material=orb.material.clone();orb2.material.color.set(0x3ecf8e);G.add(orb2);
   const bu=burst(G,3.0);
   $('line7').textContent=X.line;$('name7').textContent=X.name;$('ctaT').textContent=X.cta;if(LANG!=='zh')$('line7').style.fontSize='84px';
-  return t=>{const l=eo(P(t,66.1,66.9));logo.position.set(0,3.05,0);logo.rotation.y=(1-l)*-Math.PI*1.2+Math.sin(t*.9)*.3;show(logo,t<66?0:.3+.7*back(P(t,66.1,66.8)));
-    for(const[r,s]of[[orb,1],[orb2,-1]]){r.position.set(0,3.05,0);r.scale.setScalar(l);r.rotation.set(Math.PI/2+s*.5,t*.7*s,0)}
+  return t=>{const l=eo(P(t,66.1,66.9));logo.position.set(0,1.45,0);logo.rotation.y=(1-l)*-Math.PI*2;show(logo,t<66?0:1.12*(.3+.7*back(P(t,66.1,66.8))));logo.userData.pose(t,{fly:1,happy:t>66.9&&t<68,wave:t>=68,eye:.2});
+    for(const[r,s]of[[orb,1],[orb2,-1]]){r.position.set(0,3.05,0);r.scale.setScalar(l);r.rotation.set(Math.PI/2+s*.3,Math.sin(t*.8)*.12*s,s*.35)}
     bu(P(t,66.05,68.2));
     fs.forEach(([f,x],i)=>{const a=eo(P(t,65.7+i*.12,66.5+i*.12));f.position.x=x+(x<0?-1:1)*(1-a)*7;const j=mod((t-67.2-i*.18)*1.6,1);f.position.y=t>67.2+i*.18&&t<69.4?Math.sin(j*Math.PI)*.38*(j<1?1:0):0});
     const ln=P(t,66.5,67.2);css($('line7'),ln,`scale(${1.4-.4*eo(ln)})`);css($('name7'),eo(P(t,67.3,67.9)));const c=P(t,67.8,68.4);css($('cta7'),c,`scale(${.6+.4*back(c)})`)}});
