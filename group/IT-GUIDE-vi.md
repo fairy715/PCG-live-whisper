@@ -345,8 +345,8 @@ Nhiều máy: IT đặt trước `catalog.json` và các tệp `*.zip` cần dù
 
 - Trang phát hành còn có "Gói tăng tốc GPU NVIDIA" (tag `gpu-cuda12-v…`, khoảng 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Chỉ dùng cho card NVIDIA (GeForce, RTX, MX); không hỗ trợ đồ họa Intel và AMD
-- Cần PCG Meeting Translator r13 trở lên và driver NVIDIA hỗ trợ CUDA 12 (khoảng năm 2023 trở về sau)
-- Cài vào `gpu\cuda12` trong thư mục PCG Meeting Translator; cài lại ứng dụng hay gói cập nhật nhỏ đều không xóa; chỉ cần cài một lần
+- Cần Lingu Meeting Translator r13 trở lên và driver NVIDIA hỗ trợ CUDA 12 (khoảng năm 2023 trở về sau)
+- Cài vào `gpu\cuda12` trong thư mục Lingu Meeting Translator; cài lại ứng dụng hay gói cập nhật nhỏ đều không xóa; chỉ cần cài một lần
 - Cài xong tự kiểm tra và hiện kết quả (cài im lặng thì không hiện; xem `group_data\gpu_check.log`); nếu không dùng được card, ứng dụng vẫn dùng CPU
 - Kiểm tra thủ công: chạy `python\python.exe gpu\gpu_check.py` trong thư mục cài đặt
 - Định dạng tính toán chọn tự động: dòng GTX 10 / MX (compute capability 6.x) dùng int8, từ dòng RTX 20 trở lên dùng float16
@@ -370,7 +370,7 @@ Bộ cài chính chỉ có mô hình small: chạy được trên laptop thườ
    - Tác giả gốc đã thêm "Allow other computers to connect" trong "Security settings" của WebUI nâng cao (`/`) ở bản 2.34.1: khi mở bản dùng cho tập đoàn từ lối tắt trên màn hình, **tùy chọn ở trang cài đặt IT phía trên là tùy chọn quyết định**; không cần để ý ô đánh dấu trong WebUI nâng cao (r22)
 6. Cho phép kết nối đến trong Windows Firewall (cần quyền quản trị: mở PowerShell bằng quyền quản trị):
    ```powershell
-   New-NetFirewallRule -DisplayName "PCG Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
+   New-NetFirewallRule -DisplayName "Lingu Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
    ```
    Lệnh này chỉ cho phép mạng con nội bộ. Nếu mạng công ty có nhiều mạng con, thay `LocalSubnet` bằng dải thật (ví dụ `10.10.0.0/16`).
 7. Đặt IP cố định cho máy phụ đề (hoặc giữ chỗ DHCP) để địa chỉ trong mã QR không đổi.
@@ -643,7 +643,7 @@ Phần lớn máy tính của nhân viên không chạy nổi mô hình lớn. "
    ```
    Khi được hỏi máy chủ GPU ở cuối, nhập địa chỉ ② (nhận dạng do máy GPU đảm nhận, máy cá nhân không cần card đồ họa tốt)
 3. Đặt máy chủ LLM: nhập địa chỉ Ollama của ② khi mở WebUI lần đầu (sẽ được ghi nhớ)
-4. Lối tắt trên màn hình tạo theo cách này mở WebUI đầy đủ; hãy tạo dấu trang cho nhân viên: **`http://localhost:19781/simple`** (bộ cài ngoại tuyến không gặp vấn đề này: lối tắt "PCG Meeting Translator" mở thẳng trang đơn giản)
+4. Lối tắt trên màn hình tạo theo cách này mở WebUI đầy đủ; hãy tạo dấu trang cho nhân viên: **`http://localhost:19781/simple`** (bộ cài ngoại tuyến không gặp vấn đề này: lối tắt "Lingu Meeting Translator" mở thẳng trang đơn giản)
 
 ### Mac
 

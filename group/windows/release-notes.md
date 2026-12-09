@@ -1,4 +1,4 @@
-## PCG 會議翻譯 {VER}
+## 靈咕會議翻譯 {VER}
 
 **Guide / Panduan / Hướng dẫn**：[English](https://github.com/fairy715/PCG-live-whisper/blob/main/group/INSTALL-GUIDE-en.md) · [Bahasa Indonesia](https://github.com/fairy715/PCG-live-whisper/blob/main/group/INSTALL-GUIDE-id.md) · [Tiếng Việt](https://github.com/fairy715/PCG-live-whisper/blob/main/group/INSTALL-GUIDE-vi.md)
 
@@ -28,11 +28,11 @@
    * 不需要系統管理員權限，也不需要網路。
 5. 安裝執行環境與模型，約 3～10 分鐘（有防毒軟體的電腦可能 20～30 分鐘），請不要關掉。
    * 畫面會顯示目前在第幾步（共 4 步）、已經過多久；最久的是第 2 步「安裝套件」，會顯示已裝好幾個套件。
-6. 完成：勾「立即開啟 PCG 會議翻譯」再按「完成」。桌面會多一個「PCG 會議翻譯」捷徑。
+6. 完成：勾「立即開啟 靈咕會議翻譯」再按「完成」。桌面會多一個「靈咕會議翻譯」捷徑。
 
 ## 三、第一次使用
 
-1. 點桌面的「PCG 會議翻譯」，瀏覽器會自動打開操作頁面（`http://localhost:19781/simple`）。
+1. 點桌面的「靈咕會議翻譯」，瀏覽器會自動打開操作頁面（`http://localhost:19781/simple`）。
 2. 第一次會有導覽，照著看一遍。
 3. 即時字幕：選你說的語言 → 哪一種場合 → 對方說的語言 → 按「開始」（外語同仁選自己的語言就會自動選好）；錄音檔：上傳 → 處理完下載會議紀錄。
 4. 頁面最下方會顯示版本（例如 v{VER}），回報問題時請附上（點一下就會複製）。
@@ -41,7 +41,7 @@
 
 已經裝過的電腦**不用先移除**，設定、錄音、逐字稿都會保留：
 
-* **小更新包**（`PCG-Update-….exe`，約 10 MB）：先關掉 PCG 會議翻譯 → 點兩下小更新包 → 一樣出現藍色視窗就按「其他資訊」→「仍要執行」→ 約 1 分鐘完成。
+* **小更新包**（`PCG-Update-….exe`，約 10 MB）：先關掉 靈咕會議翻譯 → 點兩下小更新包 → 一樣出現藍色視窗就按「其他資訊」→「仍要執行」→ 約 1 分鐘完成。
   * 如果出現「這次更新包含新的套件或模型」，代表這次必須用完整安裝檔。
 * **完整安裝檔**：直接裝在舊版上面即可。
 * IT 大量派送（不跳任何視窗）：在 exe 後面加 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`。
@@ -54,7 +54,7 @@
 * 安裝失敗：把 `D:\PCG-live-whisper\group_data\install.log`（更新失敗是 `update.log`）交給 IT。
 * 程式用到一半出問題：按頁面最下方的「回報問題」→「產生診斷檔」，把下載的 zip 寄給 IT。
 * 防毒軟體攔截：請 IT 把安裝資料夾加入例外。
-* 解除安裝：Windows「設定」→「應用程式」→「PCG Meeting Translator」→「解除安裝」。錄音、逐字稿、設定會留在資料夾裡，確定不要了再手動刪除。
+* 解除安裝：Windows「設定」→「應用程式」→「Lingu Meeting Translator」→「解除安裝」。錄音、逐字稿、設定會留在資料夾裡，確定不要了再手動刪除。
 
 
 ---
@@ -87,7 +87,7 @@
    * No administrator rights and no internet connection are needed.
 5. The runtime and models are installed. This takes about 3–10 minutes (20–30 minutes on computers with antivirus). Do not close the window.
    * The window shows the current step (of 4) and the time elapsed. The longest is step 2, "Installing packages", which shows how many packages are done.
-6. Done: tick "Open PCG Meeting Translator now" and click "Finish". A desktop shortcut is created (its name follows the installer language, e.g. "PCG Meeting Translator" or "Penerjemah Rapat PCG").
+6. Done: tick "Open Lingu Meeting Translator now" and click "Finish". A desktop shortcut is created (its name follows the installer language, e.g. "Lingu Meeting Translator" or "Penerjemah Rapat Lingu").
 
 ## 3. First use
 
@@ -101,7 +101,7 @@
 
 You do **not** need to uninstall first. Settings, recordings and transcripts are kept.
 
-* **Small update** (`PCG-Update-….exe`, about 10 MB): close PCG Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.
+* **Small update** (`PCG-Update-….exe`, about 10 MB): close Lingu Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.
   * If it says the update "needs new components that are only in the full installer", use the full installer instead.
 * **Full installer**: just install it over the old version.
 * IT mass deployment (no windows shown): add `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` after the exe.
@@ -114,7 +114,7 @@ You do **not** need to uninstall first. Settings, recordings and transcripts are
 * Installation failed: send `D:\PCG-live-whisper\group_data\install.log` (for a failed update: `update.log`) to IT.
 * A problem while using the app: click “Report a problem” at the bottom of the page → “Create report”, and send the downloaded zip to IT.
 * Blocked by antivirus: ask IT to add the install folder as an exception.
-* Uninstall: Windows "Settings" → "Apps" → "PCG Meeting Translator" → "Uninstall". Recordings, transcripts and settings stay in the folder; delete it manually if you no longer need them.
+* Uninstall: Windows "Settings" → "Apps" → "Lingu Meeting Translator" → "Uninstall". Recordings, transcripts and settings stay in the folder; delete it manually if you no longer need them.
 
 ---
 已在乾淨的 Windows 上實際安裝{PATCH_TESTED}並通過自我檢查（套件、模型、7 個翻譯方向，含越南文 ⇄ 印尼文）。語音辨識模型：{MODELS}；commit {COMMIT}

@@ -1,10 +1,12 @@
-# Phiên dịch cuộc họp PCG: hướng dẫn cài đặt và cập nhật
+# Phiên dịch cuộc họp Lingu: hướng dẫn cài đặt và cập nhật
 
 [中文](安裝說明.md) · [English](INSTALL-GUIDE-en.md) · [Bahasa Indonesia](INSTALL-GUIDE-id.md) · [Tiếng Việt](INSTALL-GUIDE-vi.md)
 
 Phiên bản mới nhất: **https://github.com/fairy715/PCG-live-whisper/releases/latest**
 
 Mỗi trang phát hành đều có hướng dẫn giống như vậy và cho biết có thể dùng gói cập nhật nhỏ hay không.
+
+> Từ r39, tên gọi là “Phiên dịch cuộc họp Lingu” (trước đây là “Phiên dịch cuộc họp PCG”). Giao diện và lối tắt trên màn hình của r38 trở về trước vẫn là tên cũ, sau khi cập nhật sẽ tự đổi sang tên mới. Tên tệp cài đặt và tệp cập nhật (`PCG-…`) không thay đổi.
 
 Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tình huống sử dụng](USE-CASES-vi.md).
 
@@ -26,7 +28,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
    * Không cần quyền quản trị viên và không cần mạng internet.
 5. Môi trường chạy và mô hình được cài đặt, mất khoảng 3–10 phút (20–30 phút trên máy có phần mềm diệt virus). Đừng đóng cửa sổ.
    * Cửa sổ hiển thị bước hiện tại (trên 4 bước) và thời gian đã chạy. Lâu nhất là bước 2 "Cài đặt các gói", có hiển thị số gói đã cài.
-6. Hoàn tất: đánh dấu "Mở Phiên dịch cuộc họp PCG ngay" rồi bấm nút hoàn tất. Màn hình desktop sẽ có lối tắt "Phiên dịch cuộc họp PCG".
+6. Hoàn tất: đánh dấu "Mở Phiên dịch cuộc họp Lingu ngay" rồi bấm nút hoàn tất. Màn hình desktop sẽ có lối tắt "Phiên dịch cuộc họp Lingu".
 
 ## 3. Sử dụng lần đầu
 
@@ -42,7 +44,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 
 * **Cập nhật một lần bấm (đơn giản nhất)**: trên máy có internet, hoặc khi IT đã thiết lập thư mục dùng chung, phía trên trang ứng dụng sẽ hiện thông báo "Có phiên bản mới". Bấm "Cập nhật ngay"; trang sẽ tự tải lại sau 1–2 phút.
 
-* **Gói cập nhật nhỏ** (`PCG-Update-….exe`, khoảng 10 MB): đóng Phiên dịch cuộc họp PCG → bấm đúp vào gói cập nhật → nếu cửa sổ màu xanh xuất hiện, "Thông tin thêm" → "Vẫn chạy" → xong trong khoảng 1 phút.
+* **Gói cập nhật nhỏ** (`PCG-Update-….exe`, khoảng 10 MB): đóng Phiên dịch cuộc họp Lingu → bấm đúp vào gói cập nhật → nếu cửa sổ màu xanh xuất hiện, "Thông tin thêm" → "Vẫn chạy" → xong trong khoảng 1 phút.
   * Nếu thông báo bản cập nhật này "cần thành phần mới, chỉ có trong bộ cài đầy đủ", hãy dùng bộ cài đầy đủ.
 * **Bộ cài đầy đủ**: chỉ cần cài đè lên phiên bản cũ.
 * IT triển khai hàng loạt (không hiện cửa sổ): thêm `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` sau tên tệp exe.
@@ -55,7 +57,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 * Cài đặt thất bại: gửi tệp `D:\PCG-live-whisper\group_data\install.log` (nếu cập nhật thất bại: `update.log`) cho IT.
 * Gặp sự cố khi dùng: bấm “Báo lỗi” ở cuối trang → “Tạo báo cáo”, rồi gửi tệp zip đã tải về cho IT.
 * Bị phần mềm diệt virus chặn: nhờ IT thêm thư mục cài đặt vào danh sách ngoại lệ.
-* Gỡ cài đặt: Windows "Cài đặt" → "Ứng dụng" → "PCG Meeting Translator" → "Gỡ cài đặt". Bản ghi âm, bản chép lời và cài đặt vẫn nằm trong thư mục; xóa thủ công nếu không cần nữa.
+* Gỡ cài đặt: Windows "Cài đặt" → "Ứng dụng" → "Lingu Meeting Translator" → "Gỡ cài đặt". Bản ghi âm, bản chép lời và cài đặt vẫn nằm trong thư mục; xóa thủ công nếu không cần nữa.
 
 ## Dành cho IT
 

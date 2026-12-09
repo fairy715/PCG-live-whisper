@@ -6,8 +6,8 @@
      IT 開了「即時字幕同時錄音」的話，點一句就從錄音裡那一段開始播（位置是估算的，會早一兩秒）。
      只能在收音的這台電腦上打開（/simple/live/view/<場次>）。資料來自 /api/simple/live/transcript/<場次>。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PCG Transcript</title>
-<link rel="icon" href="/favicon.png">
+<title>Lingu Transcript</title>
+<link rel="icon" href="/simple/lingu/lingu-icon.png">
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--text:#1d2330;--dim:#5d6676;--line:#dde1e7;--accent:#1f6feb;--accent-ink:#fff;--accent-soft:#e7f0ff;
   --me:#e3f4ea;--me-line:#1a7f37;--err:#cf222e;--warn:#9a6700}
@@ -61,7 +61,7 @@ details>summary{cursor:pointer;font-weight:700;font-size:17px}
 </head>
 <body>
 <header>
-  <h1 id="title"></h1><span class="sub" id="what"></span>
+  <img src="/simple/lingu/lingu-icon.png" alt="" width="28" height="28"><h1 id="title"></h1><span class="sub" id="what"></span>
   <span class="sp"></span>
   <select id="langSel" aria-label="Language"></select>
   <a class="btn ghost" href="/simple" id="backBtn"></a>
@@ -143,7 +143,7 @@ function modeName(m){
 }
 function fail(k){$('body').hidden=true;$('msg').hidden=false;$('msg').textContent=t(k);$('msg').dataset.k=k}
 function paint(){
-  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;document.title='PCG '+t('title');
+  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;document.title='Lingu '+t('title');
   $('title').textContent=t('title');$('backBtn').textContent=t('back');
   if($('msg').dataset.k)$('msg').textContent=t($('msg').dataset.k);
   if(!data)return;
@@ -229,7 +229,7 @@ $('langSel').onchange=()=>{lang=$('langSel').value;store.set('pcg_lang',lang);pa
   let j={};try{j=await r.json()}catch(e){}
   if(!j.ok)return fail(r.status===404?'not_found':'load_fail');
   data=j;$('body').hidden=false;$('msg').hidden=true;
-  if(j.version)$('ver').textContent='PCG v'+j.version.version;
+  if(j.version)$('ver').textContent='Lingu v'+j.version.version;
   paint();
 })();
 </script>

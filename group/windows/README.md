@@ -33,13 +33,13 @@ Releases 不會過期。
 - 預設裝到 `D:\PCG-live-whisper`（沒有 D 槽就裝 `C:\PCG-live-whisper`），可以改
 - 解壓縮 Python（免安裝版，不寫登錄檔、不影響電腦上其他 Python）、從資源包安裝套件、複製模型，約 3～10 分鐘
 - 自我檢查（套件、模型、翻譯一句印尼文），沒通過會跳出訊息與紀錄檔位置
-- 桌面與開始功能表出現「PCG 會議翻譯」：點開就是簡易頁面（`http://localhost:19781/simple`）
+- 桌面與開始功能表出現「靈咕會議翻譯」：點開就是簡易頁面（`http://localhost:19781/simple`）
 - 預設本機模式、只給這台電腦用；IT 在 `/simple/admin` 切換伺服器模式或允許別台電腦觀看字幕
 
 ## 更新與移除
 
 - 更新：執行新版 Setup.exe（設定、錄音、逐字稿都保留；程式在跑會先關掉）
-- 移除：Windows「設定 → 應用程式」→ PCG Meeting Translator。錄音（recordings）、逐字稿（logs）、設定（config.json）保留
+- 移除：Windows「設定 → 應用程式」→ Lingu Meeting Translator。錄音（recordings）、逐字稿（logs）、設定（config.json）保留
 
 ## 檔案
 

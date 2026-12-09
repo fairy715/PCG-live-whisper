@@ -1,4 +1,4 @@
-# Penerjemah Rapat PCG: contoh penggunaan
+# Penerjemah Rapat Lingu: contoh penggunaan
 
 [中文](使用情境.md) · [English](USE-CASES-en.md) · [Bahasa Indonesia](USE-CASES-id.md) · [Tiếng Việt](USE-CASES-vi.md)
 
@@ -43,7 +43,7 @@ Cara mengingat: nama opsi adalah bahasa **lawan bicara**; subtitle muncul dalam 
 
 **Siapa yang memasang**: hanya komputer pengajar. Siswa ikut Teams/Zoom seperti biasa.
 
-1. Di komputer pengajar: "Penerjemah Rapat PCG" → "Subtitle langsung".
+1. Di komputer pengajar: "Penerjemah Rapat Lingu" → "Subtitle langsung".
 2. Saya berbicara "**中文**" → jenis rapat "**Saya juga berbicara**" → "**Bahasa Indonesia**", klik Mulai.
 3. **Pakai headphone**, agar suara siswa dari speaker tidak masuk ke mikrofon dan dianggap bahasa Mandarin.
 
@@ -135,7 +135,7 @@ Komputer subtitle punya kartu grafis NVIDIA (IT memasang paket GPU dan model Man
 - **Pengajar**: mengajar lewat Teams seperti biasa, tidak perlu memasang apa pun.
 - **Yang menjalankan komputer subtitle** (asisten atau IT):
   1. Komputer subtitle bergabung ke kelas Teams, mikrofon dimatikan, speaker atau headset **jangan dibisukan** (program mendengarkan suara yang diputar komputer).
-  2. Buka PCG Meeting Translator → saya berbicara "中文" → "**Hanya baca subtitle**" → "**Semua berbahasa Mandarin**" → Mulai.
+  2. Buka Lingu Meeting Translator → saya berbicara "中文" → "**Hanya baca subtitle**" → "**Semua berbahasa Mandarin**" → Mulai.
   3. Di layar subtitle tekan "**Bagikan**", lalu tempel alamat dan kata sandi staf ke chat Teams.
 
 **Komputer pengajar punya kartu grafis: langsung jadi komputer subtitle (mulai r28)**

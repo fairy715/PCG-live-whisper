@@ -1,4 +1,8 @@
-# PCG 會議翻譯（PCG Meeting Translator）
+# 靈咕會議翻譯（Lingu Meeting Translator）
+
+<img src="group/lingu/lingu-hi.png" alt="靈咕" height="110" align="right">
+
+> **r39 起改名為「靈咕會議翻譯」**（原名「PCG 會議翻譯」），並多了一位小幫手：**靈咕（Lingu）**，戴耳機的貓頭鷹小精靈，幫大家聽、幫大家翻。功能、操作方式、安裝檔與更新檔的檔名都沒有變；r38 以前的畫面與桌面捷徑仍是舊名稱，更新後會自動換成新的。
 
 集團版的即時字幕與會議紀錄工具，以 [jt-live-whisper](https://github.com/jasoncheng7115/jt-live-whisper)（原作者 Jason Cheng，Apache-2.0）為基礎，加上**印尼文、越南文、印地語**，以及給同仁用的簡易畫面、離線安裝檔與 IT 設定頁。
 
@@ -14,7 +18,7 @@
 
 | 中文版 | Bahasa Indonesia | Tiếng Việt |
 |---|---|---|
-| [![PCG AI 會議翻譯宣傳影片](group/docs/promo/poster-ad-zh.png)](group/docs/promo/PCG-AI-ad-zh.mp4) | [![Video Penerjemah Rapat AI PCG](group/docs/promo/poster-ad-id.png)](group/docs/promo/PCG-AI-ad-id.mp4) | [![Video Phiên dịch cuộc họp AI PCG](group/docs/promo/poster-ad-vi.png)](group/docs/promo/PCG-AI-ad-vi.mp4) |
+| [![靈咕會議翻譯宣傳影片](group/docs/promo/poster-ad-zh.png)](group/docs/promo/PCG-AI-ad-zh.mp4) | [![Video Penerjemah Rapat Lingu](group/docs/promo/poster-ad-id.png)](group/docs/promo/PCG-AI-ad-id.mp4) | [![Video Phiên dịch cuộc họp Lingu](group/docs/promo/poster-ad-vi.png)](group/docs/promo/PCG-AI-ad-vi.mp4) |
 
 點圖片下載影片（MP4，約 9 MB），可以直接放到 Teams、LINE 或簡報裡。
 配樂是程式合成的原創音樂（`group/docs/promo/music_ad.py`），沒有版權問題；影片由 `promo-ad.html` 逐格產生（`render3d.js`）。

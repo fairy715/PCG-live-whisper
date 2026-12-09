@@ -199,5 +199,5 @@ jobs:
           }
           foreach ($k in $vals.Keys) { $notes = $notes.Replace($k, $vals[$k]) }
           [System.IO.File]::WriteAllText("notes.md", $notes, (New-Object System.Text.UTF8Encoding($false)))
-          gh release create "v$env:VER" @files --title "PCG 會議翻譯 $env:VER" --notes-file notes.md --target $env:GITHUB_SHA
+          gh release create "v$env:VER" @files --title "靈咕會議翻譯 $env:VER" --notes-file notes.md --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,10 +1,12 @@
-# Penerjemah Rapat PCG: panduan instalasi dan pembaruan
+# Penerjemah Rapat Lingu: panduan instalasi dan pembaruan
 
 [中文](安裝說明.md) · [English](INSTALL-GUIDE-en.md) · [Bahasa Indonesia](INSTALL-GUIDE-id.md) · [Tiếng Việt](INSTALL-GUIDE-vi.md)
 
 Versi terbaru: **https://github.com/fairy715/PCG-live-whisper/releases/latest**
 
 Setiap halaman rilis berisi petunjuk yang sama dan menjelaskan apakah pembaruan kecil dapat digunakan.
+
+> Mulai r39 namanya menjadi “Penerjemah Rapat Lingu” (sebelumnya “Penerjemah Rapat PCG”). Tampilan dan pintasan desktop r38 ke bawah masih memakai nama lama dan berganti otomatis setelah diperbarui. Nama file penginstal dan pembaruan (`PCG-…`) tidak berubah.
 
 Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](USE-CASES-id.md).
 
@@ -26,7 +28,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
    * Tidak perlu hak administrator dan tidak perlu internet.
 5. Runtime dan model dipasang. Proses ini sekitar 3–10 menit (20–30 menit di komputer dengan antivirus). Jangan tutup jendela.
    * Jendela menampilkan langkah saat ini (dari 4) dan waktu yang sudah berjalan. Yang terlama adalah langkah 2, "Memasang paket", yang menampilkan jumlah paket yang sudah terpasang.
-6. Selesai: centang "Buka Penerjemah Rapat PCG sekarang", lalu klik "Selesai". Pintasan "Penerjemah Rapat PCG" dibuat di desktop.
+6. Selesai: centang "Buka Penerjemah Rapat Lingu sekarang", lalu klik "Selesai". Pintasan "Penerjemah Rapat Lingu" dibuat di desktop.
 
 ## 3. Penggunaan pertama
 
@@ -42,7 +44,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 
 * **Pembaruan sekali klik (paling mudah)**: di komputer yang terhubung internet, atau jika IT sudah mengatur folder bersama, muncul pemberitahuan "Versi baru" di bagian atas halaman aplikasi. Klik "Perbarui sekarang"; halaman akan dimuat ulang otomatis setelah 1–2 menit.
 
-* **Pembaruan kecil** (`PCG-Update-….exe`, sekitar 10 MB): tutup Penerjemah Rapat PCG → klik dua kali file pembaruan → jika jendela biru muncul, "Info selengkapnya" → "Tetap jalankan" → selesai dalam sekitar 1 menit.
+* **Pembaruan kecil** (`PCG-Update-….exe`, sekitar 10 MB): tutup Penerjemah Rapat Lingu → klik dua kali file pembaruan → jika jendela biru muncul, "Info selengkapnya" → "Tetap jalankan" → selesai dalam sekitar 1 menit.
   * Jika muncul pesan bahwa pembaruan ini "memerlukan komponen baru yang hanya ada di penginstal lengkap", gunakan penginstal lengkap.
 * **Penginstal lengkap**: cukup instal di atas versi lama.
 * Distribusi massal oleh IT (tanpa jendela): tambahkan `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` setelah nama file exe.
@@ -55,7 +57,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 * Instalasi gagal: kirim file `D:\PCG-live-whisper\group_data\install.log` (jika pembaruan gagal: `update.log`) ke IT.
 * Masalah saat memakai aplikasi: klik “Laporkan masalah” di bagian bawah halaman → “Buat laporan”, lalu kirim file zip yang terunduh ke IT.
 * Diblokir antivirus: minta IT menambahkan folder instalasi sebagai pengecualian.
-* Hapus instalasi: Windows "Pengaturan" → "Aplikasi" → "PCG Meeting Translator" → "Copot pemasangan". Rekaman, transkrip, dan pengaturan tetap ada di folder; hapus manual jika sudah tidak diperlukan.
+* Hapus instalasi: Windows "Pengaturan" → "Aplikasi" → "Lingu Meeting Translator" → "Copot pemasangan". Rekaman, transkrip, dan pengaturan tetap ada di folder; hapus manual jika sudah tidak diperlukan.
 
 ## Untuk IT
 

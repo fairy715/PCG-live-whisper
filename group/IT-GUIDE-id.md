@@ -345,8 +345,8 @@ Catatan: halaman pengaturan IT tersedia dalam bahasa Indonesia: pilih **Bahasa I
 
 - Halaman rilis juga berisi "Paket GPU NVIDIA" (tag `gpu-cuda12-v…`, sekitar 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Hanya untuk kartu NVIDIA (GeForce, RTX, MX); grafis Intel dan AMD tidak didukung
-- Memerlukan PCG Meeting Translator r13 atau lebih baru dan driver NVIDIA yang mendukung CUDA 12 (kira-kira 2023 ke atas)
-- Dipasang ke `gpu\cuda12` di folder PCG Meeting Translator; pemasangan ulang aplikasi atau pembaruan kecil tidak menghapusnya; cukup dipasang sekali
+- Memerlukan Lingu Meeting Translator r13 atau lebih baru dan driver NVIDIA yang mendukung CUDA 12 (kira-kira 2023 ke atas)
+- Dipasang ke `gpu\cuda12` di folder Lingu Meeting Translator; pemasangan ulang aplikasi atau pembaruan kecil tidak menghapusnya; cukup dipasang sekali
 - Setelah dipasang, otomatis diperiksa dan hasilnya ditampilkan (pemasangan senyap tidak menampilkan apa pun; lihat `group_data\gpu_check.log`); jika kartu tidak bisa dipakai, aplikasi tetap memakai CPU
 - Pemeriksaan manual: jalankan `python\python.exe gpu\gpu_check.py` di folder instalasi
 - Format komputasi dipilih otomatis: seri GTX 10 / MX (compute capability 6.x) memakai int8, seri RTX 20 ke atas memakai float16
@@ -370,7 +370,7 @@ Penginstal utama hanya berisi model small: berjalan di laptop biasa, tetapi baha
    - Penulis asli menambahkan "Allow other computers to connect" di "Security settings" WebUI lanjutan (`/`) pada 2.34.1: saat edisi grup dibuka dari pintasan desktop, **yang menentukan adalah opsi di halaman Pengaturan IT di atas**; abaikan kotak centang di WebUI lanjutan (r22)
 6. Izinkan koneksi masuk di Windows Firewall (perlu administrator: buka PowerShell sebagai administrator):
    ```powershell
-   New-NetFirewallRule -DisplayName "PCG Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
+   New-NetFirewallRule -DisplayName "Lingu Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
    ```
    Ini hanya mengizinkan subnet lokal. Jika jaringan perusahaan punya beberapa subnet, ganti `LocalSubnet` dengan rentang sebenarnya (mis. `10.10.0.0/16`).
 7. Beri komputer subtitle IP tetap (atau reservasi DHCP) agar alamat di kode QR tidak berubah.
@@ -639,7 +639,7 @@ Kebanyakan komputer karyawan tidak kuat menjalankan model besar. "Komputer subti
    ```
    Saat ditanya server GPU di akhir, isi alamat ② (pengenalan suara dikerjakan host GPU, jadi komputer pribadi tidak perlu kartu grafis yang bagus)
 3. Atur server LLM: isi alamat Ollama ② saat pertama kali membuka WebUI (akan diingat)
-4. Pintasan desktop yang dibuat dengan cara ini membuka WebUI lengkap; buatkan bookmark untuk karyawan: **`http://localhost:19781/simple`** (penginstal offline tidak mengalami hal ini: pintasan "PCG Meeting Translator"-nya membuka halaman sederhana)
+4. Pintasan desktop yang dibuat dengan cara ini membuka WebUI lengkap; buatkan bookmark untuk karyawan: **`http://localhost:19781/simple`** (penginstal offline tidak mengalami hal ini: pintasan "Lingu Meeting Translator"-nya membuka halaman sederhana)
 
 ### Mac
 

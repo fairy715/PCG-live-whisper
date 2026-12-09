@@ -179,7 +179,7 @@ def _summary_text(info):
         ("瀏覽器 Browser", c.get("ua")),
         ("畫面 Page", " · ".join(str(c[k]) for k in ("page", "lang", "tab", "screen") if c.get(k)) or "—"),
     ]
-    out = ["PCG 會議翻譯：問題回報 / Problem report", "=" * 40, ""]
+    out = ["靈咕會議翻譯：問題回報 / Problem report", "=" * 40, ""]
     out += [f"{k}: {val}" for k, val in rows]
     out += ["", "同仁的說明 / Description:", info.get("description") or "（沒有填 / none）", ""]
     out += ["檔案 Files: summary.txt, report.json, config.json（金鑰與密碼已遮掉 / secrets removed）"

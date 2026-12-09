@@ -178,7 +178,7 @@ def to_text(header, lines, only=None, notes=None):
     out = []
     started = header.get("started") or 0
     title = mode_title(header.get("mode"))
-    out.append("PCG 會議翻譯 即時字幕逐字稿　" + time.strftime("%Y-%m-%d %H:%M", time.localtime(started))
+    out.append("靈咕會議翻譯 即時字幕逐字稿　" + time.strftime("%Y-%m-%d %H:%M", time.localtime(started))
                + ("　" + title if title else ""))
     out.append("")
     for ln in lines:
@@ -197,7 +197,7 @@ def to_text(header, lines, only=None, notes=None):
 
 def _to_text_one(header, lines, only):
     started = header.get("started") or 0
-    out = ["PCG 會議翻譯 即時字幕逐字稿　" + time.strftime("%Y-%m-%d %H:%M", time.localtime(started))
+    out = ["靈咕會議翻譯 即時字幕逐字稿　" + time.strftime("%Y-%m-%d %H:%M", time.localtime(started))
            + "　" + LANG_NAME.get(only, only), ""]
     for ln in lines:
         hit = next((v for v in _versions(ln) if v[0] == only), None)

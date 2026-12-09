@@ -60,8 +60,8 @@ def check():
     import translate_meeting as t
     res["gpu"], res["driver_cuda"] = gpu_name(), driver_version()
     if not hasattr(t, "_cuda_compute_capability"):
-        res.update(reason="PCG 會議翻譯的版本太舊，請先更新到 r13 以上（頁面最下方「檢查更新」），再重新執行 GPU 加速包",
-                   reason_en="PCG Meeting Translator is too old: update it to r13 or newer first, then run the GPU pack again")
+        res.update(reason="靈咕會議翻譯的版本太舊，請先更新到 r13 以上（頁面最下方「檢查更新」），再重新執行 GPU 加速包",
+                   reason_en="Lingu Meeting Translator is too old: update it to r13 or newer first, then run the GPU pack again")
         return res
     cc = t._cuda_compute_capability()
     res["cc"] = f"{cc[0]}.{cc[1]}" if cc else None
@@ -128,16 +128,16 @@ def msgbox(res, lang):
     zh = lang != "en"
     if res.get("ok"):
         detail = f"{res['gpu']}（{res['compute_type']}）" if zh else f"{res['gpu']} ({res['compute_type']})"
-        text = (f"已啟用顯示卡加速。\n\n{detail}\n\n重新打開 PCG 會議翻譯就會使用顯示卡。" if zh else
-                f"GPU acceleration is on.\n\n{detail}\n\nOpen PCG Meeting Translator again to use it.")
+        text = (f"已啟用顯示卡加速。\n\n{detail}\n\n重新打開 靈咕會議翻譯就會使用顯示卡。" if zh else
+                f"GPU acceleration is on.\n\n{detail}\n\nOpen Lingu Meeting Translator again to use it.")
     else:
         why = res.get("reason") if zh else res.get("reason_en")
-        text = (f"GPU 加速包已安裝，但這台電腦目前不能用顯示卡：\n\n{why}\n\nPCG 會議翻譯會照常用 CPU。" if zh else
+        text = (f"GPU 加速包已安裝，但這台電腦目前不能用顯示卡：\n\n{why}\n\n靈咕會議翻譯會照常用 CPU。" if zh else
                 f"The GPU pack is installed, but this computer cannot use the graphics card yet:\n\n{why}\n\n"
-                "PCG Meeting Translator keeps working on the CPU.")
+                "Lingu Meeting Translator keeps working on the CPU.")
     try:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, text, "PCG GPU", 0x40 | 0x10000 | 0x40000)   # 資訊、拿到前景、最上層
+        ctypes.windll.user32.MessageBoxW(None, text, "Lingu GPU", 0x40 | 0x10000 | 0x40000)   # 資訊、拿到前景、最上層
     except Exception:
         pass
 

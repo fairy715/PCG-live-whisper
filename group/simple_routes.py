@@ -725,6 +725,17 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                                     status_code=400)
         return owner, None
 
+    # r39：靈咕（Lingu，戴耳機的貓頭鷹小精靈）的圖：頁面標題、等待字幕、導覽、分頁圖示。
+    # 公開的圖，不需要密碼（來源 IP 限制照樣適用）；只給 group/lingu 裡的 lingu-*.png
+    lingu_dir = Path(__file__).with_name("lingu")
+
+    @app.get("/simple/lingu/{name}")
+    async def simple_lingu(name: str):
+        p = lingu_dir / name
+        if not re.fullmatch(r"lingu-[a-z0-9]+\.png", name) or not p.is_file():
+            return JSONResponse({"ok": False, "code": "not_found", "error": "找不到圖"}, status_code=404)
+        return FileResponse(str(p), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
     @app.get("/simple", response_class=HTMLResponse)
     async def simple_page():
         return HTMLResponse(html_path.read_text(encoding="utf-8"))
@@ -1149,7 +1160,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
     @app.post("/api/simple/live")
     async def simple_live_start(request: Request, body: dict = {}):
         if not is_local(request):
-            return JSONResponse({"ok": False, "code": "live_remote", "error": "即時字幕要在自己的電腦上開：請在這台電腦安裝 PCG-live-whisper，"
+            return JSONResponse({"ok": False, "code": "live_remote", "error": "即時字幕要在自己的電腦上開：請在這台電腦安裝靈咕會議翻譯，"
                                                        "用桌面捷徑開啟"}, status_code=403)
         if start_live is None:
             return JSONResponse({"ok": False, "code": "live_unavailable", "error": "這個版本不支援即時字幕"}, status_code=503)

@@ -344,8 +344,8 @@ Sukabumi | Suka Bumi
 
 - 發布頁另外有「NVIDIA GPU 加速包」（標籤 `gpu-cuda12-v…`，約 670 MB）：CUDA 12 的 cuBLAS、cuDNN 9、NVRTC
 - 只有 NVIDIA 顯示卡（GeForce、RTX、MX）用得到；Intel、AMD 顯示卡不適用
-- 需要 PCG 會議翻譯 r13 以上、NVIDIA 驅動支援 CUDA 12（約 2023 年以後的驅動）
-- 裝到 PCG 會議翻譯資料夾的 `gpu\cuda12`，主程式重裝、小更新包都不會刪；只要裝一次
+- 需要 靈咕會議翻譯 r13 以上、NVIDIA 驅動支援 CUDA 12（約 2023 年以後的驅動）
+- 裝到 靈咕會議翻譯資料夾的 `gpu\cuda12`，主程式重裝、小更新包都不會刪；只要裝一次
 - 裝好自動檢查並跳視窗說結果（安靜安裝不跳，看 `group_data\gpu_check.log`）；不能用時程式照常用 CPU
 - 手動檢查：在安裝資料夾執行 `python\python.exe gpu\gpu_check.py`
 - 計算格式自動選：GTX 10／MX 系列（計算能力 6.x）用 int8，RTX 20 系列以後用 float16
@@ -369,7 +369,7 @@ Sukabumi | Suka Bumi
    - 原作者 2.34.1 在進階 WebUI（`/`）的「安全設定」加了「允許別台電腦連線」：集團版用桌面捷徑開啟時，**以 IT 設定頁的這個選項為準**，進階 WebUI 那個勾選不用管（r22）
 6. Windows 防火牆開放連入（要系統管理員：用系統管理員身分開 PowerShell）：
    ```powershell
-   New-NetFirewallRule -DisplayName "PCG Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
+   New-NetFirewallRule -DisplayName "Lingu Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
    ```
    只開放同一個網段。公司網路是多個網段時，把 `LocalSubnet` 換成實際的網段（例如 `10.10.0.0/16`）。
 7. 建議字幕機用固定 IP（或 DHCP 保留），QR Code 的網址才不會變。
@@ -638,7 +638,7 @@ Sukabumi | Suka Bumi
    ```
    最後問 GPU 伺服器時填 ② 的位址（辨識交給 GPU 主機，個人電腦不用好顯示卡）
 3. 設定 LLM 伺服器：第一次打開 WebUI 時填 ② 的 Ollama 位址（之後記住）
-4. 這種安裝方式建立的桌面捷徑會打開完整版，請另外幫同仁建一個書籤：**`http://localhost:19781/simple`**（用離線安裝檔就沒有這個問題，桌面的「PCG 會議翻譯」直接打開簡易頁面）
+4. 這種安裝方式建立的桌面捷徑會打開完整版，請另外幫同仁建一個書籤：**`http://localhost:19781/simple`**（用離線安裝檔就沒有這個問題，桌面的「靈咕會議翻譯」直接打開簡易頁面）
 
 ### Mac
 

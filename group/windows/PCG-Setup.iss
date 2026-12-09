@@ -18,9 +18,9 @@
 
 [Setup]
 AppId=PCG-live-whisper
-AppName=PCG Meeting Translator
+AppName=Lingu Meeting Translator
 AppVersion={#AppVersion}
-AppVerName=PCG Meeting Translator {#AppVersion}
+AppVerName=Lingu Meeting Translator {#AppVersion}
 AppPublisher=PCG
 DefaultDirName={code:GetDefaultDir}
 DisableProgramGroupPage=yes
@@ -43,9 +43,12 @@ LZMANumBlockThreads=4
 #else
 OutputBaseFilename=PCG-Setup-{#AppVersion}
 #endif
-SetupIconFile=..\..\icons\jt-live-whisper.ico
-UninstallDisplayIcon={app}\icons\jt-live-whisper.ico
-UninstallDisplayName=PCG Meeting Translator
+; r39：圖示與安裝畫面換成靈咕（Lingu）。安裝檔與更新檔的檔名、AppId、安裝資料夾都不改（改了已安裝的電腦收不到更新）
+SetupIconFile=..\lingu\lingu.ico
+UninstallDisplayIcon={app}\group\lingu\lingu.ico
+WizardImageFile=wizard\wizard-164.bmp,wizard\wizard-328.bmp
+WizardSmallImageFile=wizard\small-55.bmp,wizard\small-83.bmp,wizard\small-110.bmp
+UninstallDisplayName=Lingu Meeting Translator
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -69,12 +72,12 @@ Name: "hi"; MessagesFile: "{#LangDir}\Hindi.isl"
 #endif
 
 [CustomMessages]
-en.ShortcutName=PCG Meeting Translator
+en.ShortcutName=Lingu Meeting Translator
 en.Installing=Installing the runtime and models (about 3-10 minutes). Please wait...
 en.InstallFailed=Setting up the runtime failed. Please send this file to IT:%n%1
 en.BundleMissing=The offline package was not found:%n%1%n%nPut the PCG-offline folder next to this Setup file and run it again.
-en.LaunchNow=Open PCG Meeting Translator now
-en.NotInstalled=PCG Meeting Translator is not installed on this computer.%n%nThis small update only works on a computer that already has it. Use the full installer (PCG-Meeting-Translator-Setup-….exe).
+en.LaunchNow=Open Lingu Meeting Translator now
+en.NotInstalled=Lingu Meeting Translator is not installed on this computer.%n%nThis small update only works on a computer that already has it. Use the full installer (PCG-Meeting-Translator-Setup-….exe).
 en.NeedFull=This update needs new components that are only in the full installer.%n%nPlease use PCG-Meeting-Translator-Setup-{#AppVersion}.exe instead. Your settings and recordings are kept.
 en.Updating=Updating and checking the program. Please wait...
 en.UpdateFailed=The update was installed but the self-check failed. Please send this file to IT:%n%1
@@ -87,12 +90,12 @@ en.PkgCount=%1 of %2 packages
 en.Elapsed=%1 elapsed
 en.SlowHint=Antivirus scanning can make this step slow. Please do not close this window.
 #ifexist LangDir + "\ChineseTraditional.isl"
-zh.ShortcutName=PCG 會議翻譯
+zh.ShortcutName=靈咕會議翻譯
 zh.Installing=正在安裝執行環境與模型（約 3～10 分鐘），請稍候…
 zh.InstallFailed=執行環境安裝失敗。請把這個檔案交給 IT：%n%1
 zh.BundleMissing=找不到離線資源包：%n%1%n%n請把 PCG-offline 資料夾放在這個安裝程式旁邊，再執行一次。
-zh.LaunchNow=立即開啟 PCG 會議翻譯
-zh.NotInstalled=這台電腦還沒有安裝 PCG 會議翻譯。%n%n小更新包只能更新已經裝好的電腦，請改用完整安裝檔（PCG-Meeting-Translator-Setup-….exe）。
+zh.LaunchNow=立即開啟 靈咕會議翻譯
+zh.NotInstalled=這台電腦還沒有安裝 靈咕會議翻譯。%n%n小更新包只能更新已經裝好的電腦，請改用完整安裝檔（PCG-Meeting-Translator-Setup-….exe）。
 zh.NeedFull=這次更新包含新的套件或模型，只有完整安裝檔才有。%n%n請改用 PCG-Meeting-Translator-Setup-{#AppVersion}.exe，設定與錄音都會保留。
 zh.Updating=正在更新並檢查程式，請稍候…
 zh.UpdateFailed=已更新，但自我檢查沒有通過。請把這個檔案交給 IT：%n%1
@@ -106,12 +109,12 @@ zh.Elapsed=已經過 %1
 zh.SlowHint=防毒軟體掃描會讓這一步變慢，請不要關閉視窗。
 #endif
 #ifexist LangDir + "\Indonesian.isl"
-id.ShortcutName=Penerjemah Rapat PCG
+id.ShortcutName=Penerjemah Rapat Lingu
 id.Installing=Memasang runtime dan model (sekitar 3-10 menit). Mohon tunggu...
 id.InstallFailed=Pemasangan runtime gagal. Kirim file ini ke IT:%n%1
 id.BundleMissing=Paket offline tidak ditemukan:%n%1%n%nLetakkan folder PCG-offline di samping file Setup ini, lalu jalankan lagi.
-id.LaunchNow=Buka Penerjemah Rapat PCG sekarang
-id.NotInstalled=Penerjemah Rapat PCG belum terpasang di komputer ini.%n%nPembaruan kecil ini hanya untuk komputer yang sudah memasangnya. Gunakan penginstal lengkap (PCG-Meeting-Translator-Setup-….exe).
+id.LaunchNow=Buka Penerjemah Rapat Lingu sekarang
+id.NotInstalled=Penerjemah Rapat Lingu belum terpasang di komputer ini.%n%nPembaruan kecil ini hanya untuk komputer yang sudah memasangnya. Gunakan penginstal lengkap (PCG-Meeting-Translator-Setup-….exe).
 id.NeedFull=Pembaruan ini memerlukan komponen baru yang hanya ada di penginstal lengkap.%n%nGunakan PCG-Meeting-Translator-Setup-{#AppVersion}.exe. Pengaturan dan rekaman tetap disimpan.
 id.Updating=Memperbarui dan memeriksa program. Mohon tunggu...
 id.UpdateFailed=Pembaruan terpasang, tetapi pemeriksaan mandiri gagal. Kirim file ini ke IT:%n%1
@@ -125,12 +128,12 @@ id.Elapsed=Sudah berjalan %1
 id.SlowHint=Pemindaian antivirus bisa membuat langkah ini lambat. Jangan tutup jendela ini.
 #endif
 #ifexist LangDir + "\Vietnamese.isl"
-vi.ShortcutName=Phiên dịch cuộc họp PCG
+vi.ShortcutName=Phiên dịch cuộc họp Lingu
 vi.Installing=Đang cài đặt môi trường chạy và mô hình (khoảng 3-10 phút). Vui lòng chờ...
 vi.InstallFailed=Cài đặt môi trường chạy thất bại. Hãy gửi tệp này cho IT:%n%1
 vi.BundleMissing=Không tìm thấy gói cài đặt ngoại tuyến:%n%1%n%nHãy đặt thư mục PCG-offline cạnh tệp Setup này rồi chạy lại.
-vi.LaunchNow=Mở Phiên dịch cuộc họp PCG ngay
-vi.NotInstalled=Máy tính này chưa cài Phiên dịch cuộc họp PCG.%n%nGói cập nhật nhỏ chỉ dùng cho máy đã cài. Hãy dùng bộ cài đầy đủ (PCG-Meeting-Translator-Setup-….exe).
+vi.LaunchNow=Mở Phiên dịch cuộc họp Lingu ngay
+vi.NotInstalled=Máy tính này chưa cài Phiên dịch cuộc họp Lingu.%n%nGói cập nhật nhỏ chỉ dùng cho máy đã cài. Hãy dùng bộ cài đầy đủ (PCG-Meeting-Translator-Setup-….exe).
 vi.NeedFull=Bản cập nhật này cần thành phần mới, chỉ có trong bộ cài đầy đủ.%n%nHãy dùng PCG-Meeting-Translator-Setup-{#AppVersion}.exe. Cài đặt và bản ghi âm vẫn được giữ.
 vi.Updating=Đang cập nhật và kiểm tra chương trình. Vui lòng chờ...
 vi.UpdateFailed=Đã cập nhật nhưng tự kiểm tra không đạt. Hãy gửi tệp này cho IT:%n%1
@@ -144,12 +147,12 @@ vi.Elapsed=Đã chạy %1
 vi.SlowHint=Phần mềm diệt virus quét có thể làm bước này chậm. Vui lòng không đóng cửa sổ.
 #endif
 #ifexist LangDir + "\Hindi.isl"
-hi.ShortcutName=PCG मीटिंग अनुवादक
+hi.ShortcutName=Lingu मीटिंग अनुवादक
 hi.Installing=रनटाइम और मॉडल इंस्टॉल हो रहे हैं (लगभग 3-10 मिनट)। कृपया प्रतीक्षा करें...
 hi.InstallFailed=रनटाइम इंस्टॉल नहीं हो सका। यह फ़ाइल IT को भेजें:%n%1
 hi.BundleMissing=ऑफ़लाइन पैकेज नहीं मिला:%n%1%n%nPCG-offline फ़ोल्डर को इस Setup फ़ाइल के पास रखें और फिर से चलाएँ।
-hi.LaunchNow=PCG मीटिंग अनुवादक अभी खोलें
-hi.NotInstalled=इस कंप्यूटर पर PCG मीटिंग अनुवादक इंस्टॉल नहीं है।%n%nयह छोटा अपडेट केवल पहले से इंस्टॉल कंप्यूटर के लिए है। पूरा इंस्टॉलर (PCG-Meeting-Translator-Setup-….exe) उपयोग करें।
+hi.LaunchNow=Lingu मीटिंग अनुवादक अभी खोलें
+hi.NotInstalled=इस कंप्यूटर पर Lingu मीटिंग अनुवादक इंस्टॉल नहीं है।%n%nयह छोटा अपडेट केवल पहले से इंस्टॉल कंप्यूटर के लिए है। पूरा इंस्टॉलर (PCG-Meeting-Translator-Setup-….exe) उपयोग करें।
 hi.NeedFull=इस अपडेट के लिए नए घटक चाहिए जो केवल पूरे इंस्टॉलर में हैं।%n%nकृपया PCG-Meeting-Translator-Setup-{#AppVersion}.exe उपयोग करें। सेटिंग्स और रिकॉर्डिंग सुरक्षित रहेंगी।
 hi.Updating=प्रोग्राम अपडेट और जाँच हो रही है। कृपया प्रतीक्षा करें...
 hi.UpdateFailed=अपडेट इंस्टॉल हो गया, लेकिन स्व-जाँच विफल रही। यह फ़ाइल IT को भेजें:%n%1
@@ -167,17 +170,28 @@ hi.SlowHint=एंटीवायरस स्कैन से यह चरण 
 [InstallDelete]
 ; 舊版（r25 以前）裝過的 group\docs：升級時順便刪掉
 Type: filesandordirs; Name: "{app}\group\docs"
+; r39 改名「靈咕會議翻譯」：舊名稱的捷徑（桌面、開始功能表，五種語言）刪掉，不然會有兩個圖示
+Type: files; Name: "{autodesktop}\PCG 會議翻譯.lnk"
+Type: files; Name: "{autoprograms}\PCG 會議翻譯.lnk"
+Type: files; Name: "{autodesktop}\PCG Meeting Translator.lnk"
+Type: files; Name: "{autoprograms}\PCG Meeting Translator.lnk"
+Type: files; Name: "{autodesktop}\Penerjemah Rapat PCG.lnk"
+Type: files; Name: "{autoprograms}\Penerjemah Rapat PCG.lnk"
+Type: files; Name: "{autodesktop}\Phiên dịch cuộc họp PCG.lnk"
+Type: files; Name: "{autoprograms}\Phiên dịch cuộc họp PCG.lnk"
+Type: files; Name: "{autodesktop}\PCG मीटिंग अनुवादक.lnk"
+Type: files; Name: "{autoprograms}\PCG मीटिंग अनुवादक.lnk"
 
 [Files]
-Source: "..\..\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "\.git\*,\.github\*,\dist\*,\group\tests\*,\group\docs\*,\group\windows\lang\*,\docs\*,\images\*,\logs\*,\recordings\*,\venv\*,\python\*,\hf_cache\*,\models\*,\tools\*,\group_data\*,\PCG-offline\*,\config.json,*.pyc,__pycache__"
+Source: "..\..\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "\.git\*,\.github\*,\dist\*,\group\tests\*,\group\docs\*,\group\windows\lang\*,\group\windows\wizard\*,\docs\*,\images\*,\logs\*,\recordings\*,\venv\*,\python\*,\hf_cache\*,\models\*,\tools\*,\group_data\*,\PCG-offline\*,\config.json,*.pyc,__pycache__"
 
 #if defined(EmbedBundle) && !defined(PatchOnly)
 Source: "{#EmbedBundle}\*"; DestDir: "{tmp}\PCG-offline"; Flags: recursesubdirs createallsubdirs ignoreversion deleteafterinstall
 #endif
 
 [Icons]
-Name: "{autodesktop}\{cm:ShortcutName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\group\windows\launch.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\icons\jt-live-whisper.ico"
-Name: "{autoprograms}\{cm:ShortcutName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\group\windows\launch.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\icons\jt-live-whisper.ico"
+Name: "{autodesktop}\{cm:ShortcutName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\group\windows\launch.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\group\lingu\lingu.ico"
+Name: "{autoprograms}\{cm:ShortcutName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\group\windows\launch.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\group\lingu\lingu.ico"
 
 [Run]
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\group\windows\launch.vbs"""; Description: "{cm:LaunchNow}"; Flags: postinstall nowait skipifsilent

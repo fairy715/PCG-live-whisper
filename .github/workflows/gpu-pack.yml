@@ -1,6 +1,6 @@
 # PCG 集團版：發布「NVIDIA GPU 加速包」（手動執行）
 # 只有裝了 NVIDIA 顯示卡的同仁電腦需要。內容是 CTranslate2（faster-whisper）用顯示卡時要的 CUDA 12 函式庫：
-# cuBLAS、cuDNN 9、NVRTC（從 NVIDIA 在 PyPI 發布的 wheel 取出 DLL），裝到 PCG 會議翻譯安裝資料夾的 gpu\cuda12\bin。
+# cuBLAS、cuDNN 9、NVRTC（從 NVIDIA 在 PyPI 發布的 wheel 取出 DLL），裝到 靈咕會議翻譯安裝資料夾的 gpu\cuda12\bin。
 # 雲端的 Windows 沒有顯示卡：這裡測的是「檔案齊全、裝得上去、沒有顯示卡時照常用 CPU」；
 # 真的用顯示卡辨識，要在有 NVIDIA 顯示卡的電腦上實測（裝完會自動檢查並跳視窗說結果）。
 # 發布在獨立的 Release（標籤 gpu-…，不是「最新版」），不影響主程式的一鍵更新與小更新包判斷。

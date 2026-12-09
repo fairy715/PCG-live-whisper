@@ -1,4 +1,4 @@
-# 資安問題通報（PCG 會議翻譯，集團版）
+# 資安問題通報（靈咕會議翻譯，集團版）
 
 [中文](#資安問題通報pcg-會議翻譯集團版) · [English](#security-policy-pcg-meeting-translator-group-edition) · [Bahasa Indonesia](#kebijakan-keamanan-pcg-penerjemah-rapat-edisi-grup)
 
@@ -7,7 +7,7 @@
 ## 怎麼通報
 
 - **不要開公開的 GitHub issue**，也不要在大群組公開討論細節。
-- 寄信給集團 IT 窗口：**pgt.it@pci.co.id**，主旨寫「PCG 會議翻譯 資安通報」。
+- 寄信給集團 IT 窗口：**pgt.it@pci.co.id**，主旨寫「靈咕會議翻譯 資安通報」。
 - 請寫：版本（頁面最下方，例如 v2026.11.6.r16）、哪一個部分（同仁頁面、IT 設定頁、安裝檔／更新、模型包、GPU 加速包、伺服器）、怎麼重現、可能的影響。
 - **不要附真實的會議錄音、逐字稿或會議紀錄**。「回報問題」的診斷檔可能有部分字幕內容，只有 IT 要求時才用公司內部管道傳。
 
@@ -33,14 +33,14 @@
 
 ---
 
-# Security policy (PCG Meeting Translator, group edition)
+# Security policy (Lingu Meeting Translator, group edition)
 
 This project is the PCG group's internal edition, based on [jt-live-whisper](https://github.com/jasoncheng7115/jt-live-whisper). Security problems in the group edition are handled by **group IT**.
 
 ## How to report
 
 - **Do not open a public GitHub issue**, and do not discuss details in large group chats.
-- Email group IT: **pgt.it@pci.co.id**, subject "PCG Meeting Translator security report".
+- Email group IT: **pgt.it@pci.co.id**, subject "Lingu Meeting Translator security report".
 - Include: the version (bottom of the page, e.g. v2026.11.6.r16), the part affected (staff page, IT settings page, installer/update, model packs, GPU pack, servers), steps to reproduce and the possible impact.
 - **Do not attach real meeting recordings, transcripts or minutes.** The "Report a problem" diagnostic file may contain some subtitle text; send it only when IT asks, through internal channels.
 
@@ -56,14 +56,14 @@ Only the latest release receives security fixes. Update staff computers with "Up
 
 ---
 
-# Kebijakan keamanan (PCG Penerjemah Rapat, edisi grup)
+# Kebijakan keamanan (Penerjemah Rapat Lingu, edisi grup)
 
 Proyek ini adalah edisi internal grup PCG, berdasarkan [jt-live-whisper](https://github.com/jasoncheng7115/jt-live-whisper). Masalah keamanan edisi grup ditangani oleh **IT grup**.
 
 ## Cara melapor
 
 - **Jangan membuka issue GitHub publik**, dan jangan membahas detailnya di grup obrolan besar.
-- Kirim email ke IT grup: **pgt.it@pci.co.id**, subjek "Laporan keamanan PCG Penerjemah Rapat".
+- Kirim email ke IT grup: **pgt.it@pci.co.id**, subjek "Laporan keamanan Penerjemah Rapat Lingu".
 - Tuliskan: versi (bagian bawah halaman, mis. v2026.11.6.r16), bagian yang terdampak (halaman karyawan, halaman pengaturan IT, penginstal/pembaruan, paket model, paket GPU, server), langkah untuk mengulang, dan kemungkinan dampaknya.
 - **Jangan lampirkan rekaman rapat, transkrip, atau notulen asli.** File diagnostik "Laporkan masalah" mungkin berisi sebagian teks subtitle; kirim hanya jika diminta IT, lewat jalur internal.
 

@@ -343,8 +343,8 @@ Many computers: IT first puts `catalog.json` and the `*.zip` files you need from
 
 - The release page also has the "NVIDIA GPU pack" (tag `gpu-cuda12-v…`, about 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Only for NVIDIA cards (GeForce, RTX, MX); Intel and AMD graphics are not supported
-- Needs PCG Meeting Translator r13 or newer and an NVIDIA driver that supports CUDA 12 (roughly 2023 or later)
-- Installed into `gpu\cuda12` in the PCG Meeting Translator folder; reinstalling the app or small updates never remove it; install once
+- Needs Lingu Meeting Translator r13 or newer and an NVIDIA driver that supports CUDA 12 (roughly 2023 or later)
+- Installed into `gpu\cuda12` in the Lingu Meeting Translator folder; reinstalling the app or small updates never remove it; install once
 - After installing it checks automatically and shows the result (a silent install shows nothing; see `group_data\gpu_check.log`); if the card cannot be used, the app keeps using the CPU
 - Manual check: run `python\python.exe gpu\gpu_check.py` in the install folder
 - Compute type is chosen automatically: GTX 10 / MX series (compute capability 6.x) use int8, RTX 20 series and newer use float16
@@ -368,7 +368,7 @@ The main installer only has the small model: it runs on ordinary laptops, but In
    - The original author added "Allow other computers to connect" under "Security settings" in the advanced WebUI (`/`) in 2.34.1: when the group edition is opened from the desktop shortcut, **the IT settings page option above decides**; ignore the advanced WebUI checkbox (r22)
 6. Allow incoming connections in Windows Firewall (needs an administrator: open PowerShell as administrator):
    ```powershell
-   New-NetFirewallRule -DisplayName "PCG Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
+   New-NetFirewallRule -DisplayName "Lingu Meeting Translator" -Direction Inbound -Protocol TCP -LocalPort 19781 -RemoteAddress LocalSubnet -Action Allow -Profile Domain,Private
    ```
    This only allows the local subnet. If the company network has several subnets, replace `LocalSubnet` with the real range (e.g. `10.10.0.0/16`).
 7. Give the subtitle computer a fixed IP address (or a DHCP reservation) so the QR code address does not change.
@@ -637,7 +637,7 @@ Most staff computers cannot run the large models. The "meeting-room subtitle com
    ```
    When asked for a GPU server at the end, enter ②'s address (recognition goes to the GPU host, so personal computers do not need a good graphics card)
 3. Set the LLM server: enter ②'s Ollama address the first time you open the WebUI (it is remembered)
-4. The desktop shortcut created this way opens the full WebUI; create a bookmark for staff: **`http://localhost:19781/simple`** (the offline installer does not have this issue: its "PCG Meeting Translator" shortcut opens the simple page)
+4. The desktop shortcut created this way opens the full WebUI; create a bookmark for staff: **`http://localhost:19781/simple`** (the offline installer does not have this issue: its "Lingu Meeting Translator" shortcut opens the simple page)
 
 ### Mac
 

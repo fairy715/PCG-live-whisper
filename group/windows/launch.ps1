@@ -1,5 +1,5 @@
 ﻿<#
-    PCG 集團版：桌面捷徑「PCG 會議翻譯」執行的啟動腳本（由 launch.vbs 以隱藏視窗呼叫）。
+    PCG 集團版：桌面捷徑「靈咕會議翻譯」執行的啟動腳本（由 launch.vbs 以隱藏視窗呼叫）。
     程式沒在跑就在背景啟動 WebUI，然後用瀏覽器打開簡易頁面；已經在跑就直接打開。
 #>
 param([switch]$NoBrowser, [int]$Port = 19781, [int]$AfterPid = 0)

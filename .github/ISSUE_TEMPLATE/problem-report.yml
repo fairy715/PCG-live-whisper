@@ -1,5 +1,5 @@
 name: 問題回報 / Problem report
-description: PCG 會議翻譯用起來有問題（IT 整理同仁的回報後填寫）/ Something does not work in PCG Meeting Translator
+description: 靈咕會議翻譯用起來有問題（IT 整理同仁的回報後填寫）/ Something does not work in Lingu Meeting Translator
 title: "[問題] "
 body:
   - type: markdown

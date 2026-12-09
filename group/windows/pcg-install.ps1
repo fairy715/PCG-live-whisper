@@ -75,7 +75,7 @@ function Copy-Tree($src, $dst) {
     $global:LASTEXITCODE = 0
 }
 
-Log "=== PCG 會議翻譯 離線安裝開始 ==="
+Log "=== 靈咕會議翻譯 離線安裝開始 ==="
 Log "安裝位置：$AppDir"
 Log "資源包：$Bundle"
 

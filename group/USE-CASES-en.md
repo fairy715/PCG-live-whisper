@@ -1,4 +1,4 @@
-# PCG Meeting Translator: use cases
+# Lingu Meeting Translator: use cases
 
 [中文](使用情境.md) · [English](USE-CASES-en.md) · [Bahasa Indonesia](USE-CASES-id.md) · [Tiếng Việt](USE-CASES-vi.md)
 
@@ -43,7 +43,7 @@ Rule of thumb: the option names the language **the others** speak; subtitles com
 
 **Who installs it**: only the trainer's computer. Students join Teams/Zoom as usual.
 
-1. On the trainer's computer: "PCG Meeting Translator" → "Live subtitles".
+1. On the trainer's computer: "Lingu Meeting Translator" → "Live subtitles".
 2. I speak "**中文**" → setting "**I will speak too**" → "**Indonesian**", click Start.
 3. **Wear headphones**, otherwise the students' voices come out of the speakers into the microphone and are treated as Chinese.
 
@@ -140,7 +140,7 @@ The subtitle computer has an NVIDIA graphics card (IT installs the GPU pack and 
 - **Teacher**: teach over Teams as usual. Nothing to install.
 - **Whoever runs the subtitle computer** (an assistant or IT):
   1. Join the Teams class on the subtitle computer, microphone off, speakers or headset **not muted** (the program listens to what the computer plays).
-  2. Open PCG Meeting Translator → I speak "中文" → "**Only read subtitles**" → "**Everyone speaks Chinese**" → Start.
+  2. Open Lingu Meeting Translator → I speak "中文" → "**Only read subtitles**" → "**Everyone speaks Chinese**" → Start.
   3. On the subtitle screen press "**Share**" and paste the address (`http://<subtitle computer IP>:19781/simple/live`) and the staff password into the Teams chat.
 - **Overseas staff**: open that address in a browser on a computer or phone, enter the password and choose your language at the top right (Indonesian, Vietnamese, Hindi, English). **Nothing to install.**
 

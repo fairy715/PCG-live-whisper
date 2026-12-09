@@ -67,7 +67,7 @@ class Recording(unittest.TestCase):
         self.assertRegex(text, r"\[\d\d:\d\d:\d\d\] \[中\] （打字）請再說一次\n\[\d\d:\d\d:\d\d\] \[ID\] Tolong ulangi\n")
         self.assertIn("[14:31:00] [ID] Terima kasih\n", text)
         self.assertNotIn("翻譯失敗", text)
-        self.assertTrue(text.startswith("PCG 會議翻譯 即時字幕逐字稿"))
+        self.assertTrue(text.startswith("靈咕會議翻譯 即時字幕逐字稿"))
 
     def test_it_survives_a_restart_and_keeps_only_recent_sessions(self):
         self.r.on_event('{"type": "started", "mode": "zh"}')

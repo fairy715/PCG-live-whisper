@@ -1,4 +1,4 @@
-# Phiên dịch cuộc họp PCG: các tình huống sử dụng
+# Phiên dịch cuộc họp Lingu: các tình huống sử dụng
 
 [中文](使用情境.md) · [English](USE-CASES-en.md) · [Bahasa Indonesia](USE-CASES-id.md) · [Tiếng Việt](USE-CASES-vi.md)
 
@@ -43,7 +43,7 @@ Cách nhớ: tên lựa chọn là ngôn ngữ **người kia** nói; phụ đ�
 
 **Ai cần cài**: chỉ máy của giảng viên. Học viên vào Teams/Zoom như bình thường.
 
-1. Trên máy giảng viên: "Phiên dịch cuộc họp PCG" → "Phụ đề trực tiếp".
+1. Trên máy giảng viên: "Phiên dịch cuộc họp Lingu" → "Phụ đề trực tiếp".
 2. Tôi nói "**中文**" → loại cuộc họp "**Tôi cũng nói**" → "**Tiếng Việt**", bấm Bắt đầu.
 3. **Đeo tai nghe**, để giọng học viên từ loa không lọt vào micro và bị coi là tiếng Trung.
 
@@ -135,7 +135,7 @@ Máy phụ đề có card đồ họa NVIDIA (IT cài sẵn gói GPU và mô hì
 - **Giảng viên**: dạy qua Teams như bình thường, không cần cài gì.
 - **Người vận hành máy phụ đề** (trợ giảng hoặc IT):
   1. Cho máy phụ đề tham gia lớp Teams, tắt micro, loa hoặc tai nghe **không được tắt tiếng** (chương trình nghe âm thanh máy tính phát ra).
-  2. Mở PCG Meeting Translator → tôi nói "中文" → "**Chỉ đọc phụ đề**" → "**Mọi người đều nói tiếng Trung**" → Bắt đầu.
+  2. Mở Lingu Meeting Translator → tôi nói "中文" → "**Chỉ đọc phụ đề**" → "**Mọi người đều nói tiếng Trung**" → Bắt đầu.
   3. Ở màn hình phụ đề bấm "**Chia sẻ**", rồi dán địa chỉ và mật khẩu nhân viên vào khung chat Teams.
 
 **Máy của giảng viên có card đồ họa: dùng luôn làm máy phụ đề (từ r28)**

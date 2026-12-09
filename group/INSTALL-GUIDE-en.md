@@ -1,10 +1,12 @@
-# PCG Meeting Translator: install and update guide
+# Lingu Meeting Translator: install and update guide
 
 [中文](安裝說明.md) · [English](INSTALL-GUIDE-en.md) · [Bahasa Indonesia](INSTALL-GUIDE-id.md) · [Tiếng Việt](INSTALL-GUIDE-vi.md)
 
 Latest version: **https://github.com/fairy715/PCG-live-whisper/releases/latest**
 
 Each release page has the same instructions and says whether the small update can be used.
+
+> From r39 the product is called “Lingu Meeting Translator” (formerly “PCG Meeting Translator”). Screens and desktop shortcuts of r38 and earlier show the old name and switch to the new one after updating. The installer and update file names (`PCG-…`) have not changed.
 
 How to use it for online meetings, classes and minutes: see [use cases](USE-CASES-en.md).
 
@@ -26,7 +28,7 @@ How to use it for online meetings, classes and minutes: see [use cases](USE-CASE
    * No administrator rights and no internet connection are needed.
 5. The runtime and models are installed. This takes about 3–10 minutes (20–30 minutes on computers with antivirus). Do not close the window.
    * The window shows the current step (of 4) and the time elapsed. The longest is step 2, "Installing packages", which shows how many packages are done.
-6. Done: tick "Open PCG Meeting Translator now" and click "Finish". A desktop shortcut is created (its name follows the installer language, e.g. "PCG Meeting Translator" or "Penerjemah Rapat PCG").
+6. Done: tick "Open Lingu Meeting Translator now" and click "Finish". A desktop shortcut is created (its name follows the installer language, e.g. "Lingu Meeting Translator" or "Penerjemah Rapat Lingu").
 
 ## 3. First use
 
@@ -42,7 +44,7 @@ You do **not** need to uninstall first. Settings, recordings and transcripts are
 
 * **One-click update (easiest)**: on computers with internet, or where IT has set a shared folder, a "new version" notice appears at the top of the app page. Click "Update now"; the page reloads by itself after 1–2 minutes.
 
-* **Small update** (`PCG-Update-….exe`, about 10 MB): close PCG Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.
+* **Small update** (`PCG-Update-….exe`, about 10 MB): close Lingu Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.
   * If it says the update "needs new components that are only in the full installer", use the full installer instead.
 * **Full installer**: just install it over the old version.
 * IT mass deployment (no windows shown): add `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` after the exe.
@@ -55,7 +57,7 @@ You do **not** need to uninstall first. Settings, recordings and transcripts are
 * Installation failed: send `D:\PCG-live-whisper\group_data\install.log` (for a failed update: `update.log`) to IT.
 * A problem while using the app: click “Report a problem” at the bottom of the page → “Create report”, and send the downloaded zip to IT.
 * Blocked by antivirus: ask IT to add the install folder as an exception.
-* Uninstall: Windows "Settings" → "Apps" → "PCG Meeting Translator" → "Uninstall". Recordings, transcripts and settings stay in the folder; delete it manually if you no longer need them.
+* Uninstall: Windows "Settings" → "Apps" → "Lingu Meeting Translator" → "Uninstall". Recordings, transcripts and settings stay in the folder; delete it manually if you no longer need them.
 
 ## For IT
 
