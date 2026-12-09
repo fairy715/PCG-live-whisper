@@ -244,7 +244,7 @@ Bộ cài chính chỉ có phần cơ bản (Whisper small, M2M100, Moonshine ch
 | Whisper base / medium / large-v3-turbo (đa ngôn ngữ, OpenAI) | "Mô hình nhận dạng cục bộ" cho mọi ngôn ngữ (kể cả tiếng Trung), cũng dùng cho hai chiều và chế độ lớp học | khoảng 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Dịch cục bộ (chậm hơn; khi dịch thử có thêm nội dung không có trong câu gốc, hãy so sánh trước khi đổi) | khoảng 2,8 GB | Apache-2.0 |
 
-**Tự động gợi ý khi mở trang** (r25): dựa trên máy này và "ngôn ngữ của người kia" mà nhân viên chọn lần trước, chương trình gợi ý một gói mô hình chưa cài, mỗi lần một gói: có tăng tốc GPU + tiếng Trung → Breeze ASR 25; tiếng Việt / Indonesia / Hindi → gói của ngôn ngữ đó (medium nếu có tăng tốc GPU, small nếu không); có tăng tốc GPU và chưa có mô hình đa ngôn ngữ lớn → large-v3-turbo; máy 2 nhân → base. Nhân viên có thể bấm "Cài đặt" (gói được tự gán cho ngôn ngữ đó), "Để sau" (nhắc lại gói này sau 7 ngày) hoặc "Không nhắc lại". Khi mục "ai được cập nhật" là chỉ IT, cửa sổ chỉ đề nghị nhân viên liên hệ IT. Không gợi ý theo phần cứng khi IT đã chọn cố định "mô hình phụ đề trực tiếp cục bộ". Không gợi ý khi không đọc được danh sách (không có internet và thư mục dùng chung không có `catalog.json`) hoặc thiếu dung lượng đĩa.
+**Tự động gợi ý khi mở trang** (r25): dựa trên máy này và "ngôn ngữ của người kia" mà nhân viên chọn lần trước, chương trình gợi ý một gói mô hình chưa cài, mỗi lần một gói: có tăng tốc GPU + tiếng Trung → Breeze ASR 25; tiếng Việt / Indonesia / Hindi → gói của ngôn ngữ đó (medium nếu có tăng tốc GPU, small nếu không; từ r39 không gợi ý gì cho tiếng Indonesia khi không có tăng tốc GPU, xem kết quả đo bên dưới); có tăng tốc GPU và chưa có mô hình đa ngôn ngữ lớn → large-v3-turbo; máy 2 nhân → base. Nhân viên có thể bấm "Cài đặt" (gói được tự gán cho ngôn ngữ đó), "Để sau" (nhắc lại gói này sau 7 ngày) hoặc "Không nhắc lại". Khi mục "ai được cập nhật" là chỉ IT, cửa sổ chỉ đề nghị nhân viên liên hệ IT. Không gợi ý theo phần cứng khi IT đã chọn cố định "mô hình phụ đề trực tiếp cục bộ". Không gợi ý khi không đọc được danh sách (không có internet và thư mục dùng chung không có `catalog.json`) hoặc thiếu dung lượng đĩa.
 
 Tiếng Indonesia small dùng maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id chỉ ghi "cc" nên không xác nhận được việc dùng thương mại, khi đóng gói tự động bỏ qua.
 
@@ -255,12 +255,12 @@ Tiếng Indonesia small dùng maleo-ai/whisper-small-id (Apache-2.0); cahya/whis
 | Ngôn ngữ | Phụ đề trực tiếp (laptop thường, CPU) | Phụ đề trực tiếp (card NVIDIA + gói GPU) | Bản ghi âm |
 |---|---|---|---|
 | Tiếng Việt | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Tiếng Indonesia | Whisper small tiếng Indonesia (maleo-ai) | Whisper medium tiếng Indonesia (cahya) | Whisper medium tiếng Indonesia (cahya) |
+| Tiếng Indonesia | Giữ mô hình có sẵn (gói small đo được không chính xác hơn, r39) | Whisper medium tiếng Indonesia (cahya) | Whisper medium tiếng Indonesia (cahya) |
 | Tiếng Hindi | Whisper small tiếng Hindi | Whisper medium tiếng Hindi | Whisper medium tiếng Hindi |
 | Dịch cục bộ | Giữ M2M100 có sẵn | Giữ M2M100 có sẵn | Tạm giữ M2M100; quyết định MADLAD-400 sau khi so sánh |
 
 - small khoảng 240 MB, medium khoảng 740 MB; cả hai cho một ngôn ngữ khoảng 1 GB
-- Trên CPU, medium chậm hơn small 2–3 lần: laptop thường dùng small cho phụ đề trực tiếp, medium để cho bản ghi âm
+- Trên CPU, medium chậm hơn small 2–4 lần: laptop thường dùng small cho phụ đề trực tiếp (tiếng Indonesia dùng mô hình có sẵn), medium để cho bản ghi âm
 - Nhận dạng thử khi đóng gói (giọng tổng hợp): PhoWhisper medium và tiếng Indonesia small đúng hoàn toàn; PhoWhisper small và tiếng Indonesia medium mỗi gói sai một từ. Hãy thử với bản ghi âm thật
 - Ở chế độ máy chủ có máy chủ GPU, nhận dạng chạy trên máy chủ và các gói trên máy nhân viên không được dùng
 

@@ -243,7 +243,7 @@ Sukabumi | Suka Bumi
 | Whisper base／medium／large-v3-turbo（多語，OpenAI） | 所有語言（含中文）的「本機辨識模型」，也用在雙向、教室模式 | 約 80／740 MB／800 MB | Apache-2.0（base、medium）／MIT（large-v3-turbo） |
 | MADLAD-400 3B | 本機翻譯（較慢；試翻有加料的情況，先實測再換） | 約 2.8 GB | Apache-2.0 |
 
-**開啟時自動推薦**（r25）：同仁打開頁面時，程式會依這台電腦和同仁上次選的「對方說的語言」推薦一個還沒裝的模型包，一次只推薦一個：有顯示卡加速＋常用中文 → Breeze ASR 25；常用越南文／印尼文／印地語 → 那個語言的模型包（有顯示卡加速用 medium，沒有用 small）；有顯示卡加速、沒有大的多語模型 → large-v3-turbo；雙核心的電腦 → base。同仁可以直接按「安裝」（裝好自動指定給那個語言用）、「下次再說」（7 天後再提醒這一個）或「不要再提醒」。「誰可以按更新」是只有 IT 時，視窗只請同仁找 IT。IT 在設定頁指定了「本機即時字幕模型」時不推薦硬體相關的。清單讀不到（不能上網、共用資料夾也沒有 `catalog.json`）或磁碟空間不夠時不推薦。
+**開啟時自動推薦**（r25）：同仁打開頁面時，程式會依這台電腦和同仁上次選的「對方說的語言」推薦一個還沒裝的模型包，一次只推薦一個：有顯示卡加速＋常用中文 → Breeze ASR 25；常用越南文／印尼文／印地語 → 那個語言的模型包（有顯示卡加速用 medium，沒有用 small；印尼文沒有顯示卡加速時不推薦，r39 起，原因見下面的實測）；有顯示卡加速、沒有大的多語模型 → large-v3-turbo；雙核心的電腦 → base。同仁可以直接按「安裝」（裝好自動指定給那個語言用）、「下次再說」（7 天後再提醒這一個）或「不要再提醒」。「誰可以按更新」是只有 IT 時，視窗只請同仁找 IT。IT 在設定頁指定了「本機即時字幕模型」時不推薦硬體相關的。清單讀不到（不能上網、共用資料夾也沒有 `catalog.json`）或磁碟空間不夠時不推薦。
 
 印尼文 small 用 maleo-ai/whisper-small-id（Apache-2.0）；cahya/whisper-small-id 的授權只寫「cc」、無法確認能商用，打包時自動略過。
 
@@ -254,12 +254,12 @@ Sukabumi | Suka Bumi
 | 語言 | 即時字幕（一般筆電，CPU） | 即時字幕（有 NVIDIA 顯示卡＋GPU 加速包） | 錄音檔 |
 |---|---|---|---|
 | 越南文 | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| 印尼文 | Whisper small 印尼文（maleo-ai） | Whisper medium 印尼文（cahya） | Whisper medium 印尼文（cahya） |
+| 印尼文 | 維持內建（small 包實測沒有比內建的準，r39） | Whisper medium 印尼文（cahya） | Whisper medium 印尼文（cahya） |
 | 印地語 | Whisper small 印地語 | Whisper medium 印地語 | Whisper medium 印地語 |
 | 本機翻譯 | 維持內建 M2M100 | 維持內建 M2M100 | 先維持 M2M100；MADLAD-400 實測比較後再決定 |
 
 - small 約 240 MB、medium 約 740 MB；一種語言兩個都裝約 1 GB
-- medium 在 CPU 上比 small 慢 2～3 倍：一般筆電即時字幕用 small，medium 留給錄音檔
+- medium 在 CPU 上比 small 慢 2～4 倍：一般筆電即時字幕用 small（印尼文用內建的），medium 留給錄音檔
 - 打包時的試辨識（電腦合成語音）：PhoWhisper medium、印尼文 small 全對；PhoWhisper small、印尼文 medium 各錯 1 個字。真人錄音的效果請實測
 - 伺服器模式而且有 GPU 伺服器時，辨識在伺服器上做，同仁電腦的模型包用不到
 

@@ -242,7 +242,7 @@ The main installer only contains the basics (Whisper small, M2M100, Moonshine fo
 | Whisper base / medium / large-v3-turbo (multilingual, OpenAI) | The "local recognition model" for all languages (including Chinese), also used for two-way and classroom mode | about 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Local translation (slower; added content in test translations, compare before switching) | about 2.8 GB | Apache-2.0 |
 
-**Automatic recommendation when the page opens** (r25): based on this computer and the "other side's language" the staff member chose last time, the program recommends one model pack that is not installed yet, one at a time: GPU acceleration + Chinese → Breeze ASR 25; Vietnamese / Indonesian / Hindi → the pack for that language (medium with GPU acceleration, small without); GPU acceleration and no large multilingual model → large-v3-turbo; 2-core computers → base. Staff can press "Install" (the pack is then assigned to that language automatically), "Later" (reminds about this pack again after 7 days) or "Do not remind me again". When "who can update" is IT only, the window only asks staff to contact IT. Hardware-related recommendations are not shown when IT has chosen a fixed "local live subtitle model". Nothing is recommended when the catalog cannot be read (no internet and no `catalog.json` in the shared folder) or disk space is short.
+**Automatic recommendation when the page opens** (r25): based on this computer and the "other side's language" the staff member chose last time, the program recommends one model pack that is not installed yet, one at a time: GPU acceleration + Chinese → Breeze ASR 25; Vietnamese / Indonesian / Hindi → the pack for that language (medium with GPU acceleration, small without; from r39 nothing is recommended for Indonesian without GPU acceleration, see the measurement below); GPU acceleration and no large multilingual model → large-v3-turbo; 2-core computers → base. Staff can press "Install" (the pack is then assigned to that language automatically), "Later" (reminds about this pack again after 7 days) or "Do not remind me again". When "who can update" is IT only, the window only asks staff to contact IT. Hardware-related recommendations are not shown when IT has chosen a fixed "local live subtitle model". Nothing is recommended when the catalog cannot be read (no internet and no `catalog.json` in the shared folder) or disk space is short.
 
 Indonesian small uses maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id is tagged only "cc", so commercial use cannot be confirmed and the build skips it automatically.
 
@@ -253,12 +253,12 @@ Indonesian small uses maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-smal
 | Language | Live subtitles (ordinary laptop, CPU) | Live subtitles (NVIDIA card + GPU pack) | Recordings |
 |---|---|---|---|
 | Vietnamese | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Indonesian | Whisper small Indonesian (maleo-ai) | Whisper medium Indonesian (cahya) | Whisper medium Indonesian (cahya) |
+| Indonesian | Keep the built-in model (the small pack measured no better than it, r39) | Whisper medium Indonesian (cahya) | Whisper medium Indonesian (cahya) |
 | Hindi | Whisper small Hindi | Whisper medium Hindi | Whisper medium Hindi |
 | Local translation | Keep the built-in M2M100 | Keep the built-in M2M100 | Keep M2M100 for now; decide on MADLAD-400 after comparing |
 
 - small is about 240 MB, medium about 740 MB; both for one language about 1 GB
-- medium is 2–3 times slower than small on the CPU: use small for live subtitles on ordinary laptops and keep medium for recordings
+- medium is 2–4 times slower than small on the CPU: use small for live subtitles on ordinary laptops (the built-in model for Indonesian) and keep medium for recordings
 - Test recognition during packaging (synthetic speech): PhoWhisper medium and Indonesian small were fully correct; PhoWhisper small and Indonesian medium had one wrong word each. Test with real recordings
 - In server mode with a GPU server, recognition happens on the server and the packs on staff computers are not used
 

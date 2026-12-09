@@ -242,7 +242,7 @@ Penginstal utama hanya berisi yang dasar (Whisper small, M2M100, Moonshine untuk
 | Whisper base / medium / large-v3-turbo (multibahasa, OpenAI) | "Model pengenalan lokal" untuk semua bahasa (termasuk Mandarin), juga dipakai untuk dua arah dan mode kelas | sekitar 80 / 740 / 800 MB | Apache-2.0 (base, medium) / MIT (large-v3-turbo) |
 | MADLAD-400 3B | Terjemahan lokal (lebih lambat; dalam uji terjemahan ada tambahan isi, bandingkan dulu sebelum mengganti) | sekitar 2,8 GB | Apache-2.0 |
 
-**Rekomendasi otomatis saat halaman dibuka** (r25): berdasarkan komputer ini dan "bahasa lawan bicara" yang terakhir dipilih staf, program merekomendasikan satu paket model yang belum terpasang, satu per satu: akselerasi GPU + Mandarin → Breeze ASR 25; Vietnam / Indonesia / Hindi → paket untuk bahasa itu (medium jika ada akselerasi GPU, small jika tidak); ada akselerasi GPU dan belum ada model multibahasa besar → large-v3-turbo; komputer 2 inti → base. Staf bisa menekan "Pasang" (paket langsung ditetapkan untuk bahasa itu), "Nanti saja" (paket ini diingatkan lagi setelah 7 hari), atau "Jangan ingatkan lagi". Jika "siapa yang boleh memperbarui" hanya IT, jendela hanya meminta staf menghubungi IT. Rekomendasi terkait perangkat keras tidak ditampilkan jika IT sudah menetapkan "model subtitle langsung lokal". Tidak ada rekomendasi jika daftar tidak terbaca (tanpa internet dan tidak ada `catalog.json` di folder bersama) atau ruang disk kurang.
+**Rekomendasi otomatis saat halaman dibuka** (r25): berdasarkan komputer ini dan "bahasa lawan bicara" yang terakhir dipilih staf, program merekomendasikan satu paket model yang belum terpasang, satu per satu: akselerasi GPU + Mandarin → Breeze ASR 25; Vietnam / Indonesia / Hindi → paket untuk bahasa itu (medium jika ada akselerasi GPU, small jika tidak; mulai r39 tidak ada rekomendasi untuk bahasa Indonesia tanpa akselerasi GPU, lihat hasil uji di bawah); ada akselerasi GPU dan belum ada model multibahasa besar → large-v3-turbo; komputer 2 inti → base. Staf bisa menekan "Pasang" (paket langsung ditetapkan untuk bahasa itu), "Nanti saja" (paket ini diingatkan lagi setelah 7 hari), atau "Jangan ingatkan lagi". Jika "siapa yang boleh memperbarui" hanya IT, jendela hanya meminta staf menghubungi IT. Rekomendasi terkait perangkat keras tidak ditampilkan jika IT sudah menetapkan "model subtitle langsung lokal". Tidak ada rekomendasi jika daftar tidak terbaca (tanpa internet dan tidak ada `catalog.json` di folder bersama) atau ruang disk kurang.
 
 Bahasa Indonesia small memakai maleo-ai/whisper-small-id (Apache-2.0); cahya/whisper-small-id hanya bertanda "cc", sehingga pemakaian komersial tidak bisa dipastikan dan otomatis dilewati saat pembuatan paket.
 
@@ -253,12 +253,12 @@ Bahasa Indonesia small memakai maleo-ai/whisper-small-id (Apache-2.0); cahya/whi
 | Bahasa | Subtitle langsung (laptop biasa, CPU) | Subtitle langsung (kartu NVIDIA + paket GPU) | Rekaman |
 |---|---|---|---|
 | Vietnam | PhoWhisper small | PhoWhisper medium | PhoWhisper medium |
-| Indonesia | Whisper small bahasa Indonesia (maleo-ai) | Whisper medium bahasa Indonesia (cahya) | Whisper medium bahasa Indonesia (cahya) |
+| Indonesia | Tetap pakai model bawaan (hasil uji paket small tidak lebih baik, r39) | Whisper medium bahasa Indonesia (cahya) | Whisper medium bahasa Indonesia (cahya) |
 | Hindi | Whisper small bahasa Hindi | Whisper medium bahasa Hindi | Whisper medium bahasa Hindi |
 | Terjemahan lokal | Tetap M2M100 bawaan | Tetap M2M100 bawaan | Sementara tetap M2M100; putuskan MADLAD-400 setelah dibandingkan |
 
 - small sekitar 240 MB, medium sekitar 740 MB; keduanya untuk satu bahasa sekitar 1 GB
-- medium 2–3 kali lebih lambat dari small di CPU: pakai small untuk subtitle langsung di laptop biasa, medium untuk rekaman
+- medium 2–4 kali lebih lambat dari small di CPU: pakai small untuk subtitle langsung di laptop biasa (model bawaan untuk bahasa Indonesia), medium untuk rekaman
 - Uji pengenalan saat pembuatan paket (suara sintetis): PhoWhisper medium dan Indonesia small benar seluruhnya; PhoWhisper small dan Indonesia medium masing-masing salah satu kata. Uji dengan rekaman nyata
 - Dalam mode server dengan server GPU, pengenalan suara dilakukan di server dan paket di komputer karyawan tidak dipakai
 
