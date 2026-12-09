@@ -623,6 +623,28 @@ Most staff computers cannot run the large models. The "meeting-room subtitle com
 
 **How far this was verified** (2026-12-08): unit tests (key, audio, queue, model eviction, statistics, capacity test, routes); the settings page driven in a browser with a fake model; the pre-release automated test on a clean Windows machine sends audio over HTTP to the real small model and runs a short capacity test (**the cloud test machine has no graphics card, so it measures CPU speed**). **Not verified yet**: speed and capacity on a real graphics card, whether RTX 50-series cards work, and two computers talking over a real company network. Please click "Test how many meetings this computer can serve at once" on that computer and tell us the result.
 
+### Renamed to “Lingu Meeting Translator”, with the helper Lingu (r39)
+
+**Name**: screens, the desktop shortcut, the Start menu and the Windows “Installed apps” entry now say “Lingu Meeting Translator” (Chinese 靈咕會議翻譯, Indonesian Penerjemah Rapat Lingu, Vietnamese Phiên dịch cuộc họp Lingu, Hindi Lingu मीटिंग अनुवादक). The purpose is to tell it apart from the group's own tools. Features and how you use them have not changed.
+
+**What did not change** (so computers on r38 or earlier update the usual way: small update, one-click update and the shared folder all work)
+
+- Installer and update file names: `PCG-Meeting-Translator-Setup-….exe`, `PCG-Update-….exe`, `PCG-GPU-Pack-….exe`
+- The install folder (`D:\PCG-live-whisper`), the settings file, where recordings and transcripts are kept
+- The GitHub project address and the file names in the company shared folder
+
+**After updating**
+
+- Desktop and Start menu shortcuts with the old name are removed and replaced by ones with the new name (the old names in all five languages are removed).
+- A shortcut a staff member copied elsewhere or pinned to the taskbar is not removed. It still works (it points to the same launcher) but keeps the old name and icon; ask them to pin it again.
+- Windows caches icons: the new icon sometimes appears only after signing out and in again.
+
+**Where Lingu appears**: next to the title on the staff page; on the subtitle page while nobody has spoken yet (it is replaced by subtitles as soon as they arrive, and is not shown in the black subtitle mode); in the tour and the “new version” dialog; the browser tab icon, the shortcuts and the installer. The IT settings page and the transcript page only have a small picture next to the title.
+
+**Image files**: in `group/lingu/` (PNG, about 0.5 MB in total), served at `/simple/lingu/lingu-*.png`. These pictures **need no password** (they are public, like the tab icon); the source IP restriction still applies. Only PNG files in that folder whose names start with `lingu-` are served; any other name returns 404.
+
+**How far this was verified** (2026-12-09): unit tests (the image route, every picture used by the pages exists, the installer script removes the old shortcuts and keeps the file names and AppId); the real pages with a stand-in engine driven in a browser (light and dark, Chinese, Indonesian, Vietnamese, phone width); on GitHub, a clean Windows machine compiles the installer, installs silently, runs the self-check and opens the pages. **Not yet seen on a real computer**: whether the old shortcuts are fully removed after updating from r38, and whether the new icon appears right away. Please check on the first computer you update.
+
 ## ③ Staff computers that need live subtitles
 
 ### Windows

@@ -629,6 +629,28 @@ Phần lớn máy tính của nhân viên không chạy nổi mô hình lớn. "
 
 **Đã kiểm chứng đến đâu** (2026-12-08): kiểm thử đơn vị (khóa, âm thanh, hàng chờ, bỏ mô hình, thống kê, đo sức tải, route); trang cài đặt được thao tác trong trình duyệt với mô hình giả; kiểm thử tự động trước khi phát hành trên Windows sạch gửi âm thanh qua HTTP tới mô hình small thật và chạy một lần đo sức tải ngắn (**máy thử trên đám mây không có card đồ họa nên chỉ đo được tốc độ CPU**). **Chưa kiểm chứng**: tốc độ và sức tải trên card đồ họa thật, dòng RTX 50 có dùng được không, và hai máy trao đổi qua mạng công ty thật. Xin hãy bấm "Test how many meetings this computer can serve at once" trên máy đó và cho chúng tôi biết kết quả.
 
+### Đổi tên thành “Phiên dịch cuộc họp Lingu”, cùng trợ lý nhỏ Lingu (r39)
+
+**Tên gọi**: giao diện, lối tắt trên màn hình, menu Start và mục “Ứng dụng đã cài đặt” của Windows nay mang tên “Phiên dịch cuộc họp Lingu” (tiếng Trung 靈咕會議翻譯, tiếng Anh Lingu Meeting Translator, tiếng Indonesia Penerjemah Rapat Lingu, tiếng Hindi Lingu मीटिंग अनुवादक). Mục đích là để phân biệt với các công cụ của chính tập đoàn. Tính năng và cách dùng không thay đổi.
+
+**Những gì không đổi** (vì vậy máy đang dùng r38 trở về trước vẫn cập nhật như cũ: gói cập nhật nhỏ, cập nhật một lần bấm và thư mục dùng chung đều dùng được)
+
+- Tên tệp cài đặt và tệp cập nhật: `PCG-Meeting-Translator-Setup-….exe`, `PCG-Update-….exe`, `PCG-GPU-Pack-….exe`
+- Thư mục cài đặt (`D:\PCG-live-whisper`), tệp cài đặt cấu hình, nơi lưu bản ghi âm và bản chép lời
+- Địa chỉ dự án GitHub và tên tệp trong thư mục dùng chung của công ty
+
+**Sau khi cập nhật**
+
+- Lối tắt trên màn hình và trong menu Start mang tên cũ sẽ bị xóa và thay bằng lối tắt tên mới (tên cũ của cả năm ngôn ngữ đều bị xóa).
+- Lối tắt mà nhân viên tự sao chép sang chỗ khác hoặc ghim trên thanh tác vụ sẽ không bị xóa. Lối tắt đó vẫn dùng được (trỏ đến cùng tệp khởi động) nhưng tên và biểu tượng vẫn là cũ; hãy nhờ nhân viên ghim lại.
+- Windows lưu bộ nhớ đệm biểu tượng: đôi khi phải đăng xuất rồi đăng nhập lại mới thấy biểu tượng mới.
+
+**Lingu xuất hiện ở đâu**: bên cạnh tiêu đề trang nhân viên; trên trang phụ đề khi chưa có ai nói (có phụ đề là nhường chỗ ngay, và không hiện ở chế độ phụ đề nền đen); trong phần hướng dẫn và cửa sổ “có phiên bản mới”; biểu tượng thẻ trình duyệt, lối tắt và màn hình cài đặt. Trang cài đặt IT và trang bản chép lời chỉ có hình nhỏ cạnh tiêu đề.
+
+**Tệp hình**: nằm trong `group/lingu/` (PNG, tổng khoảng 0,5 MB), được cung cấp tại `/simple/lingu/lingu-*.png`. Các hình này **không cần mật khẩu** (hình công khai, giống biểu tượng thẻ); giới hạn IP nguồn vẫn áp dụng. Chỉ cung cấp tệp PNG trong thư mục đó có tên bắt đầu bằng `lingu-`; tên khác luôn trả về 404.
+
+**Đã kiểm chứng đến đâu** (2026-12-09): kiểm thử đơn vị (đường dẫn hình, mọi hình mà các trang dùng đều tồn tại, tập lệnh cài đặt xóa lối tắt cũ, tên tệp và AppId không đổi); các trang thật với bộ máy thay thế được thao tác trong trình duyệt (sáng và tối, tiếng Trung, tiếng Indonesia, tiếng Việt, bề rộng điện thoại); trên GitHub, máy Windows sạch biên dịch bộ cài, cài đặt im lặng, chạy tự kiểm tra và mở các trang. **Chưa xem trên máy thật**: lối tắt cũ có được xóa sạch sau khi cập nhật từ r38 không, và biểu tượng mới có hiện ngay không. Vui lòng kiểm tra trên máy đầu tiên bạn cập nhật.
+
 ## ③ Máy nhân viên cần phụ đề trực tiếp
 
 ### Windows

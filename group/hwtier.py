@@ -157,7 +157,9 @@ def gpu_hint(base_dir, settings, now, gpus):
 #   3. 有顯示卡加速、沒有大的多語模型 → large-v3-turbo
 #   4. 雙核心的電腦、沒有 base → base
 # 3、4 只在「本機即時字幕模型」是自動時推薦（IT 指定了模型就照 IT 的）。
-LANG_PACKS = {"vi": ("phowhisper-small", "phowhisper-medium"), "id": ("whisper-id-small", "whisper-id-medium"),
+# （沒有顯示卡時推薦的, 有顯示卡時推薦的）；空字串＝不推薦。
+# 印尼文的 small 包：200 句實測（2026-12-09）是 14.3%，和內建的 14.9% 沒有差別，所以沒有顯示卡的電腦不再推薦它（r39）
+LANG_PACKS = {"vi": ("phowhisper-small", "phowhisper-medium"), "id": ("", "whisper-id-medium"),
               "hi": ("whisper-hi-small", "whisper-hi-medium")}
 ZH_GPU_PACK = "breeze-asr-25"
 

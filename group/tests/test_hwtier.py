@@ -14,7 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from group import hwtier, simple_routes  # noqa: E402
+from group import hwtier, model_bench, simple_routes  # noqa: E402
 
 
 def pick(phys, logical, gpu=False, packs=()):
@@ -191,6 +191,18 @@ class ModelHint(unittest.TestCase):
         self.assertEqual(self.hint(CPU2, "")["id"], "whisper-base")
         self.assertFalse(self.hint(CPU4, "zh")["show"])                             # 一般筆電說中文：內建的就好
         self.assertFalse(self.hint(CPU4, "")["show"])
+
+    def test_indonesian_small_pack_not_recommended_without_gpu(self):
+        """r39：200 句實測，印尼文 small 包（14.3%）和內建的（14.9%）沒有差別 → 沒有顯示卡不推薦；有顯示卡推薦 medium"""
+        cat = dict(CAT, **{"whisper-id-medium": {"id": "whisper-id-medium", "name": "ID MEDIUM", "size_mb": 740}})
+        self.assertFalse(self.hint(CPU4, "id", cat=cat)["show"])
+        self.assertEqual(self.hint(CPU2, "id", cat=cat)["id"], "whisper-base")       # 弱電腦照舊推薦比較快的
+        h = self.hint(GPU, "id", cat=cat)
+        self.assertEqual((h["id"], h["why"], h["lang"]), ("whisper-id-medium", "lang", "id"))
+        for lang, (cpu_pack, gpu_pack) in hwtier.LANG_PACKS.items():                 # 推薦的包都要有實測數字，而且比內建的好
+            for pid in (cpu_pack, gpu_pack):
+                if pid:
+                    self.assertLess(model_bench.RESULTS[pid][lang], model_bench.RESULTS["small"][lang] * 0.9, pid)
 
     def test_skips_installed_and_moves_to_next(self):
         vi = [{"id": "phowhisper-small", "type": "asr", "languages": ["vi"]}]

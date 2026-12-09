@@ -1,29 +1,24 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的 rN，發布流程才會附上；每次發布前更新這個檔",
- "release": "r38",
+ "release": "r39",
  "zh": [
-  "公司可以指定一台有顯示卡的電腦當「辨識伺服器」：其他電腦把聲音送去辨識，舊電腦也能用到比較準的模型（要 IT 設定）",
-  "那台電腦沒開機或太忙時，會自動改回用自己的電腦辨識，字幕不會斷",
-  "IT 設定頁：大模型的外部服務多一顆 Groq 按鈕"
+  "名稱改成「靈咕會議翻譯」，多了一位小幫手「靈咕」：戴耳機的貓頭鷹，幫大家聽、幫大家翻",
+  "功能和操作方式都沒有變；桌面捷徑會自動換成新名稱和新圖示"
  ],
  "en": [
-  "The company can set up one computer with a graphics card as a “recognition server”: other computers send audio to it, so older computers also get the more accurate models (IT sets this up)",
-  "When that computer is off or too busy, recognition switches back to your own computer automatically and subtitles keep going",
-  "IT settings: a Groq button was added to the external LLM services"
+  "The app is now called “Lingu Meeting Translator”, with a new helper, Lingu: an owl wearing a headset who listens and translates for everyone",
+  "Features and how you use them have not changed; the desktop shortcut switches to the new name and icon automatically"
  ],
  "id": [
-  "Perusahaan bisa menjadikan satu komputer berkartu grafis sebagai “server pengenalan”: komputer lain mengirim suara ke sana, sehingga komputer lama pun memakai model yang lebih akurat (diatur oleh IT)",
-  "Bila komputer itu mati atau terlalu sibuk, pengenalan otomatis kembali ke komputer Anda sendiri dan subtitle tidak berhenti",
-  "Pengaturan IT: tombol Groq ditambahkan pada layanan LLM eksternal"
+  "Nama aplikasi sekarang “Penerjemah Rapat Lingu”, dengan asisten kecil baru, Lingu: burung hantu berheadset yang membantu mendengarkan dan menerjemahkan",
+  "Fitur dan cara pakainya tidak berubah; pintasan desktop otomatis berganti ke nama dan ikon baru"
  ],
  "vi": [
-  "Công ty có thể dùng một máy có card đồ họa làm “máy chủ nhận dạng”: các máy khác gửi âm thanh đến đó, nên máy cũ cũng dùng được mô hình chính xác hơn (do IT cài đặt)",
-  "Khi máy đó tắt hoặc quá bận, việc nhận dạng tự chuyển về máy của bạn và phụ đề không dừng",
-  "Cài đặt IT: thêm nút Groq trong các dịch vụ LLM bên ngoài"
+  "Ứng dụng nay có tên “Phiên dịch cuộc họp Lingu”, cùng trợ lý nhỏ mới là Lingu: chú cú đeo tai nghe, giúp mọi người nghe và dịch",
+  "Tính năng và cách dùng không thay đổi; lối tắt trên màn hình tự đổi sang tên và biểu tượng mới"
  ],
  "hi": [
-  "कंपनी ग्राफ़िक्स कार्ड वाले एक कंप्यूटर को “रिकग्निशन सर्वर” बना सकती है: दूसरे कंप्यूटर आवाज़ वहाँ भेजते हैं, इसलिए पुराने कंप्यूटर भी ज़्यादा सटीक मॉडल इस्तेमाल कर पाते हैं (IT सेट करता है)",
-  "वह कंप्यूटर बंद हो या बहुत व्यस्त हो, तो रिकग्निशन अपने-आप आपके कंप्यूटर पर लौट आता है और सबटाइटल नहीं रुकते",
-  "IT सेटिंग: बाहरी LLM सेवाओं में Groq बटन जोड़ा गया"
+  "ऐप का नाम अब “Lingu मीटिंग अनुवादक” है, और एक नया छोटा सहायक जुड़ा है, Lingu: हेडसेट पहना उल्लू, जो सबके लिए सुनता और अनुवाद करता है",
+  "सुविधाएँ और इस्तेमाल का तरीका नहीं बदला; डेस्कटॉप शॉर्टकट अपने-आप नए नाम और नए आइकन में बदल जाता है"
  ]
 }

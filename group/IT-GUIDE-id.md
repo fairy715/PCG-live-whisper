@@ -625,6 +625,28 @@ Kebanyakan komputer karyawan tidak kuat menjalankan model besar. "Komputer subti
 
 **Sejauh mana sudah diverifikasi** (2026-12-08): uji unit (kunci, suara, antrean, pelepasan model, statistik, uji kapasitas, rute); halaman pengaturan dioperasikan di browser dengan model tiruan; uji otomatis sebelum rilis pada Windows bersih mengirim suara lewat HTTP ke model small asli dan menjalankan uji kapasitas singkat (**mesin uji di cloud tidak punya kartu grafis, jadi yang terukur adalah kecepatan CPU**). **Belum diverifikasi**: kecepatan dan kapasitas pada kartu grafis sungguhan, apakah seri RTX 50 bisa dipakai, dan dua komputer yang berkomunikasi lewat jaringan perusahaan sungguhan. Mohon klik "Uji berapa rapat yang bisa dilayani komputer ini sekaligus" di komputer itu dan beri tahu hasilnya.
 
+### Berganti nama menjadi “Penerjemah Rapat Lingu”, dengan asisten kecil Lingu (r39)
+
+**Nama**: tampilan, pintasan desktop, menu Start, dan entri “Aplikasi terinstal” di Windows sekarang bernama “Penerjemah Rapat Lingu” (Mandarin 靈咕會議翻譯, Inggris Lingu Meeting Translator, Vietnam Phiên dịch cuộc họp Lingu, Hindi Lingu मीटिंग अनुवादक). Tujuannya agar berbeda dari alat milik grup sendiri. Fitur dan cara pakainya tidak berubah.
+
+**Yang tidak berubah** (jadi komputer dengan r38 ke bawah diperbarui seperti biasa: pembaruan kecil, pembaruan satu klik, dan folder bersama tetap bisa dipakai)
+
+- Nama file penginstal dan pembaruan: `PCG-Meeting-Translator-Setup-….exe`, `PCG-Update-….exe`, `PCG-GPU-Pack-….exe`
+- Folder instalasi (`D:\PCG-live-whisper`), file pengaturan, lokasi rekaman dan transkrip
+- Alamat proyek GitHub dan nama file di folder bersama perusahaan
+
+**Setelah diperbarui**
+
+- Pintasan desktop dan menu Start dengan nama lama dihapus dan diganti dengan nama baru (nama lama dalam kelima bahasa dihapus).
+- Pintasan yang disalin karyawan ke tempat lain atau disematkan di taskbar tidak dihapus. Pintasan itu tetap berfungsi (menunjuk ke peluncur yang sama), tetapi nama dan ikonnya masih yang lama; minta karyawan menyematkannya ulang.
+- Windows menyimpan cache ikon: ikon baru kadang baru muncul setelah keluar lalu masuk lagi.
+
+**Di mana Lingu muncul**: di samping judul halaman karyawan; di halaman subtitle selama belum ada yang berbicara (langsung diganti subtitle begitu ada, dan tidak ditampilkan pada mode subtitle berlatar hitam); pada panduan dan jendela “versi baru”; ikon tab browser, pintasan, dan tampilan penginstal. Halaman pengaturan IT dan halaman transkrip hanya memuat gambar kecil di samping judul.
+
+**File gambar**: di `group/lingu/` (PNG, total sekitar 0,5 MB), disajikan di `/simple/lingu/lingu-*.png`. Gambar ini **tidak memerlukan kata sandi** (gambar publik, sama seperti ikon tab); pembatasan IP sumber tetap berlaku. Hanya file PNG di folder itu yang namanya diawali `lingu-` yang disajikan; nama lain selalu menghasilkan 404.
+
+**Sejauh mana sudah diverifikasi** (2026-12-09): uji unit (rute gambar, semua gambar yang dipakai halaman tersedia, skrip penginstal menghapus pintasan lama serta nama file dan AppId tidak berubah); halaman asli dengan mesin pengganti dioperasikan di browser (terang dan gelap, Mandarin, Indonesia, Vietnam, lebar ponsel); di GitHub, mesin Windows bersih mengompilasi penginstal, memasang secara senyap, menjalankan pemeriksaan mandiri, dan membuka halaman. **Belum dilihat di komputer sungguhan**: apakah pintasan lama terhapus bersih setelah diperbarui dari r38, dan apakah ikon baru langsung muncul. Mohon periksa di komputer pertama yang Anda perbarui.
+
 ## ③ Komputer karyawan yang perlu subtitle langsung
 
 ### Windows
