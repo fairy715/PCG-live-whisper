@@ -258,6 +258,22 @@ def _ws_error(e):
     return _err(0, f"{type(e).__name__}: {reason[:200]}")
 
 
+def _brief(msg):
+    """一則 Live API 的訊息 → 一行摘要（查問題用；聲音只記長度，不記內容）"""
+    bits = [k for k in msg if k != "serverContent"]
+    for k, v in (msg.get("serverContent") or {}).items():
+        if k.endswith("Transcription") and isinstance(v, dict):
+            bits.append(f"{k}={str(v.get('text') or '')[:30]!r}" + ("(finished)" if v.get("finished") else ""))
+        elif k == "modelTurn" and isinstance(v, dict):
+            parts = v.get("parts") or []
+            n = sum(len((p.get("inlineData") or {}).get("data") or "") for p in parts if isinstance(p, dict))
+            text = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+            bits.append(f"modelTurn(聲音 {n} 字元" + (f"，文字 {text[:30]!r}" if text else "") + "）")
+        else:
+            bits.append(f"{k}={json.dumps(v, ensure_ascii=False)[:40]}")
+    return " ".join(bits)
+
+
 def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
     pcm = pcm_of(wav)
     u = urlsplit(_root(cfg["url"]))
@@ -267,6 +283,8 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
 
     def left():
         return max(0.05, deadline - clock())
+
+    trace = cfg.get("trace") if isinstance(cfg.get("trace"), list) else None
 
     def run(bare):
         heard, said, ready, usage = [], [], False, None
@@ -286,12 +304,19 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
                     "mimeType": "audio/pcm;rate=16000",
                     "data": base64.b64encode(pcm[i:i + LIVE_PIECE]).decode("ascii")}}}))
             ws.send(json.dumps({"realtimeInput": {"audioStreamEnd": True}}))
+            sent, last = clock(), None                 # last＝最後一次收到文字的時間
             while True:
-                wait = min(left(), LIVE_GAP if heard else LIVE_QUIET)
+                # 口譯模型會一直送翻好的聲音（沒有文字的訊息）：安靜多久要看「多久沒有新的文字」，不是多久沒有訊息
+                quiet = clock() - (sent if last is None else last)
+                wait = min(left(), (LIVE_QUIET if last is None else LIVE_GAP) - quiet)
+                if wait <= 0:
+                    break                              # 沒有新的文字：說完了（或這一段沒有人說話）
                 try:
                     msg = _decode(ws.recv(timeout=wait))
                 except TimeoutError:
-                    break                              # 沒有新的訊息：說完了（或這一段沒有人說話）
+                    break
+                if trace is not None and len(trace) < 400:
+                    trace.append((round(clock() - sent, 2), _brief(msg)))
                 usage = msg.get("usageMetadata") or usage
                 sc = msg.get("serverContent") or {}
                 tin, tout = sc.get("inputTranscription") or {}, sc.get("outputTranscription") or {}
@@ -299,6 +324,8 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
                     heard.append(str(tin["text"]))
                 if tout.get("text"):
                     said.append(str(tout["text"]))
+                if tin.get("text") or tout.get("text"):
+                    last = clock()
                 if sc.get("turnComplete") or (tin.get("finished") and kind(cfg.get("model")) != "translate"):
                     break
                 if clock() >= deadline:

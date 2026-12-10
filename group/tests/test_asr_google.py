@@ -7,6 +7,7 @@ import base64
 import io
 import json
 import threading
+import time
 import unittest
 from urllib import error as uerr
 
@@ -154,9 +155,10 @@ class FakeLive:
     """本機的假 Live API：照 Google 的規則收設定、收聲音、回逐字稿"""
 
     def __init__(self, heard=("訂單", "星期五出貨"), said=("The order ships ", "on Friday"), reject=None, close_reason=None,
-                 silent=False):
+                 silent=False, chatter=False):
         from websockets.sync.server import serve
         self.heard, self.said, self.reject, self.close_reason, self.silent = heard, said, reject, close_reason, silent
+        self.chatter = chatter
         self.setups, self.keys, self.audio, self.paths = [], [], [], []
         self.srv = serve(self._handle, "127.0.0.1", 0)
         self.port = self.srv.socket.getsockname()[1]
@@ -201,6 +203,15 @@ class FakeLive:
             ws.send(json.dumps({"serverContent": {"modelTurn": {"parts": [{"inlineData": {"mimeType": "audio/pcm", "data": "AAAA"}}]}}}))
             for t in self.said:
                 ws.send(json.dumps({"serverContent": {"outputTranscription": {"text": t}}}))
+        if self.chatter:                       # 真的口譯模型：不說「這一輪結束」，翻好的聲音一直送
+            try:
+                for _ in range(80):
+                    ws.send(json.dumps({"serverContent": {"modelTurn": {"parts": [
+                        {"inlineData": {"mimeType": "audio/pcm", "data": "AAAA"}}]}}}))
+                    time.sleep(0.1)
+            except Exception:  # noqa: BLE001
+                pass
+            return
         ws.send(json.dumps({"serverContent": {"turnComplete": True}, "usageMetadata": {"totalTokenCount": 77}}))
         try:
             ws.recv(timeout=2)
@@ -266,6 +277,20 @@ class Live(unittest.TestCase):
         t0 = time.time()
         self.assertEqual(asr_google.post(self.cfg("gemini-3.5-live-translate-preview"), WAV, "zh", None, timeout=10), {"text": ""})
         self.assertLess(time.time() - t0, 5)
+
+    def test_sound_without_words_does_not_keep_it_waiting(self):
+        """口譯模型不說「這一輪結束」、翻好的聲音一直送：看的是多久沒有新的文字，不是多久沒有訊息
+        （實測 2026-12-10：原本每一句都等到逾時，60 秒）"""
+        self.srv = FakeLive(chatter=True)
+        trace = []
+        t0 = time.time()
+        out = asr_google.post(dict(self.cfg("gemini-4-live-translate"), trace=trace), WAV, "zh", None, timeout=30)
+        self.assertLess(time.time() - t0, 4)
+        self.assertEqual((out["text"], out["translation"]), ("訂單星期五出貨", "The order ships on Friday"))
+        kinds = " ".join(text for _t, text in trace)
+        self.assertIn("inputTranscription='訂單'", kinds)
+        self.assertIn("modelTurn(聲音 4 字元）", kinds)
+        self.assertNotIn("AAAA", kinds)                                                  # 聲音的內容不記
 
     def test_bad_key_and_quota(self):
         self.srv = FakeLive(close_reason="API key not valid. Please pass a valid API key.")

@@ -109,6 +109,15 @@ class Report(unittest.TestCase):
 class CloudApi(unittest.TestCase):
     """0.10.0：雲端的語音辨識（Google）也能一起比。這裡不連網路，送出去的那一段用替身"""
 
+    def test_trace_lines_fold_repeats(self):
+        lines = b.trace_lines([(0.1, "inputTranscription='訂單'"), (0.2, "modelTurn(聲音 960 字元）"),
+                               (0.3, "modelTurn(聲音 1280 字元）"), (0.4, "modelTurn(聲音 640 字元）"),
+                               (2.0, "turnComplete=true usageMetadata")])
+        self.assertEqual(lines, ["  0.10s inputTranscription='訂單'", "  0.20s modelTurn(聲音 960 字元） ×3",
+                                 "  2.00s turnComplete=true usageMetadata"])
+        self.assertEqual(b.trace_lines([]), [])
+        self.assertEqual(len(b.trace_lines([(i, f"a{'b' * i}") for i in range(60)], limit=5)), 6)
+
     def test_cloud_models_run_only_when_named_and_need_a_key(self):
         import os
         apis = [m for m in b.MODELS if m.get("api")]

@@ -68,7 +68,8 @@ MODELS = [
      "api": "gemini-3.5-transcribe-live", "langs": "*"},
 ]
 API_KEY_ENV = "PCG_BENCH_GOOGLE_KEY"
-API_RETRIES = 4               # 用量到上限（429）時最多等幾次
+API_RETRIES = 2               # 用量到上限（429）時最多等幾次
+API_MAX_WAIT = 65.0           # 一次最多等幾秒（免費額度多半是「每分鐘幾次」，等一分鐘就夠）
 API_MAX_FAIL = 8              # 一種語言連續失敗這麼多句就不再送（金鑰不對、模型不能用：不要白白送幾十句）
 
 
@@ -248,6 +249,25 @@ def load_ascend(n):
 
 # ─── 模型 ───────────────────────────────────────────────────
 
+def trace_lines(trace, limit=40):
+    """Live API 一句話收到的訊息 → 幾行摘要：連續一樣的併成一行（口譯模型一句會回幾十則聲音）"""
+    out, prev, n, t_first = [], None, 0, 0.0
+
+    def flush():
+        if prev is not None:
+            out.append(f"{t_first:6.2f}s {prev}" + (f" ×{n}" if n > 1 else ""))
+
+    for t, text in trace or []:
+        key = re.sub(r"\d+", "#", text)
+        if prev is not None and key == re.sub(r"\d+", "#", prev):
+            n += 1
+            continue
+        flush()
+        prev, n, t_first = text, 1, t
+    flush()
+    return out[:limit] + ([f"…（還有 {len(out) - limit} 行）"] if len(out) > limit else [])
+
+
 class ApiModel:
     """雲端的語音辨識 API：每一句送出去、拿回文字。記下失敗幾句、口譯模型順便翻的前幾句"""
 
@@ -259,7 +279,7 @@ class ApiModel:
             import asr_google
         self.cfg = {"url": asr_google.URL, "model": model, "key": key}
         self._api, self._sender, self._sleep = asr_api, sender or asr_api.post, sleep
-        self.failed, self.streak, self.errors, self.translations = 0, 0, [], []
+        self.failed, self.streak, self.errors, self.translations, self.calls = 0, 0, [], [], 0
 
     def transcribe(self, audio, lang):
         if self.streak >= API_MAX_FAIL:
@@ -268,17 +288,28 @@ class ApiModel:
         wav = self._api.wav_bytes(audio)
         for attempt in range(API_RETRIES + 1):
             try:
-                data = self._sender(self.cfg, wav, "zh" if lang == "zh-en" else lang, None, 60)
+                t0 = time.time()
+                first = self.calls < 3            # 前幾句把原始回應印出來：第一次接一個新的服務時看得出哪裡不對
+                cfg = dict(self.cfg, trace=[]) if first else self.cfg
+                data = self._sender(cfg, wav, "zh" if lang == "zh-en" else lang, None, 30)
                 self.streak = 0
+                self.calls += 1
+                if first:
+                    log(f"   [回應 {time.time() - t0:.1f} 秒] " + json.dumps(data, ensure_ascii=False)[:300])
+                    for line in trace_lines(cfg["trace"]):
+                        log("      " + line)
                 if data.get("translation") and len(self.translations) < 5:
                     self.translations.append(str(data["translation"]))
                 return str(data.get("text") or "").strip()
             except Exception as e:  # noqa: BLE001
                 if getattr(e, "limited", False) and attempt < API_RETRIES:
-                    self._sleep(min(120.0, float(getattr(e, "retry_after", None) or 30.0)))
+                    wait = min(API_MAX_WAIT, float(getattr(e, "retry_after", None) or 30.0))
+                    log(f"   [用量上限] 等 {wait:.0f} 秒再送（第 {attempt + 1} 次）：{str(e)[:160]}")
+                    self._sleep(wait)
                     continue
                 self.failed += 1
                 self.streak += 1
+                log(f"   [沒有回應] {type(e).__name__}: {str(e)[:300]}")
                 if len(self.errors) < 5:
                     self.errors.append(f"{type(e).__name__}: {str(e)[:300]}")
                 return ""
