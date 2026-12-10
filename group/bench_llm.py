@@ -221,11 +221,21 @@ def urlopen(req, timeout=None, **kw):
         ms = int((time.time() - t0) * 1000)
         _note_limits(r.headers)
         try:
-            use = _usage(json.loads(data))
+            obj = json.loads(data)
+            use = _usage(obj)
         except ValueError:
-            use = {}
-        STATS["calls"].append({"ms": ms, **use})
+            obj, use = {}, {}
+        STATS["calls"].append({"ms": ms, **use, **_reply(obj)})
         return _Body(data, r.headers, getattr(r, "status", 200))
+
+
+def _reply(obj):
+    """模型這一次回了什麼（原文）、為什麼停（finish_reason）：結果怪的時候才知道是哪裡壞了"""
+    try:
+        ch = obj["choices"][0]
+        return {"reply": str(ch["message"].get("content") or "")[:6000], "finish": str(ch.get("finish_reason") or "")}
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return {}
 
 
 def load_product():
@@ -254,6 +264,11 @@ def _since(mark):
     return {"ms": sum(c["ms"] for c in calls), "calls": len(calls), "blocked": STATS["429"] - mark[1],
             "tok_in": sum(c.get("in") or 0 for c in calls), "tok_out": sum(c.get("out") or 0 for c in calls),
             "think_tokens": sum(c.get("think_tokens") or 0 for c in calls)}
+
+
+def _replies(mark):
+    """這段時間模型每一次的原始回答"""
+    return [{"finish": c.get("finish", ""), "reply": c.get("reply", "")} for c in STATS["calls"][mark[0]:]]
 
 
 def _translator(t, model, host, port, direction):
@@ -328,7 +343,8 @@ def run_live(t, model, host, port, log=print):
                 text, err = "", f"{type(e).__name__}: {e}"
             got = livenotes.parse(text) if text else None
             use = _since(m)
-            rounds.append({"ok": got is not None, "error": err, "raw": text[:2000], **use})
+            rounds.append({"ok": got is not None, "error": err, "raw": text[:2000],
+                           "finish": "、".join(r["finish"] for r in _replies(m) if r["finish"]), **use})
             if got is not None:
                 notes = livenotes.merge(notes, got, part[-1]["id"], lang, valid={ln["id"] for ln in part})
         log(f"  即時紀要（{LANG_NAME[lang]}）：{sum(r['ok'] for r in rounds)}/{len(rounds)} 次格式正確，"
@@ -354,7 +370,8 @@ def run_notes(t, model, host, port, log=print):
     log(f"  會議紀錄：{len(segs)} 段、{use['calls']} 次請求、{time.time() - t0:.0f} 秒；"
         f"埋的 {len(found)} 件事抓到 {sum(found.values())} 件；{items}")
     return {"ok": True, "segments": len(segs), "items": items, "chapters": len(pub.get("chapters") or []),
-            "found": found, "markdown": md, "wall_s": round(time.time() - t0, 1), **use}
+            "found": found, "markdown": md, "wall_s": round(time.time() - t0, 1),
+            "replies": _replies(m), **use}
 
 
 def run_think(t, model, host, port, log=print):
@@ -436,7 +453,9 @@ def report(res):
                   x["text"] or "（沒有結果）", "```", ""]
             for r in x["rounds"]:
                 if not r["ok"]:
-                    L += ["格式不對或失敗的那一次：" + (r["error"] or _cell(r["raw"])[:400]), ""]
+                    L += ["格式不對或失敗的那一次"
+                          + (f"（模型停下來的原因：{r['finish']}）" if r.get("finish") else "") + "：", "",
+                          "```", r["error"] or r["raw"], "```", ""]
     if res.get("notes"):
         n = res["notes"]
         L += ["## 會後的會議紀錄", ""]
@@ -448,6 +467,11 @@ def report(res):
                   "| 逐字稿裡埋的事 | 會議紀錄有沒有提到 |", "|---|---|"]
             L += [f"| {k} | {'有' if v else '**沒有**'} |" for k, v in n["found"].items()]
             L += ["", "（用關鍵字粗略比對，寫對寫錯要看下面的全文）", "", "---", "", n["markdown"], ""]
+            if n.get("replies"):
+                L += ["---", "", "### 模型每一次的原始回答", ""]
+                for i, r in enumerate(n["replies"], 1):
+                    L += [f"第 {i} 次" + (f"（停下來的原因：{r['finish']}）" if r["finish"] else "") + "：", "",
+                          "```", r["reply"] or "（空的）", "```", ""]
     return "\n".join(L)
 
 

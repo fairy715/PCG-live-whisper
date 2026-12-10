@@ -66,7 +66,7 @@ class Fake(BaseHTTPRequestHandler):
                     text = s["zh"]
                 elif prompt.rstrip().endswith(s["zh"]):
                     text = s["en"].replace("4500123456", "45001")      # 故意把單號弄錯一句
-        self._send(200, {"choices": [{"message": {"content": text, "reasoning": "x" * 40}}],
+        self._send(200, {"choices": [{"message": {"content": text, "reasoning": "x" * 40}, "finish_reason": "stop"}],
                          "usage": {"prompt_tokens": 300, "completion_tokens": 50,
                                    "completion_tokens_details": {"reasoning_tokens": 30}}})
 
@@ -135,6 +135,8 @@ class Bench(unittest.TestCase):
         self.assertTrue(all(r["ok"] for x in live for r in x["rounds"]))
         self.assertIn("160", live[0]["text"])
         self.assertIsNone(live[0]["notes"]["todos"][0]["at"])      # 大模型亂填的句子編號要拿掉
+        self.assertEqual(live[0]["rounds"][0]["finish"], "stop")
+        self.assertIn("summary", b.STATS["calls"][-1]["reply"])     # 模型的原始回答有記下來
         think = b.run_think(self.t, "m1", self.host, self.port, log=logs.append)
         self.assertFalse(think[0]["ok"])
         self.assertIn("HTTP 400", think[0]["error"])
@@ -148,6 +150,19 @@ class Bench(unittest.TestCase):
         md = b.report(res)
         for want in ("id2zh", "zh2en", "即時紀要", "x-ratelimit-limit-tokens", "少了 4500123456", "思考模式"):
             self.assertIn(want, md)
+        # 結果怪的時候要看得到模型原本回了什麼：格式壞掉的即時紀要、會議紀錄每一次的回答
+        bad = {"lang": "zh", "text": "", "notes": None,
+               "rounds": [{"ok": False, "error": "", "raw": '{"summary":"壞掉的' + "字" * 600, "finish": "length", "ms": 1}]}
+        res["live"] = [bad]
+        res["notes"] = {"ok": True, "segments": 1, "calls": 1, "wall_s": 1.0, "tok_in": 1, "tok_out": 1, "blocked": 0,
+                        "found": {"決定：x": False}, "markdown": "（空）",
+                        "replies": [{"finish": "stop", "reply": '{"decisions": []}'}, {"finish": "", "reply": ""}]}
+        md = b.report(res)
+        self.assertIn("模型停下來的原因：length", md)
+        self.assertIn("字" * 600, md)                                # 不再只印前 400 個字
+        self.assertIn('第 1 次（停下來的原因：stop）', md)
+        self.assertIn('{"decisions": []}', md)
+        self.assertIn("（空的）", md)
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "r.md").write_text(md, encoding="utf-8")
 
