@@ -6,6 +6,8 @@
 
 集團版的即時字幕與會議紀錄工具，以 [jt-live-whisper](https://github.com/jasoncheng7115/jt-live-whisper)（原作者 Jason Cheng，Apache-2.0）為基礎，加上**印尼文、越南文、印地語**，以及給同仁用的簡易畫面、離線安裝檔與 IT 設定頁。
 
+[![靈咕會議翻譯：開會聽不懂？靈咕幫你聽、幫你翻。](group/docs/promo/lingu-promo-zh.jpg)](https://github.com/fairy715/PCG-live-whisper/releases/latest)
+
 ## 下載
 
 | 要下載什麼 | 連結 | 誰需要 |
@@ -29,6 +31,16 @@
 
 點圖片下載影片（MP4，1920×1080，約 15 MB），可以直接放到 Teams、LINE 或簡報裡。
 配樂是程式合成的原創音樂（`group/docs/promo/music_ad.py`），沒有版權問題；影片由 `promo-3d.html`（three.js 的 3D 場景，靈咕的模型也在裡面）逐格產生（`render-webgl.js`，做法寫在檔案開頭）。
+
+### 宣傳圖片（橫式、直式，圖上有下載用的 QR Code）
+
+| 橫式（16:9，3840×2160） | 直式（A4 比例，2480×3508） |
+|---|---|
+| <a href="group/docs/promo/lingu-promo-zh.jpg"><img src="group/docs/promo/lingu-promo-zh.jpg" alt="靈咕會議翻譯宣傳圖（橫式）" width="520"></a> | <a href="group/docs/promo/lingu-promo-zh-portrait.jpg"><img src="group/docs/promo/lingu-promo-zh-portrait.jpg" alt="靈咕會議翻譯宣傳圖（直式）" width="230"></a> |
+| 放簡報、Teams 貼文、會議室螢幕 | 列印張貼（A4 用 300 dpi 印剛好滿版）、手機轉傳 |
+
+點圖片看原圖，再按右鍵另存。圖上的 **QR Code 掃了會開「[最新版發布頁](https://github.com/fairy715/PCG-live-whisper/releases/latest)」**：它永遠指到最新的一版，所以出新版不用重做圖。安裝檔是給 Windows 電腦用的，用手機掃只是打開下載頁，可以把網址轉給自己，再到電腦上下載。
+要改文字或重做：`group/docs/promo/image-src/`（兩個 HTML 加 `render-image.js`，做法寫在檔案開頭；重做時會自動檢查 QR Code 掃不掃得出來）。圖上的印尼文、越南文例句還沒請母語同仁看過。
 
 ## 功能
 

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-tc/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-tc/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-tc/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-tc/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-devanagari/500.css">
+<style>
+:root{--navy:#0a1330;--navy2:#111f52;--blue:#4c9cf5;--sky:#8cc4ff;--mint:#5eeaa8;--orange:#f6ad3c;--ink:#eaf1ff;--mute:#a9b8dc}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{font-family:"Inter","Noto Sans TC","Noto Sans Devanagari",sans-serif;color:var(--ink);
+  background:
+    radial-gradient(900px 620px at 76% 30%,rgba(76,156,245,.34),transparent 62%),
+    radial-gradient(700px 520px at 96% 92%,rgba(94,234,168,.16),transparent 60%),
+    radial-gradient(900px 700px at 4% 104%,rgba(76,156,245,.20),transparent 60%),
+    linear-gradient(135deg,#091129 0%,#0d1a44 52%,#10235c 100%);
+  position:relative}
+.grid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1.4px,transparent 1.6px);background-size:36px 36px;
+  mask-image:linear-gradient(100deg,transparent 30%,#000 75%);-webkit-mask-image:linear-gradient(100deg,transparent 30%,#000 75%)}
+
+/* 左：名稱、標語、三個重點 */
+.left{position:absolute;left:118px;top:92px;width:960px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--mint);box-shadow:0 0 18px var(--mint)}
+.brand b{font-size:34px;font-weight:700;letter-spacing:.04em}
+.brand span{font-size:21px;font-weight:500;color:var(--mute);letter-spacing:.02em;padding-left:16px;border-left:2px solid rgba(255,255,255,.22)}
+h1{margin-top:66px;font-size:89px;line-height:1.2;white-space:nowrap;font-weight:900;letter-spacing:.01em}
+h1 em{font-style:normal;background:linear-gradient(92deg,#8cc4ff 0%,#5eeaa8 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin-top:38px;font-size:31px;font-weight:500;color:#cfdcfb;letter-spacing:.02em}
+.sub i{font-style:normal;color:var(--mint);margin:0 14px;opacity:.9}
+.feats{margin-top:72px;display:flex;flex-direction:column;gap:38px}
+.feat{display:flex;align-items:center;gap:26px}
+.ico{flex:none;width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(140,196,255,.24),rgba(140,196,255,.08));border:1.5px solid rgba(140,196,255,.36)}
+.ico svg{width:40px;height:40px;stroke:#bfe0ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat b{display:block;font-size:33px;font-weight:700;letter-spacing:.02em}
+.feat span{display:block;margin-top:6px;font-size:24px;font-weight:400;color:var(--mute)}
+
+/* 右：靈咕＋字幕面板 */
+.glow{position:absolute;left:1232px;top:84px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(140,196,255,.42),transparent 72%)}
+.lingu{position:absolute;z-index:3;left:1284px;top:62px;height:486px;filter:drop-shadow(0 26px 34px rgba(3,8,26,.55))}
+.wave{position:absolute;top:250px;display:flex;gap:9px;align-items:center}
+.wave i{display:block;width:8px;border-radius:5px;background:var(--mint);opacity:.85}
+.wave.l{left:1172px}.wave.r{left:1744px}
+.panel{position:absolute;left:1132px;top:522px;width:696px;border-radius:30px;padding:30px 36px 34px;
+  background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.22);
+  box-shadow:0 30px 70px rgba(2,6,22,.5),inset 0 1px 0 rgba(255,255,255,.22);backdrop-filter:blur(14px)}
+.live{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:500;color:var(--mint)}
+.live .d{width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.src{margin-top:18px;font-size:35px;font-weight:700;line-height:1.38;letter-spacing:.02em}
+.tr{margin-top:20px;display:flex;flex-direction:column;gap:15px;padding-top:20px;border-top:1.5px solid rgba(255,255,255,.16)}
+.row{display:flex;gap:16px;align-items:flex-start}
+.tag{flex:none;width:44px;margin-top:3px;padding:4px 0;border-radius:9px;font-size:16px;font-weight:700;text-align:center;letter-spacing:.04em;color:#07122e}
+.t-id{background:#ffc66b}.t-vi{background:#8cc4ff}.t-en{background:#5eeaa8}
+.row p{font-size:23.5px;line-height:1.42;font-weight:500;color:#e3ecff}
+
+/* 下載的 QR Code */
+.qr{position:absolute;left:872px;top:668px;width:204px;padding:16px 16px 12px;border-radius:24px;background:#fff;box-shadow:0 22px 50px rgba(2,6,22,.5);text-align:center}
+.qr img{display:block;width:172px;height:172px}
+.qr b{display:block;margin-top:10px;font-size:21px;font-weight:700;color:#0a1330;letter-spacing:.04em}
+.qr span{display:block;margin-top:1px;font-size:15.5px;font-weight:500;color:#4a5a86}
+/* 下：語言 */
+.foot{position:absolute;left:118px;right:92px;bottom:52px;display:flex;align-items:center;justify-content:space-between}
+.langs{display:flex;gap:12px;align-items:center}
+.langs small{font-size:21px;color:var(--mute);margin-right:8px;font-weight:500}
+.chip{padding:9px 20px;border-radius:999px;font-size:21px;font-weight:600;background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.2)}
+.url{font-size:21px;font-weight:500;color:var(--mute);letter-spacing:.02em}
+</style></head><body>
+<div class="grid"></div>
+
+<div class="left">
+  <div class="brand"><i class="dot"></i><b>靈咕會議翻譯</b><span>Lingu Meeting Translator</span></div>
+  <h1>開會聽不懂？<br><em>靈咕幫你聽、幫你翻。</em></h1>
+  <div class="sub">即時字幕<i>＋</i>會議紀錄<i>｜</i>一般筆電就能用</div>
+  <div class="feats">
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M6.5 10.5h6M6.5 13.8h11M9 20.5h6"/></svg></div>
+      <div><b>對方一開口，字幕就出來</b><span>原文和翻譯一起看，Teams、Zoom、現場會議都能用</span></div></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.2 8.2h1.6v1.6h-1.6zM12.6 11.4h1.4v1.4h-1.4zM10.2 13.8h1.6v1.6h-1.6zM11 18.6h2"/></svg></div>
+      <div><b>手機掃一下，各看各的語言</b><span>一台電腦收音，大家用手機看字幕，不用安裝</span></div></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 12.2h6M10 15.4h6M10 18.2h3.5"/></svg></div>
+      <div><b>開完會，紀錄也好了</b><span>每一場自動留逐字稿，還能整理成會議紀錄</span></div></div>
+  </div>
+</div>
+
+<div class="glow"></div>
+<div class="wave l"><i style="height:22px"></i><i style="height:46px"></i><i style="height:30px"></i><i style="height:60px"></i><i style="height:26px"></i></div>
+<div class="wave r"><i style="height:26px"></i><i style="height:56px"></i><i style="height:34px"></i><i style="height:48px"></i><i style="height:20px"></i></div>
+<img class="lingu" src="lingu-hi.png" alt="">
+<div class="panel">
+  <div class="live"><i class="d"></i>字幕進行中</div>
+  <div class="src">這批貨下週三出貨，請先確認數量。</div>
+  <div class="tr">
+    <div class="row"><span class="tag t-id">ID</span><p>Barang ini dikirim Rabu depan, mohon konfirmasi jumlahnya dulu.</p></div>
+    <div class="row"><span class="tag t-vi">VI</span><p>Lô hàng này sẽ xuất vào thứ Tư tuần sau, vui lòng xác nhận số lượng trước.</p></div>
+    <div class="row"><span class="tag t-en">EN</span><p>This batch ships next Wednesday. Please confirm the quantity first.</p></div>
+  </div>
+</div>
+
+<div class="qr"><img src="qr.svg" alt=""><b>掃描下載</b><span>最新版安裝檔</span></div>
+
+<div class="foot">
+  <div class="langs"><small>支援</small><span class="chip">中文</span><span class="chip">English</span><span class="chip">Bahasa Indonesia</span><span class="chip">Tiếng Việt</span><span class="chip">हिन्दी</span></div>
+  <div class="url">github.com/fairy715/PCG-live-whisper</div>
+</div>
+</body></html>

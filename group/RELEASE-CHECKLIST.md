@@ -18,6 +18,7 @@
 | 安裝說明（4 種語言） | `group/安裝說明.md`、`group/INSTALL-GUIDE-*.md`：安裝或更新步驟有變時 |
 | `SECURITY.md` | 跟安全有關的變更、原作者新的安全公告 |
 | 廣告影片 | `group/docs/promo/`（3D 立體版：`promo-3d.html`＋`render-webgl.js`，筆電螢幕上貼的是 `ui-*.png`；檔名 `Lingu-ad-*.mp4`）：同仁頁面的畫面有變時重拍 `ui-*.png` 並重新產生影片（先逐像素比對，沒變就不用）。這一版有同仁看得到的新功能、但不在廣告拍到的畫面裡時，問使用者要不要加一段（r24 的聲音測試就是這樣加的）；影片長度變了要一起改 README 的秒數與封面右下角的時間 |
+| 宣傳圖片 | `group/docs/promo/lingu-promo-zh.jpg`（橫式）、`lingu-promo-zh-portrait.jpg`（直式），原始檔在 `group/docs/promo/image-src/`（`render-image.js` 開頭有做法）。圖上的 QR Code 指到「最新版發布頁」，出新版不用重做；產品名稱、標語、三個賣點、支援的語言或下載網址有變時才重做，重做後確認 README 最上面與「宣傳圖片」那一段顯示的是新圖 |
 
 ## 3. 檢查
 - `python3 -m unittest discover -s group/tests`
