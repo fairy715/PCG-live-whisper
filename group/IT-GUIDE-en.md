@@ -226,6 +226,23 @@ When live subtitles and recordings run on the staff computer's CPU (local mode, 
   - Tested on 2026-11-18 against a simulated server (including 429); not yet tested with a real Groq key
 - Tested on 2026-11-18 against a simulated API server; not yet tested with a real OpenAI key, so press "Test connection" when you first set it up
 
+#### Connecting Google (Gemini API, 0.10.0)
+
+IT settings page → "Speech recognition API" → press "**Google**": the address becomes `https://generativelanguage.googleapis.com/v1beta`; paste a key from [Google AI Studio](https://aistudio.google.com/apikey) and press "Test connection". Google's API is not OpenAI-compatible, so the program talks to it separately (`group/asr_google.py`); everything else (splitting, falling back to this computer, pausing at the usage limit) works as above.
+
+| Model | What it is | Good to know |
+|---|---|---|
+| `gemini-3.5-transcribe` (default, recommended) | Built for speech recognition | One request per piece of audio |
+| `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Live interpreter (speech in, translated speech out) | Can be used for recognition: the program keeps only "what it heard". **But for every piece it also generates translated speech and bills for it** (its most expensive part, which we do not use), and each piece opens its own connection, so it is slower. Google now lists the 3.5 version as legacy; its successor is `gemini-4-live-translate` |
+| `gemini-3.5-transcribe-live` | Live transcription | Also one connection per piece |
+
+- **Audio is sent to Google**: always shown as "leaves the company" (even if "This is a service inside the company" is ticked). On the free tier Google may use what you send to improve its products; use a paid key for real meetings and do not use it for confidential ones.
+- Requests carry `store=false` (asking Google not to keep the piece as a retrievable record); the key goes in a header, never in the address.
+- The language hint and glossary terms are sent too; if Google rejects those fields the program drops them and sends again (and stops sending them).
+- Subtitles are still translated by the usual translation engine; the interpreter's own translation is not used.
+- **How far this was verified** (2026-12-10): field names follow the source of Google's official Python SDK (google-genai 3.9.0); tested against a local fake server (HTTP and WebSocket, wrong key, usage limit, silence). **Not yet run with a real Google key** — press "Test connection" the first time.
+- **Comparing with Whisper**: GitHub → Actions → "語音辨識模型比較" (speech model comparison), set `models` to `whisper-large-v3-turbo,google-transcribe,google-live-translate`. First add the secret `LLM_BENCH_KEY_GEMINI` (the Google key) under Settings → Secrets and variables → Actions; only sentences from public datasets are sent.
+
 ### Glossary (names and terms, r23)
 
 Company names, sites, system names and people are often misheard or mistranslated by general models. After you fill in "**Glossary**" on the IT settings page:

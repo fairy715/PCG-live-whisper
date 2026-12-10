@@ -81,7 +81,7 @@ class Report(unittest.TestCase):
 
     def test_candidates_run_only_when_named_and_say_where_they_come_from(self):
         """候選模型（還沒做成模型包）：平常「全部」不跑，--models 指名才跑；每一個都要寫來源與原版 Whisper"""
-        cands = [m for m in b.MODELS if m.get("candidate")]
+        cands = [m for m in b.MODELS if m.get("candidate") and not m.get("api")]
         self.assertTrue(cands)
         for m in cands:
             self.assertTrue(m["id"].startswith("cand-"), m["id"])      # 流程看到 cand- 才裝轉檔工具
@@ -104,6 +104,78 @@ class Report(unittest.TestCase):
         (root / "model.bin").write_bytes(b"x")
         self.assertEqual(b.ct2_dir(root), root)
 
+
+
+class CloudApi(unittest.TestCase):
+    """0.10.0：雲端的語音辨識（Google）也能一起比。這裡不連網路，送出去的那一段用替身"""
+
+    def test_cloud_models_run_only_when_named_and_need_a_key(self):
+        import os
+        apis = [m for m in b.MODELS if m.get("api")]
+        self.assertEqual({m["id"] for m in apis}, {"google-transcribe", "google-live-translate",
+                                                   "google-live-translate-4", "google-transcribe-live"})
+        for m in apis:
+            self.assertTrue(m.get("candidate"), m["id"])                # 平常「全部」不跑：聲音會送到公司以外、要金鑰
+            self.assertTrue(m["id"].startswith("google-"))
+        old = os.environ.pop(b.API_KEY_ENV, None)
+        try:
+            with self.assertRaises(RuntimeError):
+                b.open_model(apis[0], "x")
+            os.environ[b.API_KEY_ENV] = "K"
+            model, done = b.open_model(apis[0], "x")
+            self.assertEqual(model.cfg, {"url": "https://generativelanguage.googleapis.com/v1beta",
+                                         "model": "gemini-3.5-transcribe", "key": "K"})
+        finally:
+            os.environ.pop(b.API_KEY_ENV, None)
+            if old is not None:
+                os.environ[b.API_KEY_ENV] = old
+
+    def test_api_model_retries_limits_and_counts_failures(self):
+        import numpy as np
+        from group import asr_api
+        calls, slept = [], []
+        script = [asr_api.ApiError(429, "quota", 7), {"text": " 你好 ", "translation": "Hello"},
+                  asr_api.ApiError(401, "bad key")]
+
+        def sender(cfg, wav, lang, prompt, timeout):
+            calls.append((cfg["model"], lang, wav[:4]))
+            r = script.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+
+        m = b.ApiModel("gemini-3.5-live-translate-preview", "K", sender=sender, sleep=slept.append)
+        audio = np.zeros(1600, np.float32)
+        self.assertEqual(b.transcribe(m, audio, "zh-en"), "你好")        # 429：等伺服器說的秒數再送一次
+        self.assertEqual(slept, [7.0])
+        self.assertEqual(calls[-1], ("gemini-3.5-live-translate-preview", "zh", b"RIFF"))
+        self.assertEqual(m.translations, ["Hello"])
+        self.assertEqual(b.transcribe(m, audio, "zh"), "")               # 金鑰不對：不重試，記一筆
+        self.assertEqual((m.failed, m.streak), (1, 1))
+        self.assertIn("bad key", m.errors[0])
+        m.streak = b.API_MAX_FAIL                                        # 連續失敗太多：不再送
+        n = len(calls)
+        self.assertEqual(b.transcribe(m, audio, "zh"), "")
+        self.assertEqual((len(calls), m.failed), (n, 2))
+
+    def test_report_says_how_many_did_not_answer(self):
+        res = {"n": 2, "skipped": [], "sets": {"zh": {"count": 2, "seconds": 10.0, "rows": [
+            {"id": "google-transcribe", "name": "Google（API）", "rate": 50.0, "err": 5, "total": 10, "rtf": 0.2, "failed": 1},
+            {"id": "w", "name": "Whisper", "rate": 10.0, "err": 1, "total": 10, "rtf": 1.5}]}}}
+        md = b.report_md(res)
+        self.assertIn("| Google（API）（1 句沒有回應） | 50.0% |", md)
+        self.assertIn("| Whisper | 10.0% |", md)
+        self.assertIn("名稱有（API）的是雲端服務", md)
+
+    def test_workflows_use_only_the_chosen_key(self):
+        root = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        asr = (root / "asr-benchmark.yml").read_text(encoding="utf-8")
+        self.assertIn("PCG_BENCH_GOOGLE_KEY: ${{ secrets.LLM_BENCH_KEY_GEMINI }}", asr)
+        self.assertIn('case "$IN_MODELS" in *google-*)', asr)
+        llm = (root / "llm-benchmark.yml").read_text(encoding="utf-8")
+        # 選 gemini 而那一把沒設定時，不可以退回另一家的金鑰（會把別家的金鑰送到 Google）
+        self.assertNotIn("secrets.LLM_BENCH_KEY_GEMINI || secrets.LLM_BENCH_KEY }}", llm)
+        self.assertIn("inputs.key != 'gemini' && secrets.LLM_BENCH_KEY || ''", llm)
 
 if __name__ == "__main__":
     unittest.main()

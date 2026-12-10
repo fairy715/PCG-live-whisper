@@ -56,7 +56,20 @@ MODELS = [
      "repo": "Dafisns/whisper-turbo-multilingual-cf-ct2", "base": "openai/whisper-large-v3-turbo", "langs": ("id", "en")},
     {"id": "cand-breeze-26", "name": "候選：Breeze ASR 26（聯發科，台語）", "candidate": True,
      "repo": "MediaTek-Research/Breeze-ASR-26", "base": "openai/whisper-large-v2", "langs": ("zh", "zh-en")},
+    # ── 雲端的語音辨識 API（0.10.0）：和同仁電腦上的程式同一段（group/asr_api.py → asr_google.py）。聲音會送到 Google，
+    #    所以只用公開資料集；要金鑰（環境變數 PCG_BENCH_GOOGLE_KEY），要跑請在 --models 指名 ──
+    {"id": "google-transcribe", "name": "Google Gemini 3.5 Transcribe（API）", "candidate": True,
+     "api": "gemini-3.5-transcribe", "langs": "*"},
+    {"id": "google-live-translate", "name": "Google Gemini 3.5 Live Translate（API，只算它聽到的字）", "candidate": True,
+     "api": "gemini-3.5-live-translate-preview", "langs": "*"},
+    {"id": "google-live-translate-4", "name": "Google Gemini 4 Live Translate（API，只算它聽到的字）", "candidate": True,
+     "api": "gemini-4-live-translate", "langs": "*"},
+    {"id": "google-transcribe-live", "name": "Google Gemini 3.5 Transcribe Live（API）", "candidate": True,
+     "api": "gemini-3.5-transcribe-live", "langs": "*"},
 ]
+API_KEY_ENV = "PCG_BENCH_GOOGLE_KEY"
+API_RETRIES = 4               # 用量到上限（429）時最多等幾次
+API_MAX_FAIL = 8              # 一種語言連續失敗這麼多句就不再送（金鑰不對、模型不能用：不要白白送幾十句）
 
 
 def log(*a):
@@ -235,8 +248,51 @@ def load_ascend(n):
 
 # ─── 模型 ───────────────────────────────────────────────────
 
+class ApiModel:
+    """雲端的語音辨識 API：每一句送出去、拿回文字。記下失敗幾句、口譯模型順便翻的前幾句"""
+
+    def __init__(self, model, key, sender=None, sleep=time.sleep):
+        try:                                  # 和這個專案其他地方用同一份模組（錯誤型別才對得上）
+            from group import asr_api, asr_google
+        except ImportError:                   # 直接執行 python group/bench_asr.py 時
+            import asr_api
+            import asr_google
+        self.cfg = {"url": asr_google.URL, "model": model, "key": key}
+        self._api, self._sender, self._sleep = asr_api, sender or asr_api.post, sleep
+        self.failed, self.streak, self.errors, self.translations = 0, 0, [], []
+
+    def transcribe(self, audio, lang):
+        if self.streak >= API_MAX_FAIL:
+            self.failed += 1
+            return ""
+        wav = self._api.wav_bytes(audio)
+        for attempt in range(API_RETRIES + 1):
+            try:
+                data = self._sender(self.cfg, wav, "zh" if lang == "zh-en" else lang, None, 60)
+                self.streak = 0
+                if data.get("translation") and len(self.translations) < 5:
+                    self.translations.append(str(data["translation"]))
+                return str(data.get("text") or "").strip()
+            except Exception as e:  # noqa: BLE001
+                if getattr(e, "limited", False) and attempt < API_RETRIES:
+                    self._sleep(min(120.0, float(getattr(e, "retry_after", None) or 30.0)))
+                    continue
+                self.failed += 1
+                self.streak += 1
+                if len(self.errors) < 5:
+                    self.errors.append(f"{type(e).__name__}: {str(e)[:300]}")
+                return ""
+        return ""
+
+
 def open_model(spec, work):
     """→ (WhisperModel, 用完要呼叫的清理函式)。模型包：從我們的發布頁下載、驗證、解開（跟同仁電腦上的程式同一段）"""
+    if spec.get("api"):
+        import os
+        key = os.environ.get(API_KEY_ENV, "").strip()
+        if not key:
+            raise RuntimeError(f"沒有金鑰（環境變數 {API_KEY_ENV}；在 GitHub 是 Secrets 裡的 LLM_BENCH_KEY_GEMINI）")
+        return ApiModel(spec["api"], key), (lambda: None)
     from faster_whisper import WhisperModel
     if spec.get("hf"):
         return WhisperModel(spec["hf"], device="cpu", compute_type="int8"), (lambda: None)
@@ -287,6 +343,8 @@ def fetch_repo(spec, work):
 
 
 def transcribe(model, audio, lang):
+    if isinstance(model, ApiModel):
+        return model.transcribe(audio, lang)
     segs, _ = model.transcribe(audio, language="zh" if lang == "zh-en" else lang, beam_size=5,
                                condition_on_previous_text=False, vad_filter=False)
     return "".join(s.text for s in segs).strip()
@@ -297,14 +355,16 @@ def transcribe(model, audio, lang):
 def report_md(res):
     lines = ["# 語音辨識模型比較（公開資料集）", "",
              f"每種語言 {res['n']} 句；錯誤率＝錯的字（中文）或詞（其他語言）÷ 標準答案的字／詞數，越低越好。",
-             "在 GitHub 的機器上用 CPU 跑，「慢幾倍」是辨識花的時間 ÷ 聲音長度，不代表有顯示卡時的速度。", ""]
+             "在 GitHub 的機器上用 CPU 跑，「慢幾倍」是辨識花的時間 ÷ 聲音長度，不代表有顯示卡時的速度。",
+             "名稱有（API）的是雲端服務：那一欄是「送出去到拿回文字」的時間 ÷ 聲音長度（含網路、含達到用量上限時的等待）。", ""]
     for lang, d in res["sets"].items():
         if not d.get("rows"):
             continue
         lines += [f"## {LANG_NAME.get(lang, lang)}", "", f"{d['count']} 句、共 {d['seconds']:.0f} 秒", "",
                   "| 模型 | 錯誤率 | 錯／總數 | CPU 上慢幾倍 |", "|---|---|---|---|"]
         for r in sorted(d["rows"], key=lambda x: (x["rate"] is None, x["rate"])):
-            lines.append(f"| {r['name']} | {r['rate']}% | {r['err']}／{r['total']} | {r['rtf']:.2f} |")
+            note = f"（{r['failed']} 句沒有回應）" if r.get("failed") else ""
+            lines.append(f"| {r['name']}{note} | {r['rate']}% | {r['err']}／{r['total']} | {r['rtf']:.2f} |")
         lines.append("")
     if res.get("skipped"):
         lines += ["## 沒有跑成的", ""] + [f"- {x}" for x in res["skipped"]] + [""]
@@ -375,6 +435,15 @@ def main(argv=None):
             d = res["sets"][lang]
             d["rows"].append({"id": spec["id"], "name": spec["name"], "rate": rate, "err": err, "total": total,
                               "rtf": spent / max(1.0, d["seconds"])})
+            if isinstance(model, ApiModel):
+                # API 沒回來的句子算成整句錯（沒有答案）：一定要寫出來，不然錯誤率會被誤會成「聽錯」
+                d["rows"][-1]["failed"] = model.failed
+                if model.failed:
+                    res["skipped"].append(f"{spec['name']}（{lang}）有 {model.failed} 句沒有回應，這幾句算成整句錯："
+                                          + "；".join(model.errors[:2]))
+                if model.translations:
+                    d.setdefault("translations", {})[spec["id"]] = model.translations
+                model.failed, model.streak, model.errors, model.translations = 0, 0, [], []
             d["samples"][spec["id"]] = [h for _, h in pairs[:5]]
             d.setdefault("refs", [r for r, _ in pairs[:5]])
             log(f"   {lang}：錯誤率 {rate}%（{err}／{total}），花了 {spent:.0f} 秒")
@@ -394,6 +463,8 @@ def main(argv=None):
             log(f"[答案] {ref}")
             for mid, hyps in d["samples"].items():
                 log(f"  {mid}: {hyps[i] if i < len(hyps) else ''}")
+        for mid, trs in (d.get("translations") or {}).items():
+            log(f"  {mid} 順便翻譯的前幾句：" + " ｜ ".join(trs))
     return 0 if any(d.get("rows") for d in res["sets"].values()) else 1
 
 

@@ -227,6 +227,23 @@ IT 設定頁的「**語音辨識 API**」可以把語音辨識交給 OpenAI 相�
   - 2026-11-18 用模擬的伺服器測過（含 429）；還沒有用真的 Groq 金鑰測
 - 2026-11-18 用模擬的 API 伺服器測過；還沒有用真的 OpenAI 金鑰測，第一次設定請先按「測試連線」
 
+#### 接 Google（Gemini API，0.10.0）
+
+IT 設定頁 →「語音辨識 API」→ 按「**Google**」：網址會填成 `https://generativelanguage.googleapis.com/v1beta`，再貼上 [Google AI Studio](https://aistudio.google.com/apikey) 的金鑰、按「測試連線」。Google 不是 OpenAI 相容的寫法，程式另外接（`group/asr_google.py`），其餘（切段、失敗改回本機、用量上限暫停）和上面一樣。
+
+| 模型 | 是什麼 | 要知道的事 |
+|---|---|---|
+| `gemini-3.5-transcribe`（預設，建議） | 專門做語音辨識 | 一段聲音一次請求 |
+| `gemini-3.5-live-translate-preview`、`gemini-4-live-translate` | 即時口譯（聲音進、翻譯好的聲音出） | 可以用來辨識：程式只取「它聽到了什麼」。**但它每一段都會產生翻譯好的語音並計費**（它最貴的部分，我們用不到）；每一段要另開一條連線，比較慢。3.5 版 Google 已列為舊型號，接替的是 `gemini-4-live-translate` |
+| `gemini-3.5-transcribe-live` | 即時轉錄 | 和口譯模型一樣每一段另開連線 |
+
+- **聲音會送到 Google**：一律標示為「送出公司」（勾了「這是公司內部的服務」也一樣）。用免費額度時，Google 可以拿送出去的內容改進產品；正式開會請用付費的金鑰，機密會議請不要用。
+- 請求帶 `store=false`（請 Google 不要把這一段保存成可以再取回的紀錄）；金鑰放在標頭，不放在網址。
+- 語言提示與詞庫的詞會一起送；Google 不接受這些欄位時，程式會自動拿掉再送一次（之後就不再帶）。
+- 字幕的翻譯仍然由原本的翻譯引擎做；口譯模型順便翻的那一句不採用。
+- **驗證到哪裡**（2026-12-10）：欄位名稱照 Google 官方 Python SDK（google-genai 3.9.0）的原始碼；用本機的假伺服器測過（HTTP 與 WebSocket、金鑰不對、用量上限、沒有人說話）。**還沒有用真的 Google 金鑰跑過**，第一次設定請先按「測試連線」。
+- **和 Whisper 比**：GitHub → Actions →「語音辨識模型比較」，`models` 填 `whisper-large-v3-turbo,google-transcribe,google-live-translate`。要先在 Settings → Secrets and variables → Actions 新增 `LLM_BENCH_KEY_GEMINI`（Google 的金鑰）；送出去的只有公開資料集的句子。
+
 ### 詞庫（專有名詞，r23）
 
 公司名、廠區、系統名稱、人名這些詞，一般的模型常聽錯或亂翻。IT 設定頁的「**詞庫**」填好以後：

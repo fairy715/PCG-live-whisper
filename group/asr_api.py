@@ -4,6 +4,8 @@ IT 設定頁填「網址、金鑰、模型」之後，語音辨識改交給這�
   - OpenAI（https://api.openai.com/v1，付費，聲音會送出公司）
   - Groq（https://api.groq.com/openai/v1，Whisper large-v3；有免費額度、有用量上限，聲音會送出公司；r26）
   - 公司內部的辨識服務（RTX Spark、其他團隊架的 OpenAI 相容伺服器；聲音留在公司內）
+  - Google（https://generativelanguage.googleapis.com/v1beta，付費或免費額度，聲音會送出公司；0.10.0）：
+    Google 不是 OpenAI 相容的寫法，post／list_models 會轉給 group/asr_google.py
 主程式（translate_meeting.py 的 _FwModel）把切好的每一段聲音送過來；API 連不上、金鑰不對時那一段改回這台電腦辨識，字幕不會斷。
 這個檔只做 HTTP 與格式轉換，主程式與 IT 設定頁的「測試連線」共用。
 """
@@ -16,6 +18,11 @@ import wave
 from urllib import error as _uerr
 from urllib import request as _ureq
 from urllib.parse import urlsplit
+
+try:
+    from group import asr_google
+except ImportError:                     # 有些地方把 group/ 直接放進搜尋路徑（import asr_api）
+    import asr_google
 
 DEFAULT_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-transcribe"
@@ -54,6 +61,9 @@ class ApiError(Exception):
         return self.status in (401, 403, 404)
 
 
+asr_google.ApiError = ApiError          # Google 那邊出錯也丟同一種錯誤（主程式只認這一種）
+
+
 def clean_url(url):
     url = str(url or "").strip().rstrip("/")
     for tail in ("/audio/transcriptions", "/audio"):
@@ -71,6 +81,8 @@ def default_model(url):
         host, port = "", None
     if port == PCG_PORT and _private_host(host):
         return PCG_MODEL                    # 公司內網、靈咕會議翻譯的連接埠：另一台電腦開的辨識伺服器
+    if host == asr_google.HOST:
+        return asr_google.DEFAULT_MODEL     # 0.10.0：Google（Gemini API）
     return GROQ_MODEL if host == "groq.com" or host.endswith(".groq.com") else DEFAULT_MODEL
 
 
@@ -89,6 +101,8 @@ def _private_host(host):
 
 def scope(url, internal=False):
     """聲音送到哪裡："internal"（公司內部：內部 IP、主機名稱，或 IT 勾了「這是公司內部的服務」）／"external" """
+    if asr_google.is_google(url):
+        return "external"                   # Google 一定是公司以外，就算勾了「這是公司內部的服務」
     try:
         host = urlsplit(clean_url(url)).hostname
     except ValueError:
@@ -138,6 +152,8 @@ def _multipart(fields, wav):
 
 def post(cfg, wav, language=None, prompt=None, timeout=20, fmt="json", opener=None):
     """送一段 WAV，回傳 API 的 JSON（dict）。cfg：{"url", "model", "key"}。出錯丟 ApiError"""
+    if asr_google.is_google(cfg.get("url")):        # 0.10.0：Google 沒有 /audio/transcriptions，另外接（group/asr_google.py）
+        return asr_google.post(cfg, wav, language, prompt, timeout, opener=opener)
     body, ctype = _multipart({"model": cfg.get("model") or default_model(cfg.get("url")), "response_format": fmt,
                               "language": LANGS.get(language or "", ""), "prompt": (prompt or "")[:800]}, wav)
     req = _ureq.Request(clean_url(cfg["url"]) + "/audio/transcriptions", data=body, method="POST")
@@ -236,6 +252,8 @@ def speech_like(name):
 def list_models(cfg, timeout=10, opener=None):
     """伺服器上有哪些模型（OpenAI 相容的 GET /models；r36）：IT 設定頁用選的，不用自己打模型名稱。
     名稱像語音辨識的排前面，其餘照伺服器給的順序。查不到（沒有這支 API、金鑰不對、連不上）回 []"""
+    if asr_google.is_google(cfg.get("url")):
+        return asr_google.list_models(cfg, timeout, opener)
     req = _ureq.Request(clean_url(cfg.get("url")) + "/models", method="GET")
     req.add_header("Accept", "application/json")
     req.add_header("User-Agent", "pcg-meeting-translator")

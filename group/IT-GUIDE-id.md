@@ -226,6 +226,23 @@ Saat subtitle langsung dan rekaman diproses di CPU komputer karyawan (mode lokal
   - Diuji pada 2026-11-18 dengan server simulasi (termasuk 429); belum diuji dengan kunci Groq asli
 - Diuji pada 2026-11-18 dengan server API tiruan; belum diuji dengan kunci OpenAI asli, jadi tekan "Uji koneksi" saat pertama kali mengatur
 
+#### Menghubungkan Google (Gemini API, 0.10.0)
+
+Halaman pengaturan IT → "API pengenalan suara" → tekan "**Google**": alamat menjadi `https://generativelanguage.googleapis.com/v1beta`; tempel kunci dari [Google AI Studio](https://aistudio.google.com/apikey) lalu tekan "Uji koneksi". API Google tidak kompatibel dengan OpenAI, jadi program menghubunginya secara terpisah (`group/asr_google.py`); hal lain (pemotongan, kembali ke komputer ini saat gagal, jeda saat batas pemakaian) sama seperti di atas.
+
+| Model | Apa itu | Yang perlu diketahui |
+|---|---|---|
+| `gemini-3.5-transcribe` (bawaan, disarankan) | Khusus pengenalan suara | Satu permintaan untuk tiap potongan suara |
+| `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Penerjemah lisan langsung (suara masuk, suara terjemahan keluar) | Bisa dipakai untuk pengenalan: program hanya mengambil "apa yang didengarnya". **Tetapi untuk tiap potongan ia juga membuat suara terjemahan dan tetap ditagih** (bagian termahalnya, yang tidak kita pakai), dan tiap potongan membuka koneksi sendiri sehingga lebih lambat. Versi 3.5 kini digolongkan Google sebagai model lama; penggantinya `gemini-4-live-translate` |
+| `gemini-3.5-transcribe-live` | Transkripsi langsung | Juga satu koneksi per potongan |
+
+- **Suara dikirim ke Google**: selalu ditandai "keluar dari perusahaan" (walaupun "Ini layanan di dalam perusahaan" dicentang). Pada kuota gratis Google boleh memakai kiriman Anda untuk memperbaiki produknya; pakai kunci berbayar untuk rapat sungguhan dan jangan dipakai untuk rapat rahasia.
+- Permintaan membawa `store=false` (meminta Google tidak menyimpan potongan itu sebagai catatan yang bisa diambil lagi); kunci ditaruh di header, tidak di alamat.
+- Petunjuk bahasa dan istilah glosarium ikut dikirim; kalau Google menolak kolom itu, program membuangnya lalu mengirim ulang (dan tidak mengirimnya lagi).
+- Subtitle tetap diterjemahkan oleh mesin terjemahan yang biasa; terjemahan dari model penerjemah lisan tidak dipakai.
+- **Sejauh mana sudah diverifikasi** (2026-12-10): nama kolom mengikuti kode sumber SDK Python resmi Google (google-genai 3.9.0); diuji dengan server tiruan lokal (HTTP dan WebSocket, kunci salah, batas pemakaian, tidak ada suara). **Belum dijalankan dengan kunci Google yang asli** — tekan "Uji koneksi" saat pertama kali mengatur.
+- **Membandingkan dengan Whisper**: GitHub → Actions → "語音辨識模型比較" (perbandingan model pengenalan suara), isi `models` dengan `whisper-large-v3-turbo,google-transcribe,google-live-translate`. Tambahkan dulu secret `LLM_BENCH_KEY_GEMINI` (kunci Google) di Settings → Secrets and variables → Actions; yang dikirim hanya kalimat dari dataset publik.
+
 ### Glosarium (nama dan istilah, r23)
 
 Nama perusahaan, lokasi pabrik, nama sistem, dan nama orang sering salah dengar atau salah terjemah oleh model umum. Setelah "**Glosarium**" di halaman Pengaturan IT diisi:

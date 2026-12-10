@@ -36,6 +36,9 @@ jobs:
       IN_ASCEND: ${{ inputs.ascend }}
       PYTHONUTF8: "1"
       HF_HUB_DISABLE_TELEMETRY: "1"
+      # 0.10.0：要比 Google 的雲端辨識（models 指名 google-transcribe、google-live-translate…）時用的金鑰。
+      # 放在 Settings → Secrets and variables → Actions，名稱 LLM_BENCH_KEY_GEMINI（不要寫進任何檔案）。送出去的只有公開資料集的句子
+      PCG_BENCH_GOOGLE_KEY: ${{ secrets.LLM_BENCH_KEY_GEMINI }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,7 +51,7 @@ jobs:
       - name: 安裝套件
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg      # FLEURS 的聲音檔要用 ffmpeg 轉
-          python -m pip install --quiet faster-whisper huggingface_hub opencc-python-reimplemented pyarrow numpy fastapi
+          python -m pip install --quiet faster-whisper huggingface_hub opencc-python-reimplemented pyarrow numpy fastapi websockets
           # 候選模型（還沒做成模型包的）要當場轉檔：指名跑 cand-* 時才裝轉檔工具（torch 很大）
           case "$IN_MODELS" in *cand-*)
             python -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
@@ -57,6 +60,9 @@ jobs:
       - name: 比較
         run: |
           case "$IN_N" in ''|*[!0-9]*) IN_N=40 ;; esac
+          case "$IN_MODELS" in *google-*)
+            if [ -z "$PCG_BENCH_GOOGLE_KEY" ]; then echo "::error::要比 Google 的模型，請先設定金鑰：Settings → Secrets and variables → Actions → New repository secret，名稱 LLM_BENCH_KEY_GEMINI"; exit 1; fi ;;
+          esac
           python group/bench_asr.py --out bench --langs "$IN_LANGS" --n "$IN_N" --models "$IN_MODELS" --ascend "$IN_ASCEND"
       - name: 結果寫進摘要
         if: always()

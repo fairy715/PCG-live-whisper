@@ -41,7 +41,8 @@ jobs:
       IN_MODELS: ${{ inputs.models }}
       IN_ONLY: ${{ inputs.only }}
       IN_PACE: ${{ inputs.pace }}
-      JTLW_LLM_API_KEY: ${{ inputs.key == 'gemini' && secrets.LLM_BENCH_KEY_GEMINI || secrets.LLM_BENCH_KEY }}
+      # 選哪一把就只用那一把：那一把沒設定時是空的（下面會擋下來），不可以退回另一家的金鑰——那會把別家的金鑰送給不相干的伺服器
+      JTLW_LLM_API_KEY: ${{ inputs.key == 'gemini' && secrets.LLM_BENCH_KEY_GEMINI || (inputs.key != 'gemini' && secrets.LLM_BENCH_KEY || '') }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
