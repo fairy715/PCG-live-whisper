@@ -344,7 +344,7 @@ Catatan: halaman pengaturan IT tersedia dalam bahasa Indonesia: pilih **Bahasa I
 
 ### Paket GPU NVIDIA (komputer karyawan dengan kartu NVIDIA)
 
-- Halaman rilis juga berisi "Paket GPU NVIDIA" (tag `gpu-cuda12-v…`, sekitar 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
+- "Paket GPU NVIDIA" dirilis terpisah dan tidak ada di antara file rilis terbaru aplikasi: [unduh langsung](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) (sekitar 670 MB) · [keterangan](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1) (tag `gpu-cuda12-v…`). Isinya: CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Hanya untuk kartu NVIDIA (GeForce, RTX, MX); grafis Intel dan AMD tidak didukung
 - Memerlukan Lingu Meeting Translator r13 atau lebih baru dan driver NVIDIA yang mendukung CUDA 12 (kira-kira 2023 ke atas)
 - Dipasang ke `gpu\cuda12` di folder Lingu Meeting Translator; pemasangan ulang aplikasi atau pembaruan kecil tidak menghapusnya; cukup dipasang sekali

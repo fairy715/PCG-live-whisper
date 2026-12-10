@@ -342,7 +342,7 @@ Many computers: IT first puts `catalog.json` and the `*.zip` files you need from
 
 ### NVIDIA GPU pack (staff computers with an NVIDIA card)
 
-- The release page also has the "NVIDIA GPU pack" (tag `gpu-cuda12-v…`, about 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
+- The "NVIDIA GPU pack" is released separately and is not among the files of the latest app release: [direct download](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) (about 670 MB) · [details](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1) (tag `gpu-cuda12-v…`). Contents: CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Only for NVIDIA cards (GeForce, RTX, MX); Intel and AMD graphics are not supported
 - Needs Lingu Meeting Translator r13 or newer and an NVIDIA driver that supports CUDA 12 (roughly 2023 or later)
 - Installed into `gpu\cuda12` in the Lingu Meeting Translator folder; reinstalling the app or small updates never remove it; install once

@@ -344,7 +344,7 @@ Nhiều máy: IT đặt trước `catalog.json` và các tệp `*.zip` cần dù
 
 ### Gói tăng tốc GPU NVIDIA (máy nhân viên có card NVIDIA)
 
-- Trang phát hành còn có "Gói tăng tốc GPU NVIDIA" (tag `gpu-cuda12-v…`, khoảng 670 MB): CUDA 12 cuBLAS, cuDNN 9, NVRTC
+- "Gói tăng tốc GPU NVIDIA" được phát hành riêng và không nằm trong các tệp của bản phát hành mới nhất: [tải trực tiếp](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) (khoảng 670 MB) · [chi tiết](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1) (tag `gpu-cuda12-v…`). Nội dung: CUDA 12 cuBLAS, cuDNN 9, NVRTC
 - Chỉ dùng cho card NVIDIA (GeForce, RTX, MX); không hỗ trợ đồ họa Intel và AMD
 - Cần Lingu Meeting Translator r13 trở lên và driver NVIDIA hỗ trợ CUDA 12 (khoảng năm 2023 trở về sau)
 - Cài vào `gpu\cuda12` trong thư mục Lingu Meeting Translator; cài lại ứng dụng hay gói cập nhật nhỏ đều không xóa; chỉ cần cài một lần

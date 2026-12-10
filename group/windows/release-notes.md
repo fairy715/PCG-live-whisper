@@ -9,6 +9,8 @@
 | 第一次安裝 | `{FULL}`（約 {FULL_MB} MB） |
 | 已經裝過，要更新 | {PATCH_LINE} |
 | `.sha256` 檔 | 不用下載（給 IT 核對檔案用，見「四、更新」） |
+| 有 NVIDIA 顯示卡，想讓辨識更快 | 另外裝一次 [NVIDIA GPU 加速包](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe)（約 670 MB，[說明頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1)）。它不在這一頁的 Assets 裡；主程式更新後不用重裝 |
+| 其他語音模型（越南文、印地語、大模型） | 不用下載：在 IT 設定頁的「模型管理」安裝（不能上網的電腦見[模型包發布頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/model-packs)） |
 
 ## 一、下載
 
@@ -68,6 +70,8 @@
 | First installation | `{FULL}` (about {FULL_MB} MB) |
 | Already installed, updating | {PATCH_LINE_EN} |
 | `.sha256` file | No need to download (for IT to check files, see "4. Update") |
+| NVIDIA graphics card, want faster recognition | Install the [NVIDIA GPU pack](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) once (about 670 MB, [details](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1)). It is not among the Assets on this page; no need to reinstall it after updating the app |
+| Other speech models (Vietnamese, Hindi, large models) | No download needed: install them under "Model management" on the IT settings page (for computers without internet see the [model packs page](https://github.com/fairy715/PCG-live-whisper/releases/tag/model-packs)) |
 
 ## 1. Download
 

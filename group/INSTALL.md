@@ -343,7 +343,7 @@ Sukabumi | Suka Bumi
 
 ### NVIDIA GPU 加速包（有 NVIDIA 顯示卡的同仁電腦）
 
-- 發布頁另外有「NVIDIA GPU 加速包」（標籤 `gpu-cuda12-v…`，約 670 MB）：CUDA 12 的 cuBLAS、cuDNN 9、NVRTC
+- 「NVIDIA GPU 加速包」是另外發布的，不在最新版那一頁的檔案裡：[直接下載](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe)（約 670 MB）· [說明頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1)（標籤 `gpu-cuda12-v…`）。內容：CUDA 12 的 cuBLAS、cuDNN 9、NVRTC
 - 只有 NVIDIA 顯示卡（GeForce、RTX、MX）用得到；Intel、AMD 顯示卡不適用
 - 需要 靈咕會議翻譯 r13 以上、NVIDIA 驅動支援 CUDA 12（約 2023 年以後的驅動）
 - 裝到 靈咕會議翻譯資料夾的 `gpu\cuda12`，主程式重裝、小更新包都不會刪；只要裝一次

@@ -6,7 +6,14 @@
 
 集團版的即時字幕與會議紀錄工具，以 [jt-live-whisper](https://github.com/jasoncheng7115/jt-live-whisper)（原作者 Jason Cheng，Apache-2.0）為基礎，加上**印尼文、越南文、印地語**，以及給同仁用的簡易畫面、離線安裝檔與 IT 設定頁。
 
-**下載**：[最新版](https://github.com/fairy715/PCG-live-whisper/releases/latest) ·
+## 下載
+
+| 要下載什麼 | 連結 | 誰需要 |
+|---|---|---|
+| **主程式** | [最新版發布頁](https://github.com/fairy715/PCG-live-whisper/releases/latest) | 每一台電腦：第一次安裝用完整安裝檔，已經裝過用小更新包 |
+| **NVIDIA GPU 加速包** | [直接下載（約 670 MB）](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) · [說明頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1) | 只有 NVIDIA 顯示卡的電腦需要。裝一次就好，主程式更新後不用重裝。它是另外發布的，**不在最新版那一頁的檔案裡** |
+| **語音模型包** | [模型包發布頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/model-packs) | 通常不用自己下載：IT 設定頁「模型管理」按「安裝」就會抓。不能上網的電腦才從這裡下載，放到公司共用資料夾 |
+
 **安裝說明**：[中文](group/安裝說明.md) · [English](group/INSTALL-GUIDE-en.md) · [Bahasa Indonesia](group/INSTALL-GUIDE-id.md) · [Tiếng Việt](group/INSTALL-GUIDE-vi.md) ·
 **怎麼用**：[使用情境](group/使用情境.md)（[English](group/USE-CASES-en.md) · [Bahasa Indonesia](group/USE-CASES-id.md) · [Tiếng Việt](group/USE-CASES-vi.md)）：線上課雙向翻譯、同一間會議室、手機看字幕、會後會議紀錄 ·
 **IT 必讀**：架構與設定、模型包、GPU 加速包（[中文](group/INSTALL.md) · [English](group/IT-GUIDE-en.md) · [Bahasa Indonesia](group/IT-GUIDE-id.md) · [Tiếng Việt](group/IT-GUIDE-vi.md)） ·
