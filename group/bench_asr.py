@@ -280,6 +280,7 @@ class ApiModel:
         self.cfg = {"url": asr_google.URL, "model": model, "key": key}
         self._api, self._sender, self._sleep = asr_api, sender or asr_api.post, sleep
         self.failed, self.streak, self.errors, self.translations, self.calls = 0, 0, [], [], 0
+        self.shown = {}
 
     def transcribe(self, audio, lang):
         if self.streak >= API_MAX_FAIL:
@@ -289,14 +290,17 @@ class ApiModel:
         for attempt in range(API_RETRIES + 1):
             try:
                 t0 = time.time()
-                first = self.calls < 3            # 前幾句把原始回應印出來：第一次接一個新的服務時看得出哪裡不對
+                first = self.shown.get(lang, 0) < 2   # 每種語言前兩句把原始回應印出來：接新的服務時看得出哪裡不對
                 cfg = dict(self.cfg, trace=[]) if first else self.cfg
                 data = self._sender(cfg, wav, "zh" if lang == "zh-en" else lang, None, 30)
                 self.streak = 0
                 self.calls += 1
                 if first:
-                    log(f"   [回應 {time.time() - t0:.1f} 秒] " + json.dumps(data, ensure_ascii=False)[:300])
-                    for line in trace_lines(cfg["trace"]):
+                    self.shown[lang] = self.shown.get(lang, 0) + 1
+                    brief = {k: v for k, v in data.items() if k != "usage"}
+                    log(f"   [回應 {time.time() - t0:.1f} 秒，聲音 {len(audio) / 16000:.1f} 秒] "
+                        + json.dumps(brief, ensure_ascii=False)[:600])
+                    for line in trace_lines(cfg["trace"], limit=12 if self.shown[lang] > 1 else 40):
                         log("      " + line)
                 if data.get("translation") and len(self.translations) < 5:
                     self.translations.append(str(data["translation"]))

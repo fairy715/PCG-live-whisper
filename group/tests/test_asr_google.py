@@ -155,10 +155,10 @@ class FakeLive:
     """本機的假 Live API：照 Google 的規則收設定、收聲音、回逐字稿"""
 
     def __init__(self, heard=("訂單", "星期五出貨"), said=("The order ships ", "on Friday"), reject=None, close_reason=None,
-                 silent=False, chatter=False):
+                 silent=False, chatter=False, done_only=False):
         from websockets.sync.server import serve
         self.heard, self.said, self.reject, self.close_reason, self.silent = heard, said, reject, close_reason, silent
-        self.chatter = chatter
+        self.chatter, self.done_only = chatter, done_only
         self.setups, self.keys, self.audio, self.paths = [], [], [], []
         self.srv = serve(self._handle, "127.0.0.1", 0)
         self.port = self.srv.socket.getsockname()[1]
@@ -203,6 +203,13 @@ class FakeLive:
             ws.send(json.dumps({"serverContent": {"modelTurn": {"parts": [{"inlineData": {"mimeType": "audio/pcm", "data": "AAAA"}}]}}}))
             for t in self.said:
                 ws.send(json.dumps({"serverContent": {"outputTranscription": {"text": t}}}))
+        if self.done_only:                     # 真的 Transcribe Live：說「這一段辨識完了」，但不說「這一輪結束」
+            ws.send(json.dumps({"serverContent": {"generationComplete": True}}))
+            try:
+                ws.recv(timeout=8)
+            except Exception:  # noqa: BLE001
+                pass
+            return
         if self.chatter:                       # 真的口譯模型：不說「這一輪結束」，翻好的聲音一直送
             try:
                 for _ in range(80):
@@ -248,7 +255,9 @@ class Live(unittest.TestCase):
         self.assertEqual(s["generationConfig"], {"responseModalities": ["AUDIO"],
                                                  "translationConfig": {"targetLanguageCode": "en", "echoTargetLanguage": False}})
         self.assertEqual((s["inputAudioTranscription"], s["outputAudioTranscription"]), ({}, {}))
-        self.assertEqual(len(self.srv.audio[0]), 16000 * 2 * 2)                          # 整段聲音都送到了
+        tail = int(asr_google.LIVE_TAIL * 16000) * 2
+        self.assertEqual(len(self.srv.audio[0]), 16000 * 2 * 2 + tail)                   # 整段聲音都送到了，後面補一小段安靜
+        self.assertEqual(self.srv.audio[0][-tail:], b"\x00" * tail)
 
     def test_english_speech_targets_chinese(self):
         self.assertEqual(asr_google.live_setup("gemini-4-live-translate", "en")["setup"]["generationConfig"]
@@ -291,6 +300,19 @@ class Live(unittest.TestCase):
         self.assertIn("inputTranscription='訂單'", kinds)
         self.assertIn("modelTurn(聲音 4 字元）", kinds)
         self.assertNotIn("AAAA", kinds)                                                  # 聲音的內容不記
+
+    def test_transcribe_live_stops_soon_after_generation_complete(self):
+        """實測 2026-12-10：Transcribe Live 給完整句之後只說 generationComplete，原本還多等 2.5 秒"""
+        self.srv = FakeLive(heard=("Selamat pagi",), done_only=True)
+        asr_google.LIVE_GAP, old_done = 5.0, asr_google.LIVE_DONE
+        asr_google.LIVE_DONE = 0.3
+        try:
+            t0 = time.time()
+            out = asr_google.post(self.cfg("gemini-3.5-transcribe-live"), WAV, "id", None, timeout=30)
+        finally:
+            asr_google.LIVE_DONE = old_done
+        self.assertEqual(out["text"], "Selamat pagi")
+        self.assertLess(time.time() - t0, 3)
 
     def test_bad_key_and_quota(self):
         self.srv = FakeLive(close_reason="API key not valid. Please pass a valid API key.")

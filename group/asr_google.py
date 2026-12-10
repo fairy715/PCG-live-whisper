@@ -32,6 +32,8 @@ LANGS = {"zh": "zh", "en": "en", "ja": "ja", "ko": "ko", "id": "id", "vi": "vi",
 VOCAB_MAX, VOCAB_LEN = 60, 40
 LIVE_QUIET = 4.0            # Live API：聲音送完後這麼多秒完全沒有回應＝這一段沒有人說話
 LIVE_GAP = 2.5              # Live API：已經有文字之後，這麼多秒沒有新的訊息就當成說完了
+LIVE_DONE = 0.8             # Live API：伺服器說「這一段辨識完了」之後，再等這麼多秒看有沒有下一段
+LIVE_TAIL = 0.8             # Live API：聲音後面補這麼多秒的安靜（實測：沒有補，最後幾個字有時候不會出來）
 LIVE_PIECE = 16000          # Live API：一次送多少位元組的聲音（16 kHz、16 位元 → 0.5 秒）
 _NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 
@@ -299,16 +301,17 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
             while not ready:
                 msg = _decode(ws.recv(timeout=left()))
                 ready = "setupComplete" in msg
-            for i in range(0, len(pcm), LIVE_PIECE):
+            pcm_all = pcm + b"\x00" * (int(LIVE_TAIL * 16000) * 2)
+            for i in range(0, len(pcm_all), LIVE_PIECE):
                 ws.send(json.dumps({"realtimeInput": {"audio": {
                     "mimeType": "audio/pcm;rate=16000",
-                    "data": base64.b64encode(pcm[i:i + LIVE_PIECE]).decode("ascii")}}}))
+                    "data": base64.b64encode(pcm_all[i:i + LIVE_PIECE]).decode("ascii")}}}))
             ws.send(json.dumps({"realtimeInput": {"audioStreamEnd": True}}))
-            sent, last = clock(), None                 # last＝最後一次收到文字的時間
+            sent, last, gap = clock(), None, LIVE_GAP  # last＝最後一次收到文字的時間
             while True:
                 # 口譯模型會一直送翻好的聲音（沒有文字的訊息）：安靜多久要看「多久沒有新的文字」，不是多久沒有訊息
                 quiet = clock() - (sent if last is None else last)
-                wait = min(left(), (LIVE_QUIET if last is None else LIVE_GAP) - quiet)
+                wait = min(left(), (LIVE_QUIET if last is None else gap) - quiet)
                 if wait <= 0:
                     break                              # 沒有新的文字：說完了（或這一段沒有人說話）
                 try:
@@ -325,7 +328,9 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
                 if tout.get("text"):
                     said.append(str(tout["text"]))
                 if tin.get("text") or tout.get("text"):
-                    last = clock()
+                    last, gap = clock(), LIVE_GAP
+                if sc.get("generationComplete") and last is not None and kind(cfg.get("model")) != "translate":
+                    gap = min(gap, LIVE_DONE)          # 這一段辨識完了：不用再等那麼久（口譯模型的翻譯還在後面，不算）
                 if sc.get("turnComplete") or (tin.get("finished") and kind(cfg.get("model")) != "translate"):
                     break
                 if clock() >= deadline:
