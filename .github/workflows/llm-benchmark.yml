@@ -1,0 +1,68 @@
+# 集團版：拿一台大模型（OpenAI 相容的 API）實際跑一遍翻譯與會議紀錄（group/bench_llm.py）。
+# 手動執行；送出去的句子與逐字稿都是編的，不會用到公司的任何資料，也不會發布任何東西。
+# 金鑰放在這個專案的 Settings → Secrets and variables → Actions：名稱 LLM_BENCH_KEY（不要寫進任何檔案）。
+# 結果在這次執行的摘要與附件（bench-llm/*.md）。公司內部的伺服器從 GitHub 連不到，要在公司的電腦上直接跑那支程式。
+name: 大模型實測（翻譯與會議紀錄）
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "OpenAI 相容的網址"
+        default: "https://api.groq.com/openai/v1"
+        required: true
+      models:
+        description: "模型名稱（逗號分隔）"
+        default: "openai/gpt-oss-120b"
+        required: true
+      only:
+        description: "跑哪幾項：think,translate,live,notes"
+        default: "think,translate,live,notes"
+        required: false
+      pace:
+        description: "每一句翻譯之間停幾秒（免費額度每分鐘有上限）"
+        default: "0"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      IN_URL: ${{ inputs.url }}         # 手動輸入的參數一律經環境變數傳進指令（不直接拼進 run，避免指令注入）
+      IN_MODELS: ${{ inputs.models }}
+      IN_ONLY: ${{ inputs.only }}
+      IN_PACE: ${{ inputs.pace }}
+      JTLW_LLM_API_KEY: ${{ secrets.LLM_BENCH_KEY }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝套件
+        run: python -m pip install --quiet opencc-python-reimplemented
+      - name: 實測
+        run: |
+          if [ -z "$JTLW_LLM_API_KEY" ]; then echo "::error::還沒有設定金鑰：Settings → Secrets and variables → Actions → New repository secret，名稱 LLM_BENCH_KEY"; exit 1; fi
+          case "$IN_PACE" in ''|*[!0-9.]*) IN_PACE=0 ;; esac
+          args=()
+          IFS=',' read -ra ms <<< "$IN_MODELS"
+          for m in "${ms[@]}"; do m="$(echo "$m" | xargs)"; [ -n "$m" ] && args+=(--model "$m"); done
+          python -m group.bench_llm --url "$IN_URL" "${args[@]}" --only "${IN_ONLY:-think,translate,live,notes}" --pace "$IN_PACE" --out bench-llm
+      - name: 結果寫進摘要
+        if: always()
+        run: |
+          if ls bench-llm/*.md >/dev/null 2>&1; then cat bench-llm/*.md >> "$GITHUB_STEP_SUMMARY"; else echo "沒有產生結果" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-benchmark
+          path: bench-llm/
+          if-no-files-found: ignore
+      - name: 結果
+        if: always()
+        run: cat bench-llm/*.md 2>/dev/null || echo "沒有產生結果"

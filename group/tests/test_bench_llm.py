@@ -1,0 +1,148 @@
+"""集團版：group/bench_llm.py（大模型實測工具）的檢查。
+
+用一台假的 OpenAI 相容伺服器（在這台電腦上、不連外）跑一遍：不認得的參數回 400、偶爾回 429，
+確認工具走的是產品自己的翻譯流程、被擋會等一下再送、報告寫得出來。
+執行（在專案根目錄）：
+    python3 -m unittest group/tests/test_bench_llm.py -v
+"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, ROOT)
+
+from group import bench_llm as b  # noqa: E402
+
+NOTES = {"summary": "討論三號線良率與交期。", "topics": [{"title": "三號線良率", "at": 2}],
+         "decisions": [{"text": "膠水溫度固定在 160 度", "at": 5}],
+         "todos": [{"text": "寄檢驗報告", "who": "Budi", "at": 999}]}
+
+
+class Fake(BaseHTTPRequestHandler):
+    seen = []
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, obj, headers=()):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("x-ratelimit-limit-tokens", "8000")
+        for k, v in headers:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Fake.seen.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": body})
+        if body.get("reasoning_effort") == "none":
+            return self._send(400, {"error": {"message": "reasoning_effort must be low, medium or high"}})
+        if len(Fake.seen) % 5 == 0:
+            return self._send(429, {"error": {"message": "rate limit"}}, [("retry-after", "0")])
+        prompt = body["messages"][-1]["content"]
+        if "即時紀要" in prompt:
+            text = "<think>想一下</think>" + json.dumps(NOTES, ensure_ascii=False)
+        else:
+            text = "（不知道）"
+            for s in b.SENTENCES:
+                if prompt.rstrip().endswith(s["id"]):
+                    text = s["zh"]
+                elif prompt.rstrip().endswith(s["zh"]):
+                    text = s["en"].replace("4500123456", "45001")      # 故意把單號弄錯一句
+        self._send(200, {"choices": [{"message": {"content": text, "reasoning": "x" * 40}}],
+                         "usage": {"prompt_tokens": 300, "completion_tokens": 50,
+                                   "completion_tokens_details": {"reasoning_tokens": 30}}})
+
+
+class Bench(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.srv.server_address[1]}/openai/v1"
+        os.environ["JTLW_LLM_API_KEY"] = "test-key"
+        os.environ["JTLW_LLM_API_STYLE"] = "openai"
+        cls.t = b.load_product()
+        cls.host, cls.port, err = cls.t._parse_llm_host(cls.url)
+        assert not err, err
+        b._OPTS["sleep"] = lambda s: None
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        cls.t.urllib.request.urlopen = b._REAL_URLOPEN      # 還原：別的測試不要經過這支工具的記錄器
+        b._OPTS["sleep"] = __import__("time").sleep
+        os.environ.pop("JTLW_LLM_API_KEY", None)
+        os.environ.pop("JTLW_LLM_API_STYLE", None)
+
+    def test_kept(self):
+        self.assertEqual(b.kept("dari 5.000 pasang menjadi 8,000 pasang", ["5000", "8000"]), [])
+        self.assertEqual(b.kept("PO 45001 di SAP", ["SAP", "4500123456"]), ["4500123456"])
+
+    def test_sentences_complete(self):
+        for s in b.SENTENCES:
+            for lang in ("zh", "en", "id", "vi", "hi"):
+                self.assertTrue(s[lang].strip())
+            for w in s.get("keep") or []:
+                for lang in ("en", "id", "vi", "hi"):
+                    self.assertIn(w, s[lang], (w, lang))
+        for d in b.DIRECTIONS:
+            a, c = d.split("2")
+            self.assertIn(a, b.LANG_NAME)
+            self.assertIn(c, b.LANG_NAME)
+
+    def test_meeting_text_parses(self):
+        segs, measured = self.t.meeting_segments_from_log(b.MEETING)
+        self.assertTrue(measured)
+        self.assertGreaterEqual(len(segs), 10)
+        self.assertEqual(len(b._lines()), len(b.MEETING.strip().splitlines()))
+
+    def test_translate_live_and_report(self):
+        Fake.seen.clear()
+        logs = []
+        tr = b.run_translate(self.t, "m1", self.host, self.port, ["id2zh", "zh2en"], log=logs.append)
+        self.assertEqual([d["direction"] for d in tr], ["id2zh", "zh2en"])
+        for d in tr:
+            self.assertEqual(len(d["rows"]), len(b.SENTENCES))
+            self.assertTrue(all("fail" not in r for r in d["rows"]), d["rows"])
+        self.assertEqual(tr[0]["rows"][0]["out"], b.SENTENCES[0]["zh"])
+        self.assertEqual([r.get("missing") for r in tr[1]["rows"] if "missing" in r], [["4500123456"]])
+        self.assertIsNone(self.t._pcg_tr_note.get("tr"))      # 沒有把測試用的翻譯器記成「主程式正在用的」
+        self.assertEqual(Fake.seen[0]["path"], "/openai/v1/chat/completions")
+        self.assertEqual(Fake.seen[0]["auth"], "Bearer test-key")
+        self.assertGreater(b.STATS["429"], 0)            # 被擋過，而且等一下再送之後每一句都有譯文
+        self.assertEqual(b.STATS["400"], 1)              # 第一句帶「關閉思考」被拒絕，之後產品就不再送
+        live = b.run_live(self.t, "m1", self.host, self.port, log=logs.append)
+        self.assertEqual([x["lang"] for x in live], ["zh", "id"])
+        self.assertTrue(all(r["ok"] for x in live for r in x["rounds"]))
+        self.assertIn("160", live[0]["text"])
+        self.assertIsNone(live[0]["notes"]["todos"][0]["at"])      # 大模型亂填的句子編號要拿掉
+        think = b.run_think(self.t, "m1", self.host, self.port, log=logs.append)
+        self.assertFalse(think[0]["ok"])
+        self.assertIn("HTTP 400", think[0]["error"])
+        self.assertTrue(think[2]["ok"])
+        self.assertEqual(think[2]["think_tokens"], 30)
+        calls = b.STATS["calls"]
+        res = {"model": "m1", "url": self.url, "date": "2026-12-10", "think": think, "translate": tr, "live": live,
+               "notes": {"ok": False, "error": "沒有跑"},
+               "stats": {"calls": len(calls), "429": b.STATS["429"], "400": b.STATS["400"], "errors": 0,
+                         "waited": 0.0, "limits": dict(b.STATS["limits"]), "in": 1, "out": 2, "think_tokens": 3}}
+        md = b.report(res)
+        for want in ("id2zh", "zh2en", "即時紀要", "x-ratelimit-limit-tokens", "少了 4500123456", "思考模式"):
+            self.assertIn(want, md)
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "r.md").write_text(md, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    unittest.main()
