@@ -150,6 +150,26 @@ Setelah tersedia, satu mesin bisa menjadi "LLM" sekaligus "pengenalan suara GPU"
 - Ajukan kunci dengan akun perusahaan dan atur batas pemakaian bulanan di situs layanannya
 - Pilih jenis "Layanan AI eksternal" → klik OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq untuk mengisi URL → tempel kunci → Tes koneksi → pilih model
 - Layanan lain yang kompatibel dengan OpenAI juga bisa: isi base URL dari dokumentasinya (biasanya diakhiri `/v1`). Azure OpenAI tidak didukung (cara autentikasi berbeda); gunakan OpenRouter atau proxy LiteLLM
+- **Sampai r39, memilih Groq sebagai LLM tidak berfungsi (diperbaiki di 0.9.0)**: program memanggil LLM tanpa User-Agent, dan Groq menjawab setiap permintaan seperti itu dengan HTTP 403 (error code: 1010), termasuk "Tes koneksi". Groq sebagai API pengenalan suara tidak terpengaruh
+
+##### Batas pemakaian dan "Subtitle diterjemahkan dengan" (0.9.0)
+
+Layanan luar membatasi pemakaian per menit, dan paket gratis sangat rendah. Blok LLM di halaman pengaturan IT punya pilihan baru, "Subtitle diterjemahkan dengan":
+
+| Pilihan | Terjemahan subtitle dan transkrip | Notulen, catatan langsung, penjelasan AI | Kapan dipilih |
+|---|---|---|---|
+| LLM (bawaan) | LLM | LLM | Server internal, Open WebUI grup, layanan luar berbayar |
+| Model terjemahan di komputer ini | Komputer ini (M2M100, sama seperti mode lokal) | LLM | Paket gratis layanan luar: hanya untuk notulen |
+
+- Dengan "LLM", saat batas pemakaian tercapai (HTTP 429): kalimat subtitle yang diblokir, dan selama waktu tunggu yang diminta server (minimal 2 detik, maksimal 10 menit, 20 detik jika tidak disebutkan), otomatis diterjemahkan di komputer ini, lalu kembali ke LLM. Notulen, catatan langsung, dan penjelasan AI menunggu lalu mengirim ulang (paling banyak 6 kali). Jika komputer ini tidak punya model terjemahan, kalimat yang diblokir tetap tampil "terjemahan gagal"
+- Dengan "Model terjemahan di komputer ini": catatan langsung memakai "Model notulen" (atau "Model terjemahan" jika kosong); kolom "Model terjemahan" hanya dipakai penjelasan AI dan koreksi kata yang salah dengar
+- Teks tetap dikirim ke LLM (catatan dan notulen), jadi tampilan "ke mana data dikirim" tidak berubah
+- Kolom konfigurasi: `pcg_simple.translate_engine` (`local` = komputer ini; kosong = LLM)
+- Diuji pada 2026-12-10 dengan server simulasi (termasuk 429); peralihan ke terjemahan lokal belum dicoba di rapat nyata dengan kunci asli
+
+**Memakai Groq GPT OSS 120B gratis hanya untuk notulen**: mode "Mode server" → jenis "Layanan AI eksternal" → klik Groq → tempel kunci → Tes koneksi → "Subtitle diterjemahkan dengan": "Model terjemahan di komputer ini" → "Model notulen": `openai/gpt-oss-120b` ("Model terjemahan" boleh `openai/gpt-oss-20b`: kuota kedua model dihitung terpisah) → Simpan.
+
+**Hasil uji (2026-12-10, paket gratis Groq, `group/bench_llm.py`, [hasil lengkap dalam bahasa Mandarin](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md))**: GPT OSS 120B menerjemahkan semua 12 kalimat di masing-masing 10 arah, 0,6–0,8 detik per kalimat; setelah diperiksa 6 kalimat jelas salah (misalnya Mandarin→Vietnam mengubah "Rabu depan" menjadi Selasa). Format catatan langsung benar 4 dari 4 kali, dan notulen menemukan semua 9 hal yang disisipkan di transkrip. Paket gratis mengizinkan 8.000 token per menit dan 1.000 permintaan per hari, dan satu kalimat terjemahan memakai sekitar 820 token: sekitar 9 kalimat per menit, tidak cukup untuk subtitle langsung, tetapi cukup untuk notulen (sekitar 6 permintaan per rapat). Kalimat uji ditulis oleh pembuat program, bukan penutur asli.
 
 Kolom konfigurasi (untuk pemecahan masalah): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / kosong = internal, dideteksi otomatis), `remote_whisper.host`.
 

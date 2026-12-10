@@ -14,8 +14,8 @@ group/livenotes.py 的即時紀要），所以測到的是「同仁實際會看�
      比較產品現在送的參數和 low／medium 各要多久、花多少 token
 
 同時記錄每一次請求花的時間、用了多少 token、伺服器回的用量上限（x-ratelimit-*）、被擋了幾次（HTTP 429）。
-被擋的時候這支程式會照伺服器說的時間等一下再送，讓測試跑得完；產品本身不會等，那一句就是翻譯失敗，
-所以「被擋幾次」要另外看。
+被擋的時候這支程式會照伺服器說的時間等一下再送，讓測試跑得完。產品遇到被擋：即時字幕那一句改用這台電腦的
+翻譯模型（group/llm_limit.py），所以「被擋幾次」代表有多少句不是大模型翻的，要另外看。
 
 用法（金鑰放環境變數，不要寫在命令列）：
     JTLW_LLM_API_KEY=… python3 -m group.bench_llm --url https://api.groq.com/openai/v1 \
@@ -23,6 +23,7 @@ group/livenotes.py 的即時紀要），所以測到的是「同仁實際會看�
   --only translate,live,notes,think   只跑其中幾項
   --dirs id2zh,zh2id                  只跑幾個翻譯方向
   --pace 5                            每一句之間停幾秒（模擬說話的速度；免費額度每分鐘有上限）
+  --list                              只列出伺服器有哪些模型
 會把句子送到 --url 那一台伺服器：測外部服務時不要放公司的資料（內建的句子都是編的）。
 """
 import argparse
@@ -450,10 +451,27 @@ def report(res):
     return "\n".join(L)
 
 
+def list_models(t, url):
+    """列出伺服器的模型清單（OpenAI 相容的 /models）"""
+    req = t._llm_request(url.rstrip("/") + "/models", headers={"Accept": "application/json"})
+    try:
+        with _REAL_URLOPEN(req, timeout=30) as r:
+            data = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        print(f"[錯誤] HTTP {e.code}：{e.read().decode('utf-8', 'replace')[:300]}", file=sys.stderr)
+        return 1
+    ids = sorted(str(m.get("id")) for m in (data.get("data") or []) if isinstance(m, dict) and m.get("id"))
+    print(f"{url} 有 {len(ids)} 個模型：")
+    for i in ids:
+        print("  " + i)
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="用產品自己的翻譯與會議紀錄流程實測一台大模型")
     ap.add_argument("--url", required=True, help="OpenAI 相容的網址，例如 https://api.groq.com/openai/v1")
-    ap.add_argument("--model", required=True, action="append", help="模型名稱，可以給好幾個")
+    ap.add_argument("--model", action="append", help="模型名稱，可以給好幾個")
+    ap.add_argument("--list", action="store_true", help="只列出這台伺服器有哪些模型（不知道模型名稱時先跑這個）")
     ap.add_argument("--out", default="bench-llm", help="結果放哪個資料夾")
     ap.add_argument("--only", default="think,translate,live,notes")
     ap.add_argument("--dirs", default=",".join(DIRECTIONS))
@@ -467,6 +485,8 @@ def main(argv=None):
     if err:
         print(f"[錯誤] {err}", file=sys.stderr)
         return 2
+    if a.list or not a.model:
+        return list_models(t, a.url)
     only = {x.strip() for x in a.only.split(",") if x.strip()}
     dirs = [d for d in (x.strip() for x in a.dirs.split(",")) if d in DIRECTIONS]
     out = Path(a.out)

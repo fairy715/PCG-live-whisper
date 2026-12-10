@@ -93,7 +93,7 @@ class SimpleFlow(unittest.TestCase):
                     self.said.append((kind, src, tgt, extra))
                     return {"ok": src != "FAIL"}
                 if kind == "llm":                      # r35：即時紀要（背景通道）
-                    self.said.append((kind, text))
+                    self.said.append((kind, text) + ((extra,) if extra else ()))
                     return self.llm_says
                 self.said.append((text, src, tgt) if kind == "say" else (kind, text, tgt))
                 if kind == "explain":                  # r34：沒看懂？AI 重新翻譯並解釋
@@ -844,8 +844,76 @@ class SimpleFlow(unittest.TestCase):
         self.assertFalse(self.c.get("/api/simple/live").json()["running"])
 
 
+class SplitEngine(SimpleFlow):
+    """伺服器模式可以把字幕翻譯留在這台電腦，大模型只做會議紀錄與即時紀要（外部服務的免費方案每分鐘用量有上限）"""
+
+    def test_profile(self):
+        p = simple_routes.profile
+        self.assertEqual((p({})["engine"], p({})["llm"], p({})["summarize"]), ("m2m", False, False))
+        for gpu in (True, False):
+            pf = p({"backend": "server"}, gpu)
+            self.assertEqual((pf["engine"], pf["llm"], pf["summarize"]), ("llm", True, True))
+            pf = p({"backend": "server", "translate_engine": "local"}, gpu)
+            self.assertEqual((pf["engine"], pf["llm"], pf["summarize"], pf["backend"]), ("m2m", True, True, "server"))
+        pf = p({"backend": "local", "translate_engine": "local"})          # 本機模式沒有大模型，這個選項沒有作用
+        self.assertEqual((pf["engine"], pf["llm"], pf["summarize"]), ("m2m", False, False))
+
+    def test_subtitles_local_but_notes_and_minutes_use_the_llm(self):
+        import asyncio
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "translate_engine": "local",
+                                                       "llm_model": "oss-20b", "summary_model": "oss-120b",
+                                                       "password_hash": "h:staff1"}}), encoding="utf-8")
+        self.c.post("/api/simple/live", json={"scenario": "vi"})
+        self.assertEqual(self.started[-1]["engine"], "nllb")              # 字幕在這台電腦翻（集團版走 M2M100）
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        self._session(*[(f"Kalimat {i}", f"第 {i} 句") for i in range(1, 6)])
+        info = self.c.get("/api/simple/live").json()
+        self.assertTrue(info["notes"])                                    # 即時紀要、AI 解釋照樣有
+        self.assertTrue(info["explain"])
+        self.assertTrue(self.c.get("/api/simple/config", headers={**self.h, "X-Simple-Token": "staff1"}).json()["minutes"])
+        asyncio.run(self.q.notes_tick(time.time() + 300))
+        self.assertEqual(self.said[-1][0], "llm")
+        self.assertEqual(self.said[-1][2], {"model": "oss-120b"})         # 用會議紀錄的那個模型
+        # 錄音檔：翻譯用這台電腦，會議紀錄照樣交給大模型
+        args = self.q._args({"path": "a.mp3", "mode": "id2zh"})
+        self.assertEqual(args[args.index("-e") + 1], "m2m")
+        self.assertNotIn("--llm-model", args)
+        self.assertEqual(args[args.index("--summary-model") + 1], "oss-120b")
+        self.assertIn("--summarize", args)
+
+    def test_normal_server_mode_keeps_using_the_translation_model_for_notes(self):
+        import asyncio
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "llm_model": "luna",
+                                                       "summary_model": "deepseek", "password_hash": "h:staff1"}}),
+                            encoding="utf-8")
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        self._session(*[(f"Kalimat {i}", f"第 {i} 句") for i in range(1, 6)])
+        asyncio.run(self.q.notes_tick(time.time() + 300))
+        self.assertEqual(len(self.said[-1]), 2)                           # 沒有指定模型＝用翻譯的那個（已經載入）
+        args = self.q._args({"path": "a.mp3", "mode": "id2zh"})
+        self.assertEqual((args[args.index("-e") + 1], args[args.index("--llm-model") + 1]), ("llm", "luna"))
+
+
 class AdminPage(SimpleFlow):
     """IT 設定頁：一律要 IT 密碼、第一次只能在本機設定、存檔寫成主程式讀得懂的格式"""
+
+    def test_translate_engine_is_saved_and_reported(self):
+        self.post("/api/simple/admin/password", {"new": "itpass1"})
+        tok = {"X-IT-Token": "itpass1"}
+        self.assertEqual(self.c.get("/api/simple/admin/state", headers=tok).json()["state"]["translate_engine"], "llm")
+        body = {"backend": "server", "llm_url": "http://10.1.2.3:11434", "llm_model": "m"}
+        self.assertTrue(self.post("/api/simple/admin/save", {**body, "translate_engine": "local"}, "itpass1").json()["ok"])
+        self.assertEqual(json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"]["translate_engine"], "local")
+        self.assertEqual(self.c.get("/api/simple/admin/state", headers=tok).json()["state"]["translate_engine"], "local")
+        self.assertTrue(self.post("/api/simple/admin/save", body, "itpass1").json()["ok"])          # 沒帶這一項：不動
+        self.assertEqual(json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"]["translate_engine"], "local")
+        self.assertTrue(self.post("/api/simple/admin/save", {**body, "translate_engine": "llm"}, "itpass1").json()["ok"])
+        self.assertNotIn("translate_engine", json.loads(self.cfg.read_text(encoding="utf-8"))["pcg_simple"])
+        page = self.c.get("/simple/admin").text
+        self.assertIn('id="trEngine"', page)
+        self.assertIn("translate_engine:$('trEngine').value", page)
 
     def post(self, path, body, token=None):
         return self.c.post(path, json=body, headers={"X-IT-Token": token} if token else {})

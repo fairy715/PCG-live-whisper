@@ -201,20 +201,24 @@ def profile(s, has_gpu=True):
     - "local"（預設，沒有 GPU 伺服器時）：全部在這台電腦的 CPU 上跑。辨識用小模型、翻譯用 M2M100（可商用），
       不產出 AI 會議紀錄（摘要要大模型，CPU 太慢、品質太差）；只出翻譯好的逐字稿與字幕檔
     - "server"：辨識交給 GPU 伺服器（config.json 的 remote_whisper）、翻譯與會議紀錄交給 LLM 伺服器（llm_host）
-    IT 之後有了 GPU 伺服器，把 backend 改成 "server"、填好兩台伺服器的位址就切過去，同仁電腦不用重裝"""
+    IT 之後有了 GPU 伺服器，把 backend 改成 "server"、填好兩台伺服器的位址就切過去，同仁電腦不用重裝
+    回傳的 engine＝字幕與逐字稿用什麼翻譯；llm＝有沒有大模型可以用（會議紀錄、即時紀要、AI 解釋、改正聽錯的詞）。
+    伺服器模式可以把翻譯留在這台電腦（translate_engine = "local"）：大模型只做會議紀錄那些，
+    適合每分鐘用量有上限的外部服務（免費方案撐不住每一句都翻）"""
     local = (s.get("backend") or "local") != "server"
     if local:
-        return {"backend": "local", "engine": "m2m", "summarize": False,
+        return {"backend": "local", "engine": "m2m", "llm": False, "summarize": False,
                 "file_model": s.get("local_file_model") or "small",
                 "live_model": s.get("local_live_model") or "auto",
                 "diarize": bool(s.get("diarize", False)), "local_asr": True}
+    engine = "m2m" if s.get("translate_engine") == "local" else "llm"
     if not has_gpu:
         # 伺服器模式但只接大模型伺服器（例如集團的 Open WebUI）：辨識留在這台電腦（小模型），翻譯與會議紀錄交給大模型
-        return {"backend": "server", "engine": "llm", "summarize": True,
+        return {"backend": "server", "engine": engine, "llm": True, "summarize": True,
                 "file_model": s.get("local_file_model") or "small",
                 "live_model": s.get("local_live_model") or "auto",
                 "diarize": bool(s.get("diarize", False)), "local_asr": True}
-    return {"backend": "server", "engine": "llm", "summarize": True,
+    return {"backend": "server", "engine": engine, "llm": True, "summarize": True,
             "file_model": s.get("asr_model") or "large-v3-turbo",
             "live_model": s.get("live_model") or s.get("asr_model") or "large-v3-turbo",
             "diarize": bool(s.get("diarize", True)), "local_asr": False}
@@ -939,11 +943,11 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
     def notes_on():
         s = settings()
         return bool(reply_bg is not None and transcript is not None and s.get("live_notes", True) is not False
-                    and profile(s, has_gpu())["engine"] == "llm")
+                    and profile(s, has_gpu())["llm"])
 
     def fix_on():
         s = settings()
-        return bool(reply is not None and s.get("live_fix", False) and profile(s, has_gpu())["engine"] == "llm")
+        return bool(reply is not None and s.get("live_fix", False) and profile(s, has_gpu())["llm"])
 
     @app.get("/api/simple/live")
     async def simple_live_info(request: Request):
@@ -963,7 +967,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 "reply": (reply_mod.pair(mode) if reply is not None and args and "--input" not in args else None),
                 # 沒看懂？AI 重新翻譯並解釋（r34）：伺服器模式（有大模型）才有；看字幕的人都能按
                 "explain": bool(reply is not None and transcript is not None
-                                and profile(settings(), has_gpu())["engine"] == "llm"),
+                                and profile(settings(), has_gpu())["llm"]),
                 # 即時紀要、開會中改正聽錯的詞（r35）：伺服器模式而且 IT 沒有關掉／有打開
                 "notes": notes_on(), "fix": fix_on(),
                 "scenarios": [{k: s[k] for k in ("id", "title", "flag")}
@@ -1324,8 +1328,11 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         _notes["busy"] = True
         try:
             # 用翻譯的那個模型（已經載入）：換成別的模型，伺服器可能要先把翻譯的模型卸下來，字幕會卡住
+            # 字幕翻譯留在這台電腦時（translate_engine = "local"）大模型沒有在翻譯，就用會議紀錄的那個模型
+            _s = settings()
+            _m = (_s.get("summary_model") or _s.get("llm_model") or "") if _s.get("translate_engine") == "local" else ""
             ev = await reply_bg.ask(livenotes.prompt(cur, new, lang, meeting_notes.load(base_dir)), "", "",
-                                    timeout=110, kind="llm")
+                                    timeout=110, kind="llm", extra={"model": _m} if _m else None)
         finally:
             _notes["busy"] = False
             _notes["since"] = now                         # 失敗也等一下再試，不要一直打大模型
@@ -1420,7 +1427,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         args = (live_args() if live_args else None) or []
         if reply is None or transcript is None or not (live_running and live_running()) or "--input" in args:
             return JSONResponse({"ok": False, "code": "say_not_running", "error": "字幕進行中才能用"}, status_code=409)
-        if profile(settings(), has_gpu())["engine"] != "llm":
+        if not profile(settings(), has_gpu())["llm"]:
             return JSONResponse({"ok": False, "code": "explain_local",
                                  "error": "本機模式沒有大模型，不能重新翻譯"}, status_code=409)
         now = time.time()
@@ -1713,6 +1720,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                                        s.get("llm_gateway")),
                 "llm_api_key_set": bool(str(cfg.get("llm_api_key") or "").strip()),
                 "llm_model": s.get("llm_model", ""), "summary_model": s.get("summary_model", ""),
+                "translate_engine": "local" if s.get("translate_engine") == "local" else "llm",
                 "asr_model": s.get("asr_model", "large-v3-turbo"),
                 "local_file_model": s.get("local_file_model", "small"),
                 "local_live_model": s.get("local_live_model", "auto"),
@@ -2188,6 +2196,11 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         cfg = read_cfg()
         s = cfg.setdefault("pcg_simple", {})
         s["backend"] = backend
+        if "translate_engine" in body:              # 字幕翻譯用大模型（預設）或留在這台電腦
+            if body.get("translate_engine") == "local":
+                s["translate_engine"] = "local"
+            else:
+                s.pop("translate_engine", None)
         for k in ("llm_model", "summary_model", "asr_model", "local_file_model", "local_live_model"):
             if k in body:
                 v = str(body.get(k) or "").strip()[:120]

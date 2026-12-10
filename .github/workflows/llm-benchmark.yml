@@ -1,6 +1,7 @@
 # 集團版：拿一台大模型（OpenAI 相容的 API）實際跑一遍翻譯與會議紀錄（group/bench_llm.py）。
 # 手動執行；送出去的句子與逐字稿都是編的，不會用到公司的任何資料，也不會發布任何東西。
-# 金鑰放在這個專案的 Settings → Secrets and variables → Actions：名稱 LLM_BENCH_KEY（不要寫進任何檔案）。
+# 金鑰放在這個專案的 Settings → Secrets and variables → Actions（不要寫進任何檔案）：
+#   LLM_BENCH_KEY＝Groq（或 key 選 default 時要測的那一家）；LLM_BENCH_KEY_GEMINI＝Google Gemini（key 選 gemini）。
 # 結果在這次執行的摘要與附件（bench-llm/*.md）。公司內部的伺服器從 GitHub 連不到，要在公司的電腦上直接跑那支程式。
 name: 大模型實測（翻譯與會議紀錄）
 
@@ -12,9 +13,13 @@ on:
         default: "https://api.groq.com/openai/v1"
         required: true
       models:
-        description: "模型名稱（逗號分隔）"
+        description: "模型名稱（逗號分隔）；填 list＝只列出這台伺服器有哪些模型"
         default: "openai/gpt-oss-120b"
         required: true
+      key:
+        description: "用哪一把金鑰：default（LLM_BENCH_KEY）／gemini（LLM_BENCH_KEY_GEMINI）"
+        default: "default"
+        required: false
       only:
         description: "跑哪幾項：think,translate,live,notes"
         default: "think,translate,live,notes"
@@ -36,7 +41,7 @@ jobs:
       IN_MODELS: ${{ inputs.models }}
       IN_ONLY: ${{ inputs.only }}
       IN_PACE: ${{ inputs.pace }}
-      JTLW_LLM_API_KEY: ${{ secrets.LLM_BENCH_KEY }}
+      JTLW_LLM_API_KEY: ${{ inputs.key == 'gemini' && secrets.LLM_BENCH_KEY_GEMINI || secrets.LLM_BENCH_KEY }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
@@ -47,8 +52,9 @@ jobs:
         run: python -m pip install --quiet opencc-python-reimplemented
       - name: 實測
         run: |
-          if [ -z "$JTLW_LLM_API_KEY" ]; then echo "::error::還沒有設定金鑰：Settings → Secrets and variables → Actions → New repository secret，名稱 LLM_BENCH_KEY"; exit 1; fi
+          if [ -z "$JTLW_LLM_API_KEY" ]; then echo "::error::還沒有設定金鑰：Settings → Secrets and variables → Actions → New repository secret，名稱 LLM_BENCH_KEY（Gemini 是 LLM_BENCH_KEY_GEMINI）"; exit 1; fi
           case "$IN_PACE" in ''|*[!0-9.]*) IN_PACE=0 ;; esac
+          if [ "$IN_MODELS" = "list" ]; then python -m group.bench_llm --url "$IN_URL" --list; exit $?; fi
           args=()
           IFS=',' read -ra ms <<< "$IN_MODELS"
           for m in "${ms[@]}"; do m="$(echo "$m" | xargs)"; [ -n "$m" ] && args+=(--model "$m"); done

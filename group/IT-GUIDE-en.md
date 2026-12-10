@@ -150,6 +150,26 @@ Once it arrives, one machine can serve as both "LLM" and "GPU speech recognition
 - Apply for the key with a company account and set a monthly usage limit on the service's website
 - Choose type "External AI service" → click OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq to fill in the URL → paste the key → Test connection → choose models
 - Other OpenAI-compatible services work too: enter the base URL from their documentation (usually ending in `/v1`). Azure OpenAI is not supported (different authentication); use OpenRouter or a LiteLLM proxy instead
+- **Up to r39, choosing Groq as the LLM does not work (fixed in 0.9.0)**: the program called the LLM without a User-Agent, and Groq answers every such request with HTTP 403 (error code: 1010), including "Test connection". Groq as the speech recognition API is not affected
+
+##### Usage limits and "Translate subtitles with" (0.9.0)
+
+Outside services limit how much you can use per minute, and free plans are especially low. The LLM block on the IT settings page has a new option, "Translate subtitles with":
+
+| Option | Subtitle and transcript translation | Minutes, live notes, AI explanations | When to choose |
+|---|---|---|---|
+| The LLM (default) | LLM | LLM | Internal servers, the group Open WebUI, paid outside services |
+| This computer's translation model | This computer (M2M100, same as local mode) | LLM | Free plans of outside services: use them for minutes only |
+
+- With "The LLM", when the usage limit is reached (HTTP 429): the blocked subtitle sentence, and the period the server asks you to wait (at least 2 seconds, at most 10 minutes, 20 seconds if it does not say), are translated on this computer automatically, then it goes back to the LLM. Minutes, live notes and AI explanations wait and resend instead (up to 6 times). If this computer has no translation model, blocked sentences still show "translation failed"
+- With "This computer's translation model": live notes use the "Minutes model" (or the "Translation model" if that is blank); the "Translation model" field is then used only by AI explanations and misheard-word correction
+- Text is still sent to the LLM (notes and minutes), so the "where data goes" display does not change
+- Config field: `pcg_simple.translate_engine` (`local` = this computer; missing = the LLM)
+- Tested on 2026-12-10 against a simulated server (including 429); the fallback to local translation has not yet been tried in a real meeting with a real key
+
+**Using the free Groq GPT OSS 120B for minutes only**: mode "Server mode" → type "External AI service" → click Groq → paste the key → Test connection → "Translate subtitles with": "This computer's translation model" → "Minutes model": `openai/gpt-oss-120b` (the "Translation model" can be `openai/gpt-oss-20b`: the two models have separate quotas) → Save.
+
+**Measured (2026-12-10, Groq free plan, `group/bench_llm.py`, [full results in Chinese](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md))**: GPT OSS 120B translated all 12 sentences in each of 10 directions at 0.6–0.8 seconds per sentence; on review 6 sentences were clearly wrong (for example Chinese→Vietnamese turned "next Wednesday" into Tuesday). Live notes had the right format 4 times out of 4, and the minutes found all 9 items planted in the transcript. The free plan allows 8,000 tokens per minute and 1,000 requests per day, and one translated sentence uses about 820 tokens: about 9 sentences a minute, not enough for live subtitles, but fine for minutes (about 6 requests per meeting). The sentences were written by the program's author, not by native speakers.
 
 Config fields (for troubleshooting): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / missing = internal, auto-detected), `remote_whisper.host`.
 

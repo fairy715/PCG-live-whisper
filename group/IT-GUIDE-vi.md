@@ -152,6 +152,26 @@ Khi có máy, một máy có thể vừa làm "LLM" vừa làm "nhận dạng gi
 - Đăng ký khóa bằng tài khoản công ty và đặt hạn mức dùng hằng tháng trên trang của dịch vụ
 - Chọn loại "External AI service" → bấm OpenAI / DeepSeek / Google Gemini / OpenRouter / Groq để điền URL → dán khóa → Test connection → chọn mô hình
 - Các dịch vụ tương thích OpenAI khác cũng dùng được: nhập base URL theo tài liệu của họ (thường kết thúc bằng `/v1`). Không hỗ trợ Azure OpenAI (cách xác thực khác); hãy dùng OpenRouter hoặc proxy LiteLLM
+- **Đến r39, chọn Groq làm LLM không dùng được (sửa ở 0.9.0)**: chương trình gọi LLM mà không gửi User-Agent, và Groq trả về HTTP 403 (error code: 1010) cho mọi yêu cầu như vậy, kể cả "Test connection". Dùng Groq làm API nhận dạng giọng nói thì không bị ảnh hưởng
+
+##### Giới hạn sử dụng và "Translate subtitles with" (0.9.0)
+
+Dịch vụ bên ngoài giới hạn lượng dùng mỗi phút, gói miễn phí càng thấp. Khối LLM trong trang cài đặt IT có thêm lựa chọn "Translate subtitles with" (dịch phụ đề bằng gì):
+
+| Lựa chọn | Dịch phụ đề và bản ghi | Biên bản, ghi chú trực tiếp, giải thích AI | Khi nào chọn |
+|---|---|---|---|
+| The LLM (mặc định) | LLM | LLM | Máy chủ nội bộ, Open WebUI của tập đoàn, dịch vụ bên ngoài có trả phí |
+| This computer's translation model | Máy tính này (M2M100, giống chế độ cục bộ) | LLM | Gói miễn phí của dịch vụ bên ngoài: chỉ dùng cho biên bản |
+
+- Với "The LLM", khi chạm giới hạn (HTTP 429): câu phụ đề bị chặn, và trong khoảng thời gian máy chủ yêu cầu chờ (ít nhất 2 giây, nhiều nhất 10 phút, 20 giây nếu không nói rõ), sẽ tự động được dịch trên máy tính này, sau đó quay lại dùng LLM. Biên bản, ghi chú trực tiếp và giải thích AI thì chờ rồi gửi lại (tối đa 6 lần). Nếu máy tính này không có mô hình dịch, câu bị chặn vẫn hiện "dịch thất bại"
+- Với "This computer's translation model": ghi chú trực tiếp dùng "Minutes model" (hoặc "Translation model" nếu để trống); trường "Translation model" chỉ còn dùng cho giải thích AI và sửa từ nghe nhầm
+- Văn bản vẫn được gửi đến LLM (ghi chú và biên bản), nên phần hiển thị "dữ liệu gửi đi đâu" không đổi
+- Trường cấu hình: `pcg_simple.translate_engine` (`local` = máy tính này; không có = LLM)
+- Đã thử ngày 2026-12-10 với máy chủ mô phỏng (gồm cả 429); việc chuyển sang dịch cục bộ chưa được thử trong cuộc họp thật với khóa thật
+
+**Chỉ dùng Groq GPT OSS 120B miễn phí cho biên bản**: chế độ "Server mode" → loại "External AI service" → bấm Groq → dán khóa → Test connection → "Translate subtitles with": "This computer's translation model" → "Minutes model": `openai/gpt-oss-120b` ("Translation model" có thể là `openai/gpt-oss-20b`: hạn mức của hai mô hình tính riêng) → Save.
+
+**Kết quả đo (2026-12-10, gói miễn phí Groq, `group/bench_llm.py`, [kết quả đầy đủ bằng tiếng Trung](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md))**: GPT OSS 120B dịch đủ 12 câu ở mỗi hướng trong 10 hướng, 0,6–0,8 giây mỗi câu; khi xem lại có 6 câu sai rõ ràng (ví dụ tiếng Trung→tiếng Việt đổi "thứ Tư tuần sau" thành thứ Ba). Ghi chú trực tiếp đúng định dạng 4/4 lần, và biên bản tìm thấy cả 9 việc cài sẵn trong bản ghi. Gói miễn phí cho phép 8.000 token mỗi phút và 1.000 yêu cầu mỗi ngày, mỗi câu dịch dùng khoảng 820 token: khoảng 9 câu mỗi phút, không đủ cho phụ đề trực tiếp, nhưng đủ cho biên bản (khoảng 6 yêu cầu mỗi cuộc họp). Các câu thử do tác giả chương trình viết, không phải người bản ngữ.
 
 Các trường cấu hình (để xử lý sự cố): `llm_url`, `llm_api_key`, `llm_api_style` (`openwebui` / `openai` / không có = nội bộ, tự nhận diện), `remote_whisper.host`.
 

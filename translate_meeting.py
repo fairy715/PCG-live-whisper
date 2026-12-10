@@ -6424,6 +6424,8 @@ _TRANSLATE_ERR = {"last": 0.0, "count": 0}
 
 def _note_translate_error(e):
     """翻譯出錯時說明原因：第一次馬上說，之後同樣的狀況每 60 秒最多說一次（附這段期間失敗幾次）"""
+    if getattr(e, "code", None) == 429:      # 集團版：用量達到上限另外說明（_pcg_llm_translate），不是伺服器壞了
+        return
     _TRANSLATE_ERR["count"] += 1
     now = time.monotonic()
     if _TRANSLATE_ERR["last"] and now - _TRANSLATE_ERR["last"] < 60:
@@ -6818,6 +6820,72 @@ def _pcg_note_translator(tr):
         _pcg_tr_note["tr"] = tr
 
 
+# ══ 集團版：大模型的用量上限（HTTP 429，group/llm_limit.py）══════════════════
+# 2026-12-10 用 Groq 免費方案實測：每分鐘的用量一下就滿，被擋的那一句以前直接顯示「翻譯失敗」。
+# 現在：會議紀錄、即時紀要這些可以等的，等伺服器說的時間再送；即時字幕等不得，被擋的這段時間改用這台電腦的翻譯模型。
+_PCG_LLM_LOCAL = {"trs": {}, "lock": threading.Lock(), "told": 0.0}
+
+
+def _pcg_llm_send(send, timeout):
+    """送一次大模型的請求。逾時設得長的（紀錄、紀要、解釋：60 秒以上）被擋時等一下再送；翻譯（30 秒）不等"""
+    from group import llm_limit
+    return llm_limit.patient_send(send, patient=(timeout or 0) > 60)
+
+
+def _pcg_llm_local(direction, text):
+    """大模型暫停的這段時間，這一句改用這台電腦的翻譯模型；沒有模型或不支援這個方向回 None"""
+    if direction not in NllbTranslator._DIRECTION_MAP:
+        return None
+    st = _PCG_LLM_LOCAL
+    with st["lock"]:
+        tr = st["trs"].get(direction, 0)
+        if tr == 0:
+            _pcg_tr_note["building"] = True          # 不要把它記成「主程式正在用的翻譯器」
+            try:
+                tr = M2M100Translator(direction=direction)
+            except BaseException as e:  # noqa: BLE001  （模型不在時可能直接結束程式：攔下來，照舊顯示翻譯失敗）
+                tr = None
+                print(f"  {C_DIM}[提示] 這台電腦的翻譯模型用不了（{type(e).__name__}: {str(e)[:120]}），"
+                      f"大模型被限流時那幾句會顯示翻譯失敗{RESET}", flush=True)
+            finally:
+                _pcg_tr_note["building"] = False
+            st["trs"][direction] = tr
+    if tr is None:
+        return None
+    try:
+        out = tr.translate(text)
+    except Exception:  # noqa: BLE001
+        return None
+    return out if out and str(out).strip() else None
+
+
+def _pcg_llm_translate(self, text):
+    """OllamaTranslator.translate 外面包一層：大模型被限流時改用這台電腦翻譯"""
+    from group import llm_limit
+    left = llm_limit.gate.paused()
+    if left > 0:
+        fb = _pcg_llm_local(self.direction, (text or "").strip())
+        if fb:
+            return fb
+    out = _pcg_llm_translate_raw(self, text)
+    if isinstance(out, _TranslateFailed):
+        left = llm_limit.gate.paused()
+        if left > 0:
+            now = time.monotonic()
+            if now - _PCG_LLM_LOCAL["told"] > 60:
+                _PCG_LLM_LOCAL["told"] = now
+                print(f"  {C_DIM}[提示] 大模型的用量達到上限（HTTP 429），接下來約 {left:.0f} 秒改用這台電腦翻譯{RESET}",
+                      flush=True)
+            fb = _pcg_llm_local(self.direction, (text or "").strip())
+            if fb:
+                return fb
+    return out
+
+
+_pcg_llm_translate_raw = OllamaTranslator.translate
+OllamaTranslator.translate = _pcg_llm_translate
+
+
 def _pcg_ct2_translator(model_dir, cpu_threads):
     """本機翻譯模型（CTranslate2）：顯示卡能用就放顯示卡（GPU 加速包），不行就 CPU int8"""
     if _fw_local_cuda_ok():
@@ -6964,6 +7032,16 @@ class _PcgLlmHandle:
         self.model, self.host, self.port, self.server_type, self.meeting_topic = model, host, port, server_type, ""
 
 
+def _pcg_llm_beside():
+    """伺服器模式、但 IT 設定字幕翻譯留在這台電腦（pcg_simple.translate_engine = "local"）：
+    翻譯器是本機的，即時紀要、改正聽錯的詞、AI 解釋仍然用設定檔裡的大模型"""
+    try:
+        ps = _config.get("pcg_simple") or {}
+        return ps.get("backend") == "server" and ps.get("translate_engine") == "local"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _pcg_llm_resolve():
     """照設定檔找大模型（要連線問伺服器是哪一種，可能花幾秒）；連不上時一分鐘內不重試"""
     fb = _PCG_LLM_FB
@@ -6971,6 +7049,8 @@ def _pcg_llm_resolve():
     try:
         ps = _config.get("pcg_simple") or {}
         model = str(ps.get("llm_model") or "").strip()
+        if not model and ps.get("translate_engine") == "local":      # 只填了會議紀錄的模型
+            model = str(ps.get("summary_model") or "").strip()
         if ps.get("backend") == "server" and model:
             host, port = OLLAMA_HOST, OLLAMA_PORT
             if _config.get("llm_url"):                   # 與 _resolve_ollama_host 同一個做法
@@ -6995,7 +7075,7 @@ def _pcg_llm_base(wait=True):
     base = _pcg_tr_note["tr"]
     if isinstance(base, OllamaTranslator):
         return base
-    if base is not None:                                 # 本機的翻譯模型
+    if base is not None and not _pcg_llm_beside():       # 本機的翻譯模型（本機模式）
         return None
     fb = _PCG_LLM_FB
     if fb["base"] is not None or time.time() - fb["at"] < 60:
@@ -7477,7 +7557,7 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
 
     def _open():
         try:
-            return _send()
+            return _pcg_llm_send(_send, timeout)        # 集團版：被限流（HTTP 429）時，可以等的請求等一下再送
         except urllib.error.HTTPError as e:
             # 模型不支援思考模式時 Ollama 回 400，移除 think 欄位重送；
             # 不認得 reasoning_effort="none" 的 OpenAI 相容伺服器同樣回 400，移除後重送
@@ -7493,7 +7573,7 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
             else:
                 # 這個模型不支援思考模式，記下來，之後不再送 think
                 _NO_THINK_MODELS.add((model, host, port))
-        return _send()
+        return _pcg_llm_send(_send, timeout)
 
     if not stream:
         with _open() as resp:
@@ -19384,14 +19464,14 @@ def _meeting_ask(model, host, port, server_type="ollama", timeout=_MEETING_TIMEO
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read())
         try:
-            res = send()
+            res = _pcg_llm_send(send, timeout)          # 集團版：被限流（HTTP 429）就等一下再送
         except urllib.error.HTTPError as e:
             # 不認得 reasoning_effort 的伺服器回 400：拿掉再送一次，之後都不送
             if e.code != 400 or "reasoning_effort" not in payload:
                 raise
             payload.pop("reasoning_effort")
             state["reasoning_effort"] = False
-            res = send()
+            res = _pcg_llm_send(send, timeout)
         out = (res.get("choices") or [{}])[0].get("message", {}).get("content") or ""
         out = re.sub(r"<think>[\s\S]*?</think>", "", out)
         out = re.sub(r"<think>[\s\S]*", "", out)

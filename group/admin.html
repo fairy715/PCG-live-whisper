@@ -153,6 +153,9 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
       <p class="note" id="llmKeyNote"></p>
       <div class="actions"><button class="btn ghost" id="testLlm" type="button" data-t="test_llm"></button></div>
       <div id="testLlmRes"></div>
+      <label class="f"><span data-t="tr_engine"></span>
+        <select id="trEngine"><option value="llm" data-t="tr_engine_llm"></option><option value="local" data-t="tr_engine_local"></option></select></label>
+      <p class="note" data-t="tr_engine_note"></p>
       <label class="f"><span data-t="llm_model"></span><input type="text" id="llmModel" list="modelList" placeholder="luna"></label>
       <label class="f"><span data-t="summary_model"></span><input type="text" id="sumModel" list="modelList" data-t-ph="default_ph"></label>
       <datalist id="modelList"></datalist>
@@ -342,6 +345,7 @@ zh:{test_llm:"測試大模型連線",test_gpu:"測試 GPU 伺服器",test_nothin
   llm_key:'API 金鑰',llm_key_set:'API 金鑰：已設定（要換才填）',llm_key_ph:'sk-…',clear_llm_key:'刪除已存的 API 金鑰',
   key_owui:'Open WebUI 要金鑰：登入 Open WebUI → 右上角頭像 → 設定 → 帳號 → API 金鑰 → 建立。沒有這個選項請集團 AI 管理者開放「API Keys」權限。金鑰只存在這台電腦，不會顯示出來。',
   model_note:'按「測試連線」後可以從清單選。翻譯選速度快的模型，即時字幕才不會延遲（集團：luna）；會議紀錄選能力強的模型，慢一點沒關係（集團：deepseek）。',
+  tr_engine:'字幕翻譯用什麼',tr_engine_llm:'大模型（預設）',tr_engine_local:'這台電腦的翻譯模型（大模型只做會議紀錄與即時紀要）',tr_engine_note:'大模型翻得比較通順，但每一句都要送一次。外部服務的免費方案每分鐘用量有上限（2026-12 實測 Groq 免費方案大約一分鐘 9 句），撐不住即時字幕：這時選「這台電腦的翻譯模型」，字幕在這台電腦翻，大模型只用來做會議紀錄、即時紀要、AI 解釋。選「大模型」而用量達到上限時，被擋的那段時間會自動改用這台電腦翻譯，不會顯示翻譯失敗。',
   gpu_ok:'GPU 伺服器連線正常',gpu_fail:'GPU 伺服器連不上',llm_ok:'大模型伺服器連線正常（{type}，{n} 個模型）',llm_fail:'大模型伺服器連不上',
   llm_model:'翻譯模型',summary_model:'會議紀錄（摘要）模型',default_ph:'留空＝主程式預設',asr_model:'辨識模型（GPU 伺服器）',
   local_title:'本機辨識模型',live_model:'即時字幕',file_model:'錄音檔',
@@ -397,6 +401,7 @@ en:{test_llm:"Test the LLM connection",test_gpu:"Test the GPU server",test_nothi
   llm_key:'API key',llm_key_set:'API key: set (fill in only to replace)',llm_key_ph:'sk-…',clear_llm_key:'Delete the saved API key',
   key_owui:'Open WebUI needs a key: sign in → avatar (top right) → Settings → Account → API keys → Create. If the option is missing, ask the group AI admin to grant the “API Keys” permission. The key stays on this computer and is never shown.',
   model_note:'After “Test connection” you can pick from the list. Use a fast model for translation so live subtitles keep up (group: luna) and a stronger model for minutes, where speed matters less (group: deepseek).',
+  tr_engine:'Translate subtitles with',tr_engine_llm:'The LLM (default)',tr_engine_local:'This computer’s translation model (the LLM only writes minutes and live notes)',tr_engine_note:'The LLM translates more naturally, but every sentence is one request. Free plans of outside services limit usage per minute (tested 2026-12: about 9 sentences a minute on the Groq free plan), which is not enough for live subtitles. In that case choose “This computer’s translation model”: subtitles are translated on this computer and the LLM is used only for minutes, live notes and AI explanations. With “The LLM”, when the usage limit is reached the blocked period is translated on this computer automatically instead of showing a translation failure.',
   gpu_ok:'GPU server is reachable',gpu_fail:'Cannot reach the GPU server',llm_ok:'LLM server is reachable ({type}, {n} models)',llm_fail:'Cannot reach the LLM server',
   llm_model:'Translation model',summary_model:'Minutes (summary) model',default_ph:'Blank = program default',asr_model:'Recognition model (GPU server)',
   local_title:'Local recognition models',live_model:'Live subtitles',file_model:'Recordings',
@@ -452,6 +457,7 @@ id:{test_llm:"Uji koneksi LLM",test_gpu:"Uji server GPU",test_nothing:"Alamat be
   llm_key:'Kunci API',llm_key_set:'Kunci API: sudah diatur (isi hanya untuk mengganti)',llm_key_ph:'sk-…',clear_llm_key:'Hapus kunci API yang tersimpan',
   key_owui:'Open WebUI memerlukan kunci: masuk → avatar (kanan atas) → Settings → Account → API keys → Create. Jika opsi tidak ada, minta admin AI grup memberikan izin “API Keys”. Kunci disimpan di komputer ini dan tidak pernah ditampilkan.',
   model_note:'Setelah “Tes koneksi” Anda bisa memilih dari daftar. Pakai model cepat untuk terjemahan agar subtitle langsung tidak tertinggal (grup: luna) dan model yang lebih kuat untuk notulen, di mana kecepatan kurang penting (grup: deepseek).',
+  tr_engine:'Subtitle diterjemahkan dengan',tr_engine_llm:'LLM (bawaan)',tr_engine_local:'Model terjemahan di komputer ini (LLM hanya untuk notulen dan catatan langsung)',tr_engine_note:'LLM menerjemahkan lebih alami, tetapi setiap kalimat adalah satu permintaan. Paket gratis layanan luar membatasi pemakaian per menit (diuji 2026-12: sekitar 9 kalimat per menit pada paket gratis Groq), tidak cukup untuk subtitle langsung. Dalam kasus itu pilih “Model terjemahan di komputer ini”: subtitle diterjemahkan di komputer ini dan LLM hanya dipakai untuk notulen, catatan langsung, dan penjelasan AI. Dengan “LLM”, saat batas pemakaian tercapai, selama diblokir terjemahan otomatis dikerjakan di komputer ini, bukan ditampilkan sebagai gagal.',
   gpu_ok:'Server GPU bisa dijangkau',gpu_fail:'Server GPU tidak bisa dijangkau',llm_ok:'Server LLM bisa dijangkau ({type}, {n} model)',llm_fail:'Server LLM tidak bisa dijangkau',
   llm_model:'Model terjemahan',summary_model:'Model notulen (ringkasan)',default_ph:'Kosong = bawaan program',asr_model:'Model pengenalan (server GPU)',
   local_title:'Model pengenalan lokal',live_model:'Subtitle langsung',file_model:'Rekaman',
@@ -558,7 +564,7 @@ function showMain(){
   $('gpuHost').value=state.gpu_host||'';$('gpuPort').value=state.gpu_port||8978;
   $('llmUrl').value=state.llm_url||'';$('llmStyle').value=state.llm_url?(state.llm_api_style==='openai'&&state.llm_gateway?'gateway':(state.llm_api_style||'auto')):'openwebui';
   $('llmKey').value='';$('clearKey').checked=false;$('clearKeyWrap').hidden=!state.llm_api_key_set;
-  $('llmModel').value=state.llm_model||'';$('sumModel').value=state.summary_model||'';
+  $('llmModel').value=state.llm_model||'';$('sumModel').value=state.summary_model||'';$('trEngine').value=state.translate_engine==='local'?'local':'llm';
   $('asrModel').value=state.asr_model||'large-v3-turbo';
   fillLocalModels();
   $('glossary').value=state.glossary||'';
@@ -787,7 +793,7 @@ $('pMain').onsubmit=async e=>{
     backend:document.querySelector('input[name=backend]:checked').value,
     gpu_host:$('gpuHost').value,gpu_port:$('gpuPort').value,
     llm_url:$('llmUrl').value,llm_api_style:llmApiStyle(),llm_api_key:$('llmKey').value,clear_llm_api_key:$('clearKey').checked,
-    llm_model:$('llmModel').value,summary_model:$('sumModel').value,asr_model:$('asrModel').value,
+    llm_model:$('llmModel').value,summary_model:$('sumModel').value,translate_engine:$('trEngine').value,asr_model:$('asrModel').value,
     local_live_model:$('liveModel').value,local_file_model:$('fileModel').value,diarize:$('diarize').checked,allow_remote_view:$('remoteView').checked,multi_lang:$('multiLang').checked,live_idle_min:$('idleMin').value,live_notes:$('liveNotes').checked,live_fix:$('liveFix').checked,live_record:$('liveRec').checked,asr_server_enabled:$('srvOn').checked,
     staff_password:$('staffPw').value,clear_staff_password:$('clearStaff').checked,
     glossary:$('glossary').value,...asrBody(),update_check:$('updCheck').checked,update_who:$('updWho').value,update_share:$('updShare').value,support_contact:$('supContact').value});
