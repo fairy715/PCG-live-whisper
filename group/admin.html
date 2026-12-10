@@ -85,6 +85,7 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
 .muse .h{color:var(--dim);font-size:13px}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent)}
 [hidden]{display:none!important}
+.bt td.ro-b{color:var(--warn);font-weight:600}
 .bt{border-collapse:collapse;margin:8px 0;font-size:14px}.bt th,.bt td{border:1px solid var(--line);padding:6px 10px;text-align:left}.bt th{color:var(--dim);font-weight:600}
 @media (max-width:560px){.modes{grid-template-columns:1fr}.row{grid-template-columns:1fr 90px}}
 </style>
@@ -264,6 +265,12 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
         <select id="updWho"><option value="staff" data-t="upd_who_staff"></option><option value="it" data-t="upd_who_it"></option></select></label>
       <label class="f"><span data-t="upd_share"></span><input type="text" id="updShare" data-t-ph="upd_share_ph"></label>
       <p class="note" data-t="upd_note"></p>
+      <!-- 安裝名冊（0.10.0，group/roster.py）：共用資料夾的 roster 子資料夾裡有哪幾台電腦、各是哪一版 -->
+      <h3 class="sub" data-t="ro_title"></h3>
+      <p class="note" data-t="ro_note"></p>
+      <div style="margin-top:12px"><button class="btn ghost" type="button" id="roLoad" data-t="ro_load"></button></div>
+      <div id="roRes" hidden></div>
+      <div id="roTable" style="overflow-x:auto"></div>
     </div>
 
     <div class="card" id="cReport" data-fold="sup">
@@ -371,6 +378,10 @@ zh:{test_llm:"測試大模型連線",test_gpu:"測試 GPU 伺服器",test_nothin
   m_done:'已安裝',m_size:'{n} MB',m_ver:'版本 {v}',m_from_share:'公司共用資料夾',m_from_gh:'GitHub',
   m_small_builtin:'small（內建）',m_auto:'自動（建議）：這台用 {m}',auto_gpu:'自動：這台有顯示卡加速，即時字幕用 {m}。',auto_weak:'自動：這台是雙核心（{p} 核），即時字幕用 {m}。',auto_normal:'自動：這台 {p} 核心，即時字幕用 {m}。',auto_suggest:'建議在下方「模型管理」安裝「{k}」，這台的即時字幕會更順。',m_missing:'{n}（這台沒有，請到下方「模型管理」安裝多語模型包）',m_lang_zh:'中文',m_lang_en:'英文',m_lang_ja:'日文',m_lang_ko:'韓文',m_lang_id:'印尼文',m_lang_vi:'越南文',m_lang_hi:'印地語',m_use_note:'只用在「對方說這種語言」的單向即時字幕與錄音檔；雙向、教室模式照舊用內建的多語模型。',
   models_remote:'只能在這台電腦上安裝模型',no_pack:'清單裡沒有這個模型包，請重新整理',busy:'正在進行中，請稍候',bad_pack:'模型包沒有裝，或不能用在這個語言',
+  ro_title:'安裝名冊',ro_note:'想知道哪幾台電腦裝了、各是哪一版：在上面那個共用資料夾裡建一個叫 roster 的子資料夾，開放同仁寫入（其他地方維持唯讀）。之後每台電腦打開同仁頁面時，會在裡面寫一個小檔：只有電腦名稱、版本、最後打開的時間。沒有這個子資料夾就完全不記。0.10.0 以後的版本才會登記。',ro_load:'看名冊',ro_loading:'讀取中…',
+  ro_no_share:'還沒有設定公司共用資料夾。請先在上面填好並儲存。',ro_no_folder:'名冊還沒有開：找不到「{p}」這個資料夾。建好之後（同仁要能寫入）再按一次。',ro_error:'讀不到名冊資料夾：{p}。請確認這台電腦連得到、有權限。',ro_empty:'名冊資料夾是空的：還沒有電腦登記。',
+  ro_sum:'一共 {n} 台電腦；{b} 台還沒更新到 {v}。',ro_sum_ok:'一共 {n} 台電腦，都已經是 {v}。',ro_more:'資料夾裡的檔案太多，只列出前面一部分。',ro_stale_n:'其中 {n} 台超過 {d} 天沒有打開過（可能已經沒在用，可以把它的檔案從資料夾刪掉）。',
+  ro_c_pc:'電腦名稱',ro_c_ver:'版本',ro_c_seen:'最後打開',ro_c_st:'狀態',ro_behind:'還沒更新',ro_ok:'最新',ro_unknown:'看不出來',ro_today:'今天',ro_day1:'昨天',ro_days:'{n} 天前',ro_me:'（這一台）',
   upd_title:'更新',upd_check:'自動檢查新版本（同仁頁面上方會出現「立即更新」）',upd_who:'誰可以按更新',
   upd_who_staff:'同仁自己按（建議）',upd_who_it:'只有 IT（要輸入 IT 密碼）',upd_share:'公司共用資料夾（選填）',upd_share_ph:'例如 \\\\檔案伺服器\\PCG\\更新',
   upd_note:'能上網的電腦會從 GitHub 發布頁取得小更新包。不能上網的電腦：把發布頁上的 PCG-Update-<版本>.exe（和同名的 .sha256 檔）放進這個資料夾，同仁電腦就能一鍵更新。只會安裝比目前新的小更新包，安裝前會比對檔案指紋；需要完整安裝檔的版本只會提示找 IT。',
@@ -427,6 +438,10 @@ en:{test_llm:"Test the LLM connection",test_gpu:"Test the GPU server",test_nothi
   m_done:'Installed',m_size:'{n} MB',m_ver:'version {v}',m_from_share:'company shared folder',m_from_gh:'GitHub',
   m_small_builtin:'small (built-in)',m_auto:'Automatic (recommended): {m} on this computer',auto_gpu:'Automatic: this computer has GPU acceleration, so live subtitles use {m}.',auto_weak:'Automatic: this computer has only {p} cores, so live subtitles use {m}.',auto_normal:'Automatic: {p} cores, live subtitles use {m}.',auto_suggest:'Install “{k}” under “Models” below for smoother live subtitles on this computer.',m_missing:'{n} (not on this computer; install a multilingual pack under “Models” below)',m_lang_zh:'Chinese',m_lang_en:'English',m_lang_ja:'Japanese',m_lang_ko:'Korean',m_lang_id:'Indonesian',m_lang_vi:'Vietnamese',m_lang_hi:'Hindi',m_use_note:'Used only for one-way live subtitles and recordings in that language; two-way and classroom mode keep the built-in multilingual model.',
   models_remote:'Models can only be installed on this computer',no_pack:'This pack is not in the list; refresh it',busy:'Already in progress, please wait',bad_pack:'The pack is not installed or does not support this language',
+  ro_title:'Install roster',ro_note:'To see which computers have the program and which version each one runs: create a sub-folder named roster inside the shared folder above and let staff write to it (keep everything else read-only). After that, each computer writes one small file there when the staff page is opened: computer name, version and the time it was last opened, nothing else. Without that sub-folder nothing is recorded. Only versions from 0.10.0 on register themselves.',ro_load:'Show roster',ro_loading:'Reading…',
+  ro_no_share:'No company shared folder is set yet. Fill it in above and save first.',ro_no_folder:'The roster is not turned on: the folder “{p}” was not found. Create it (staff must be able to write to it), then press again.',ro_error:'Cannot read the roster folder: {p}. Check that this computer can reach it and has permission.',ro_empty:'The roster folder is empty: no computer has registered yet.',
+  ro_sum:'{n} computers in total; {b} not yet updated to {v}.',ro_sum_ok:'{n} computers in total, all on {v}.',ro_more:'Too many files in the folder; only the first part is listed.',ro_stale_n:'Not opened for more than {d} days: {n} (possibly no longer in use; you can delete their files from the folder).',
+  ro_c_pc:'Computer',ro_c_ver:'Version',ro_c_seen:'Last opened',ro_c_st:'Status',ro_behind:'Not updated',ro_ok:'Latest',ro_unknown:'Unknown',ro_today:'Today',ro_day1:'Yesterday',ro_days:'{n} days ago',ro_me:' (this computer)',
   upd_title:'Updates',upd_check:'Check for new versions (staff see “Update now” at the top of their page)',upd_who:'Who can update',
   upd_who_staff:'Staff themselves (recommended)',upd_who_it:'IT only (IT password required)',upd_share:'Company shared folder (optional)',upd_share_ph:'e.g. \\\\fileserver\\PCG\\updates',
   upd_note:'Computers with internet get the small update from the GitHub release page. For computers without internet, put PCG-Update-<version>.exe (and its .sha256 file) from the release page in this folder and staff can update with one click. Only newer small updates are installed, and the file fingerprint is checked first; versions that need the full installer only show “ask IT”.',
@@ -483,6 +498,10 @@ id:{test_llm:"Uji koneksi LLM",test_gpu:"Uji server GPU",test_nothing:"Alamat be
   m_done:'Terpasang',m_size:'{n} MB',m_ver:'versi {v}',m_from_share:'folder bersama perusahaan',m_from_gh:'GitHub',
   m_small_builtin:'small (bawaan)',m_auto:'Otomatis (disarankan): {m} di komputer ini',auto_gpu:'Otomatis: komputer ini punya akselerasi GPU, subtitle langsung memakai {m}.',auto_weak:'Otomatis: komputer ini hanya {p} inti, subtitle langsung memakai {m}.',auto_normal:'Otomatis: {p} inti, subtitle langsung memakai {m}.',auto_suggest:'Pasang “{k}” di “Model” di bawah agar subtitle langsung di komputer ini lebih lancar.',m_missing:'{n} (tidak ada di komputer ini; pasang paket multibahasa di “Model” di bawah)',m_lang_zh:'Mandarin',m_lang_en:'Inggris',m_lang_ja:'Jepang',m_lang_ko:'Korea',m_lang_id:'Indonesia',m_lang_vi:'Vietnam',m_lang_hi:'Hindi',m_use_note:'Hanya dipakai untuk subtitle langsung dan rekaman satu arah dalam bahasa itu; dua arah dan mode kelas tetap memakai model multibahasa bawaan.',
   models_remote:'Model hanya bisa dipasang di komputer ini',no_pack:'Paket ini tidak ada di daftar; muat ulang daftarnya',busy:'Sedang berjalan, harap tunggu',bad_pack:'Paket belum terpasang atau tidak mendukung bahasa ini',
+  ro_title:'Daftar pemasangan',ro_note:'Untuk mengetahui komputer mana yang sudah memasang program dan versinya masing-masing: buat subfolder bernama roster di dalam folder bersama di atas dan izinkan karyawan menulis ke dalamnya (bagian lain tetap hanya-baca). Setelah itu, setiap komputer menulis satu file kecil di sana saat halaman karyawan dibuka: hanya nama komputer, versi, dan waktu terakhir dibuka. Tanpa subfolder itu tidak ada yang dicatat. Hanya versi 0.10.0 ke atas yang mendaftar.',ro_load:'Lihat daftar',ro_loading:'Membaca…',
+  ro_no_share:'Folder bersama perusahaan belum diatur. Isi di atas dan simpan dulu.',ro_no_folder:'Daftar belum diaktifkan: folder “{p}” tidak ditemukan. Buat folder itu (karyawan harus bisa menulis ke dalamnya), lalu tekan lagi.',ro_error:'Folder daftar tidak bisa dibaca: {p}. Pastikan komputer ini bisa menjangkaunya dan punya izin.',ro_empty:'Folder daftar masih kosong: belum ada komputer yang mendaftar.',
+  ro_sum:'Total {n} komputer; {b} belum diperbarui ke {v}.',ro_sum_ok:'Total {n} komputer, semuanya sudah {v}.',ro_more:'Terlalu banyak file di folder; hanya sebagian yang ditampilkan.',ro_stale_n:'{n} di antaranya tidak dibuka lebih dari {d} hari (mungkin sudah tidak dipakai; filenya boleh dihapus dari folder).',
+  ro_c_pc:'Nama komputer',ro_c_ver:'Versi',ro_c_seen:'Terakhir dibuka',ro_c_st:'Status',ro_behind:'Belum diperbarui',ro_ok:'Terbaru',ro_unknown:'Tidak diketahui',ro_today:'Hari ini',ro_day1:'Kemarin',ro_days:'{n} hari lalu',ro_me:' (komputer ini)',
   upd_title:'Pembaruan',upd_check:'Periksa versi baru (karyawan melihat “Perbarui sekarang” di atas halamannya)',upd_who:'Siapa yang boleh memperbarui',
   upd_who_staff:'Karyawan sendiri (disarankan)',upd_who_it:'Hanya IT (perlu kata sandi IT)',upd_share:'Folder bersama perusahaan (opsional)',upd_share_ph:'mis. \\\\fileserver\\PCG\\update',
   upd_note:'Komputer dengan internet mengambil pembaruan kecil dari halaman rilis GitHub. Untuk komputer tanpa internet, taruh PCG-Update-<versi>.exe (dan file .sha256-nya) dari halaman rilis di folder ini, lalu karyawan bisa memperbarui sekali klik. Hanya pembaruan kecil yang lebih baru yang dipasang, dan sidik jari file diperiksa dulu; versi yang memerlukan penginstal lengkap hanya menampilkan “hubungi IT”.',
@@ -500,7 +519,7 @@ function applyLang(){
   $('loginTitle').textContent=t(firstTime?'set_pw_title':'login_title');$('loginNote').textContent=t(firstTime?'set_pw_note':'login_note');
   $('loginBtn').textContent=t(firstTime?'set_pw_btn':'login');
   $('staffPwLabel').textContent=t(state&&state.staff_password_set?'staff_pw_set':'staff_pw');
-  if(state){glInfo();asrVis();asrPickFill();srvPaint()}
+  if(state){glInfo();asrVis();asrPickFill();srvPaint();roPaint()}
   $('gwNote').textContent=t('gw_note',{h:hostOf(GW.url),t:GW.text,s:GW.speech});
   styleVis();
 }
@@ -802,6 +821,31 @@ $('pMain').onsubmit=async e=>{
     $('llmKey').value='';$('clearKey').checked=false;$('clearKeyWrap').hidden=!state.llm_api_key_set;applyLang()}
 };
 
+/* 安裝名冊（0.10.0）：內容是別台電腦寫的，一律用 textContent 放進表格（不當 HTML） */
+let roster=null;
+function roPaint(){
+  const x=$('roRes'),tb=$('roTable');tb.textContent='';if(!roster){x.hidden=true;return}
+  const r=roster,st=r.state;x.hidden=false;
+  if(st!=='ok'||!r.count){x.className='res '+(st==='error'?'err':'warn');x.textContent=t(st==='ok'?'ro_empty':'ro_'+st,{p:r.folder||''});return}
+  x.className='res '+(r.behind?'warn':'ok');
+  x.textContent=t(r.behind?'ro_sum':'ro_sum_ok',{n:r.count,b:r.behind,v:r.latest})+(r.stale?' '+t('ro_stale_n',{n:r.stale,d:r.stale_days}):'')+(r.more?' '+t('ro_more'):'');
+  const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
+  const tbl=document.createElement('table');tbl.className='bt';tbl.id='roTbl';
+  const hd=document.createElement('tr');['ro_c_pc','ro_c_ver','ro_c_seen','ro_c_st'].forEach(k=>hd.append(el('th',t(k))));tbl.append(hd);
+  r.rows.forEach(w=>{
+    const tr=document.createElement('tr');
+    tr.append(el('td',w.computer+(w.computer===r.me?t('ro_me'):'')),el('td',w.version),
+      el('td',w.days==null?'—':(w.days>1?t('ro_days',{n:w.days}):t(w.days?'ro_day1':'ro_today'))),
+      el('td',t(w.behind?'ro_behind':w.behind===false?'ro_ok':'ro_unknown'),w.behind?'ro-b':''));
+    tbl.append(tr);
+  });
+  tb.append(tbl);
+}
+$('roLoad').onclick=async()=>{
+  const b=$('roLoad'),x=$('roRes');b.disabled=true;x.hidden=false;x.className='res';x.textContent=t('ro_loading');$('roTable').textContent='';
+  const j=await api('/api/simple/admin/roster').catch(()=>null);b.disabled=false;
+  if(!j||!j.ok){roster=null;x.className='res err';x.textContent=errMsg(j)}else{roster=j;roPaint()}
+};
 $('supMake').onclick=async()=>{
   const b=$('supMake'),x=$('supRes');b.disabled=true;b.textContent=t('sup_making');x.hidden=true;
   try{

@@ -671,6 +671,35 @@ Most staff computers cannot run the large models. The "meeting-room subtitle com
 
 **How far this was verified** (2026-12-09): unit tests (the image route, every picture used by the pages exists, the installer script removes the old shortcuts and keeps the file names and AppId); the real pages with a stand-in engine driven in a browser (light and dark, Chinese, Indonesian, Vietnamese, phone width); on GitHub, a clean Windows machine compiles the installer, installs silently, runs the self-check and opens the pages. **Not yet seen on a real computer**: whether the old shortcuts are fully removed after updating from r38, and whether the new icon appears right away. Please check on the first computer you update.
 
+### Install roster and download statistics (0.10.0)
+
+Two tools answer "how many computers have it, which version is each on, and who has not updated yet". Neither needs an extra server.
+
+**1. Install roster (shows every computer)**
+
+1. Inside the **company shared folder** set under "Updates" on the IT settings page, create a sub-folder named `roster`.
+2. Permissions: **let staff write to the `roster` sub-folder only**; keep the level that holds the update files read-only (if staff could change the update files, other computers might install a tampered program).
+3. From then on each computer writes one small file `<computer name>.json` into `roster` when the staff page is opened (at most about once every 6 hours).
+4. IT settings page → "Updates" → "Install roster" → "Show roster": lists each computer's name, version and when it was last opened; computers that have not updated come first.
+
+- **What is recorded**: computer name, version number and the time it was last opened. No account, no meeting content; written only to the company's own shared folder, never sent outside the company.
+- **How to turn it off**: without the `roster` sub-folder nothing is recorded (the program never creates it). To stop, delete or rename the folder.
+- **Who appears**: computers on 0.10.0 or later whose IT settings point to the same shared folder. Computers on r39 / 0.9.0 or older do not register; neither do computers with no shared folder set.
+- **How "latest version" is decided**: the newest version found by the computer you press "Show roster" on (shared folder or GitHub); with "Check for new versions" off it only compares against that computer's own version.
+- Computers **not opened for more than 30 days** are pointed out (possibly no longer in use); delete their file from `roster` to remove them.
+- **Files in the folder are written by other computers**: the program only reads `.json` files with normal names up to 2 KB and shows the content as plain text; the computer name is whatever each computer reports and is not proof of identity.
+- If the shared folder cannot be reached or written, nothing else is affected: writing happens in the background and is retried after 10 minutes.
+- When a computer name contains non-ASCII characters or symbols, the file name uses underscores plus a short code (to avoid clashes); the roster still shows the original name.
+
+**2. Download statistics (counts only)**
+
+GitHub project page → Actions → "下載統計" (Download statistics) → Run workflow; after about half a minute the run summary shows how many times each version's full installer and small update were downloaded. You can also run `python -m group.download_stats` on any computer with Python. The report is in Chinese.
+
+- These are file download counts, **not installed computers**: one person downloading twice counts twice, one installer can be used on many computers, and computers installed or updated from the shared folder are not visible at all.
+- It only reads GitHub's public numbers and changes nothing.
+
+**How far this was verified** (2026-12-10): unit tests (writing, reading, hostile files, no hang when the folder is unreachable); pressing "Show roster" on the real page in a browser in Chinese, English and Indonesian, also at phone width. **Not yet tried on a real Windows share (UNC path, domain permissions).**
+
 ## ③ Staff computers that need live subtitles
 
 ### Windows

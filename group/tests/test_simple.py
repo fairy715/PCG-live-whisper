@@ -1214,6 +1214,68 @@ class AdminPage(SimpleFlow):
                          .json()["code"], "bad_share")
         simple_routes._VERSION.clear()
 
+    def test_install_roster(self):
+        """安裝名冊（0.10.0）：共用資料夾裡有 roster 子資料夾才記；IT 才看得到名冊；別台電腦打開頁面不會登記"""
+        import time as _t
+        from group import roster
+        simple_routes._VERSION.clear()
+        (self.base / "group").mkdir(exist_ok=True)
+        (self.base / "group" / "version.json").write_text('{"version": "0.9.0"}', encoding="utf-8")
+        share = self.base / "share"
+        share.mkdir()
+        (share / "PCG-Update-0.10.0.exe").write_bytes(b"MZ")
+        self.post("/api/simple/admin/password", {"new": "itpass1"})
+        self.assertEqual(self.c.get("/api/simple/admin/roster").status_code, 401)             # 要 IT 密碼
+        hdr = {"X-IT-Token": "itpass1"}
+        self.assertEqual(self.c.get("/api/simple/admin/roster", headers=hdr).json()["state"], "no_share")
+        self.post("/api/simple/admin/save", {"backend": "local", "update_share": str(share)}, "itpass1")
+        # 沒有 roster 子資料夾＝沒有開：打開同仁頁面不會寫任何東西，也不會自己建資料夾
+        self.c.get("/api/simple/update?force=1")
+        _t.sleep(0.3)
+        self.assertEqual(sorted(p.name for p in share.iterdir()), ["PCG-Update-0.10.0.exe"])
+        r = self.c.get("/api/simple/admin/roster", headers=hdr).json()
+        self.assertEqual((r["state"], r["folder"]), ("no_folder", str(share / "roster")))
+        self.assertEqual(sorted(p.name for p in share.iterdir()), ["PCG-Update-0.10.0.exe"])
+        # IT 建了資料夾：別台電腦先放了兩筆
+        (share / "roster").mkdir()
+        roster.write(str(share), "0.10.0", raw="PC-NEW")
+        roster.write(str(share), "2026.12.9.r39", raw="PC-OLD")
+        # 別台電腦連進來看 IT 設定頁：看得到名冊，但不會把「這台」登記進去
+        self.local = False
+        r = self.c.get("/api/simple/admin/roster", headers=hdr).json()
+        self.assertEqual((r["state"], r["count"], r["latest"]), ("ok", 2, "0.10.0"), r)
+        self.local = True
+        r = self.c.get("/api/simple/admin/roster", headers=hdr).json()
+        self.assertEqual((r["count"], r["behind"], r["latest"], r["stale_days"]), (3, 2, "0.10.0", 30), r)
+        me = next(x for x in r["rows"] if x["computer"] == r["me"])
+        self.assertEqual((me["version"], me["behind"]), ("0.9.0", True))
+        self.assertEqual([x["computer"] for x in r["rows"]][-1], "PC-NEW")                    # 已經是最新的排最後
+        # 只有電腦名稱、版本、時間
+        mine = json.loads((share / "roster" / roster.file_name()).read_text(encoding="utf-8"))
+        self.assertEqual(sorted(mine), ["computer", "seen", "v", "version"])
+        # 同仁頁面打開時也會登記（關掉自動檢查新版本也一樣）；換了共用資料夾會馬上寫到新的地方
+        share2 = self.base / "share2"
+        (share2 / "roster").mkdir(parents=True)
+        self.post("/api/simple/admin/save", {"backend": "local", "update_share": str(share2), "update_check": False},
+                  "itpass1")
+        self.assertFalse(self.c.get("/api/simple/update").json()["enabled"])
+        for _ in range(50):
+            if (share2 / "roster" / roster.file_name()).is_file():
+                break
+            _t.sleep(0.1)
+        self.assertTrue((share2 / "roster" / roster.file_name()).is_file())
+        r = self.c.get("/api/simple/admin/roster", headers=hdr).json()
+        self.assertEqual((r["count"], r["behind"], r["latest"]), (1, 0, "0.9.0"), r)          # 沒開檢查：只和自己這一版比
+        # 別台電腦（手機看字幕）打開頁面：不登記
+        self.local = False
+        (share2 / "roster" / roster.file_name()).unlink()
+        self.post("/api/simple/admin/save", {"backend": "local", "update_share": str(share2) + "/"}, "itpass1")
+        self.c.get("/api/simple/update")
+        _t.sleep(0.3)
+        self.assertEqual(list((share2 / "roster").iterdir()), [])
+        self.local = True
+        simple_routes._VERSION.clear()
+
     def test_update_no_new_version_rechecks_after_10_minutes(self):
         """程式一直開著：之前查過「沒有新版」，新版發布後 10 分鐘內要看得到（以前要等 1 小時）"""
         import hashlib

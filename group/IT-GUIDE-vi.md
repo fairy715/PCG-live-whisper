@@ -677,6 +677,35 @@ Phần lớn máy tính của nhân viên không chạy nổi mô hình lớn. "
 
 **Đã kiểm chứng đến đâu** (2026-12-09): kiểm thử đơn vị (đường dẫn hình, mọi hình mà các trang dùng đều tồn tại, tập lệnh cài đặt xóa lối tắt cũ, tên tệp và AppId không đổi); các trang thật với bộ máy thay thế được thao tác trong trình duyệt (sáng và tối, tiếng Trung, tiếng Indonesia, tiếng Việt, bề rộng điện thoại); trên GitHub, máy Windows sạch biên dịch bộ cài, cài đặt im lặng, chạy tự kiểm tra và mở các trang. **Chưa xem trên máy thật**: lối tắt cũ có được xóa sạch sau khi cập nhật từ r38 không, và biểu tượng mới có hiện ngay không. Vui lòng kiểm tra trên máy đầu tiên bạn cập nhật.
 
+### Danh sách máy đã cài và thống kê lượt tải (0.10.0)
+
+Hai công cụ để trả lời "bao nhiêu máy đã cài, mỗi máy đang ở phiên bản nào, ai chưa cập nhật". Cả hai đều không cần thêm máy chủ.
+
+**1. Danh sách máy đã cài (thấy từng máy)**
+
+1. Trong **thư mục dùng chung của công ty** đã điền ở mục "Updates" trên trang cài đặt IT, tạo một thư mục con tên `roster`.
+2. Quyền: **chỉ cho nhân viên ghi vào thư mục con `roster`**; tầng chứa tệp cập nhật vẫn để chỉ-đọc (nếu nhân viên sửa được tệp cập nhật, máy khác có thể cài phải chương trình đã bị sửa).
+3. Từ đó mỗi máy sẽ ghi một tệp nhỏ `<tên máy>.json` vào `roster` khi mở trang nhân viên (nhiều nhất khoảng 6 giờ một lần).
+4. Trang cài đặt IT → "Updates" → "Install roster" → "Show roster": liệt kê tên máy, phiên bản và lần mở gần nhất; máy chưa cập nhật nằm trên cùng. (Trang cài đặt IT có tiếng Trung, tiếng Anh và tiếng Indonesia.)
+
+- **Ghi những gì**: chỉ tên máy, số phiên bản và thời điểm mở gần nhất. Không có tài khoản, không có nội dung cuộc họp; chỉ ghi vào thư mục dùng chung của công ty, không gửi ra ngoài công ty.
+- **Cách tắt**: không có thư mục con `roster` thì không ghi gì (chương trình không tự tạo). Muốn dừng, xóa hoặc đổi tên thư mục.
+- **Máy nào xuất hiện**: máy dùng 0.10.0 trở lên và trang cài đặt IT trỏ tới cùng thư mục dùng chung. Máy dùng r39 / 0.9.0 hoặc cũ hơn không đăng ký; máy không điền thư mục dùng chung cũng không.
+- **"Phiên bản mới nhất" tính thế nào**: phiên bản mới nhất mà máy bạn bấm "Show roster" tìm được (thư mục dùng chung hoặc GitHub); khi tắt "Check for new versions" thì chỉ so với phiên bản của chính máy đó.
+- Máy **hơn 30 ngày không mở** được nhắc riêng (có thể không còn dùng); xóa tệp của máy đó khỏi `roster` để bỏ đi.
+- **Tệp trong thư mục do máy khác ghi**: chương trình chỉ đọc tệp `.json` có tên bình thường, tối đa 2 KB, và chỉ hiển thị nội dung dưới dạng văn bản; tên máy là do từng máy tự báo, không phải bằng chứng danh tính.
+- Nếu không truy cập hoặc không ghi được vào thư mục dùng chung thì việc sử dụng không bị ảnh hưởng: việc ghi chạy nền và thử lại sau 10 phút.
+- Khi tên máy có ký tự không phải ASCII hoặc ký hiệu, tên tệp dùng dấu gạch dưới kèm một mã ngắn (tránh trùng); danh sách vẫn hiển thị tên gốc.
+
+**2. Thống kê lượt tải (chỉ có số lượt)**
+
+Trang dự án GitHub → Actions → "下載統計" (Thống kê lượt tải) → Run workflow; khoảng nửa phút sau, phần tóm tắt của lần chạy cho biết bộ cài đầy đủ và gói cập nhật nhỏ của từng phiên bản được tải bao nhiêu lần. Cũng có thể chạy `python -m group.download_stats` trên bất kỳ máy nào có Python. Báo cáo bằng tiếng Trung.
+
+- Đây là số lượt tải tệp, **không phải số máy đã cài**: một người tải hai lần tính hai, một bộ cài có thể dùng cho nhiều máy, và máy cài hoặc cập nhật từ thư mục dùng chung hoàn toàn không thấy được.
+- Chỉ đọc số liệu công khai của GitHub, không thay đổi gì.
+
+**Đã kiểm chứng đến đâu** (2026-12-10): kiểm thử đơn vị (ghi, đọc, tệp độc hại, không treo khi không truy cập được thư mục); bấm "Show roster" trên trang thật trong trình duyệt bằng tiếng Trung, tiếng Anh và tiếng Indonesia, cả ở bề rộng điện thoại. **Chưa thử trên thư mục dùng chung Windows thật (đường dẫn UNC, quyền miền).**
+
 ## ③ Máy nhân viên cần phụ đề trực tiếp
 
 ### Windows

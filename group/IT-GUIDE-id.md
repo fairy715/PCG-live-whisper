@@ -673,6 +673,35 @@ Kebanyakan komputer karyawan tidak kuat menjalankan model besar. "Komputer subti
 
 **Sejauh mana sudah diverifikasi** (2026-12-09): uji unit (rute gambar, semua gambar yang dipakai halaman tersedia, skrip penginstal menghapus pintasan lama serta nama file dan AppId tidak berubah); halaman asli dengan mesin pengganti dioperasikan di browser (terang dan gelap, Mandarin, Indonesia, Vietnam, lebar ponsel); di GitHub, mesin Windows bersih mengompilasi penginstal, memasang secara senyap, menjalankan pemeriksaan mandiri, dan membuka halaman. **Belum dilihat di komputer sungguhan**: apakah pintasan lama terhapus bersih setelah diperbarui dari r38, dan apakah ikon baru langsung muncul. Mohon periksa di komputer pertama yang Anda perbarui.
 
+### Daftar pemasangan dan statistik unduhan (0.10.0)
+
+Dua alat untuk menjawab "berapa komputer yang sudah memasang, versinya masing-masing, dan siapa yang belum memperbarui". Keduanya tidak memerlukan server tambahan.
+
+**1. Daftar pemasangan (terlihat per komputer)**
+
+1. Di dalam **folder bersama perusahaan** yang diisi pada "Pembaruan" di halaman pengaturan IT, buat subfolder bernama `roster`.
+2. Izin: **hanya subfolder `roster` yang boleh ditulis karyawan**; tingkat yang berisi file pembaruan tetap hanya-baca (kalau karyawan bisa mengubah file pembaruan, komputer lain bisa memasang program yang sudah diubah).
+3. Setelah itu setiap komputer menulis satu file kecil `<nama komputer>.json` ke `roster` saat halaman karyawan dibuka (paling sering sekitar 6 jam sekali).
+4. Halaman pengaturan IT → "Pembaruan" → "Daftar pemasangan" → "Lihat daftar": menampilkan nama komputer, versi, dan waktu terakhir dibuka; yang belum diperbarui ada di paling atas.
+
+- **Apa yang dicatat**: hanya nama komputer, nomor versi, dan waktu terakhir dibuka. Tidak ada akun, tidak ada isi rapat; hanya ditulis ke folder bersama milik perusahaan, tidak dikirim ke luar perusahaan.
+- **Cara mematikan**: tanpa subfolder `roster` tidak ada yang dicatat (program tidak pernah membuatnya sendiri). Untuk berhenti, hapus atau ganti nama foldernya.
+- **Siapa yang muncul**: komputer dengan versi 0.10.0 ke atas yang pengaturan IT-nya menunjuk ke folder bersama yang sama. Komputer dengan r39 / 0.9.0 atau lebih lama tidak mendaftar; begitu juga komputer yang folder bersamanya tidak diisi.
+- **Cara menentukan "versi terbaru"**: versi terbaru yang ditemukan komputer tempat Anda menekan "Lihat daftar" (folder bersama atau GitHub); kalau "Periksa versi baru" dimatikan, hanya dibandingkan dengan versi komputer itu sendiri.
+- Komputer yang **tidak dibuka lebih dari 30 hari** diberi tanda (mungkin sudah tidak dipakai); hapus filenya dari `roster` untuk menghilangkannya.
+- **File di folder itu ditulis komputer lain**: program hanya membaca file `.json` bernama wajar berukuran sampai 2 KB dan menampilkan isinya sebagai teks biasa; nama komputer adalah apa yang dilaporkan tiap komputer, bukan bukti identitas.
+- Kalau folder bersama tidak bisa dijangkau atau ditulis, pemakaian tidak terganggu: penulisan berjalan di latar belakang dan dicoba lagi setelah 10 menit.
+- Kalau nama komputer berisi huruf non-ASCII atau simbol, nama file memakai garis bawah ditambah kode pendek (agar tidak bentrok); daftar tetap menampilkan nama aslinya.
+
+**2. Statistik unduhan (hanya jumlah)**
+
+Halaman proyek GitHub → Actions → "下載統計" (Statistik unduhan) → Run workflow; sekitar setengah menit kemudian ringkasan eksekusi menampilkan berapa kali penginstal lengkap dan pembaruan kecil tiap versi diunduh. Bisa juga dijalankan di komputer mana pun yang punya Python: `python -m group.download_stats`. Laporannya berbahasa Mandarin.
+
+- Ini jumlah unduhan file, **bukan jumlah komputer yang memasang**: satu orang mengunduh dua kali dihitung dua, satu penginstal bisa dipakai di banyak komputer, dan komputer yang memasang atau memperbarui dari folder bersama sama sekali tidak terlihat.
+- Hanya membaca angka publik GitHub dan tidak mengubah apa pun.
+
+**Sejauh mana sudah diverifikasi** (2026-12-10): tes unit (menulis, membaca, file berbahaya, tidak macet saat folder tidak terjangkau); menekan "Lihat daftar" di halaman asli lewat browser dalam bahasa Mandarin, Inggris, dan Indonesia, juga pada lebar layar ponsel. **Belum dicoba di folder bersama Windows yang sebenarnya (jalur UNC, izin domain).**
+
 ## ③ Komputer karyawan yang perlu subtitle langsung
 
 ### Windows

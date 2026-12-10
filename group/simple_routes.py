@@ -1589,6 +1589,17 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         _upd_cache.update(at=time.time(), key=key, result=res)
         return res
 
+    # ─── 安裝名冊（0.10.0，group/roster.py）：共用資料夾裡有 roster 子資料夾（IT 建的）才記；
+    #     只寫電腦名稱、版本、最後打開的時間，在背景寫，連不上也不影響使用 ───
+    from group import roster as _roster_mod
+    _roster = _roster_mod.Reporter(writer=hooks.get("roster_writer") or _roster_mod.write)
+
+    def roster_kick():
+        try:
+            _roster.kick(upd_settings()["share"], app_version(base_dir)["version"])
+        except Exception:  # noqa: BLE001
+            pass
+
     def busy_now():
         if live_running and live_running():
             return True
@@ -1600,6 +1611,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         """同仁頁面打開時問一次：有沒有新版、是小更新包還是要完整安裝檔、誰可以按"""
         if not is_local(request):
             return {"ok": True, "enabled": False}
+        roster_kick()                              # 安裝名冊（0.10.0）：和「自動檢查新版本」的開關無關
         us = upd_settings()
         if not us["check"]:
             return {"ok": True, "enabled": False}
@@ -1789,6 +1801,32 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         if err:
             return err
         return {"ok": True, "state": admin_state()}
+
+    @app.get("/api/simple/admin/roster")
+    async def admin_roster(request: Request):
+        """安裝名冊（0.10.0）：共用資料夾的 roster 子資料夾裡有哪幾台電腦、各是哪一版。
+        最新版本用這台電腦查到的（更新檢查的結果），不從名冊裡的檔案推算"""
+        err = admin_auth(request)
+        if err:
+            return err
+        import asyncio
+        us = upd_settings()
+        cur = app_version(base_dir)["version"]
+        latest = cur
+        if us["check"]:
+            try:
+                res = await asyncio.to_thread(upd_check)
+                if res.get("available") and (res.get("latest") or {}).get("version"):
+                    latest = str(res["latest"]["version"])
+            except Exception:  # noqa: BLE001
+                pass
+
+        # IT 這一台先登記，打開就看得到自己（從別台電腦連進來看設定頁時不登記）
+        res = await asyncio.to_thread(_roster_mod.read_with_timeout, us["share"], latest, 8.0,
+                                      cur if is_local(request) else None)
+        res.update(ok=True, latest=latest, me=_roster_mod.record(cur)["computer"],
+                   folder=str(_roster_mod.folder(us["share"]) or ""), stale_days=_roster_mod.STALE_DAYS)
+        return res
 
     @app.post("/api/simple/admin/password")
     async def admin_password(request: Request, body: dict = {}):

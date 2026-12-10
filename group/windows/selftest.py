@@ -437,6 +437,30 @@ def asr_server_check():
             + "；".join(f"同時 {r['n']} 台每句等 {r['p50']}／{r['p95']} 秒" for r in rows))
 
 
+def roster_check():
+    """0.10.0：安裝名冊——在這台 Windows 上真的寫兩次（第二次要蓋掉第一次）、再讀回來；沒有 roster 資料夾時不能自己建"""
+    import tempfile
+    from pathlib import Path
+    from group import roster
+    share = Path(tempfile.mkdtemp())
+    if roster.write(str(share), "0.10.0") != "no_folder" or list(share.iterdir()):
+        raise RuntimeError("沒有 roster 資料夾時不該寫任何東西")
+    (share / "roster").mkdir()
+    for ver in ("0.9.0", "0.10.0"):
+        res = roster.write(str(share), ver)
+        if res != "ok":
+            raise RuntimeError(f"寫不進去：{res}")
+    names = sorted(p.name for p in (share / "roster").iterdir())
+    if names != [roster.file_name()]:
+        raise RuntimeError(f"資料夾裡應該只有這台的一個檔：{names}")
+    got = roster.read_with_timeout(str(share), "0.10.0")
+    row = (got.get("rows") or [{}])[0]
+    if got.get("state") != "ok" or got.get("count") != 1 or row.get("version") != "0.10.0" or row.get("behind") is not False \
+            or row.get("days") != 0:
+        raise RuntimeError(f"讀回來不對：{got}")
+    return f"{names[0]}｜{row['computer']}｜{row['version']}｜{row['seen']}"
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):          # 非中文版 Windows 的命令列印中文會當掉
         try:
@@ -461,6 +485,7 @@ def main():
         check("這場會議的資料與打字回覆（r32）", notes_reply_check)
         check("改正聽錯的詞、即時紀要、錄音回放（r35）", live_fix_check)
         check("辨識伺服器（r38）", asr_server_check)
+        check("安裝名冊（0.10.0）", roster_check)
     print("結果：" + ("全部通過" if ok else "有項目沒通過"))
     sys.exit(0 if ok else 1)
 
