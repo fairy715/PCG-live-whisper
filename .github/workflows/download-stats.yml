@@ -1,0 +1,34 @@
+# 集團版：下載統計 —— 每一版的安裝檔、小更新包被下載了幾次（group/download_stats.py）。
+# 手動執行：Actions →「下載統計」→ Run workflow；結果在那次執行的摘要（Summary）。
+# 只讀 GitHub 發布頁的公開數字，不改任何東西、不發布任何東西、不需要另外設定金鑰。
+# 這些數字是「檔案被下載的次數」，不是安裝台數；從公司共用資料夾安裝的電腦這裡看不到。
+name: 下載統計
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 整理下載次數
+        run: |
+          python -m group.download_stats --repo "$GITHUB_REPOSITORY" --today "$(date -u +%F)" --json download-stats.json | tee download-stats.md
+          cat download-stats.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-stats
+          path: |
+            download-stats.md
+            download-stats.json
