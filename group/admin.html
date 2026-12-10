@@ -45,6 +45,7 @@ dialog{border:0;border-radius:16px;padding:22px;background:var(--card);color:var
 .dest{border:1.5px solid var(--line);border-radius:var(--radius);background:var(--card);padding:12px 16px;margin-bottom:16px;font-size:15px}
 .dest b{display:block;font-size:13px;color:var(--dim);font-weight:600;margin-bottom:4px}
 .dest div{display:flex;gap:8px;align-items:baseline}.dest div span:first-child{flex:none;color:var(--dim);min-width:5.5em}
+.dest div span:last-child{min-width:0;overflow-wrap:anywhere}      /* 很長的主機名稱（例如 Google 的）在手機寬度要能換行 */
 .dest .ext{color:var(--warn);font-weight:700}.dest.warn{border-color:var(--warn);background:var(--warn-soft)}
 .card[data-fold]>h2{margin:0}.card[data-fold]:not(.closed)>h2{margin-bottom:12px}
 .foldbtn{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;font:inherit}
