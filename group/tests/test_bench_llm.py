@@ -44,6 +44,14 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Fake.seen.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": body})
+        if str(self.headers.get("User-Agent") or "").startswith("Python-urllib"):
+            # Cloudflare 擋 Python 預設的 User-Agent：2026-12-10 用真的 Groq 金鑰實測，每一個請求都是這個結果
+            data = b"error code: 1010"
+            self.send_response(403)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if body.get("reasoning_effort") == "none":
             return self._send(400, {"error": {"message": "reasoning_effort must be low, medium or high"}})
         if len(Fake.seen) % 5 == 0:

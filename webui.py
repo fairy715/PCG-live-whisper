@@ -1850,6 +1850,7 @@ async def api_test_llm(request: Request, body: dict = {}):
         try:
             req = urllib.request.Request(url, method="GET")
             req.add_header("Accept", "application/json")
+            req.add_header("User-Agent", "pcg-meeting-translator")   # 集團版：Python 預設的 User-Agent 會被 Cloudflare 擋（Groq 回 403）
             if key:
                 req.add_header("Authorization", f"Bearer {key}")
             with urllib.request.urlopen(req, timeout=5) as resp:

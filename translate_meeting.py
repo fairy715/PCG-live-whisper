@@ -21263,6 +21263,9 @@ def _llm_api_key():
 def _llm_request(url, data=None, headers=None, method=None):
     """送到 LLM 伺服器的請求：有 API 金鑰就帶 Authorization: Bearer（只送 LLM 伺服器，不送別的服務）"""
     h = dict(headers or {})
+    # 集團版：一定要帶 User-Agent。Python 預設的「Python-urllib/3.x」會被 Cloudflare 擋掉
+    # （Groq 回 HTTP 403「error code: 1010」，2026-12-10 用真的金鑰實測：翻譯、紀要、會議紀錄全部失敗）
+    h.setdefault("User-Agent", "pcg-meeting-translator")
     key = _llm_api_key()
     if key:
         h["Authorization"] = f"Bearer {key}"

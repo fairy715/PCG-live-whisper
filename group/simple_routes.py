@@ -1780,7 +1780,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
 
     def _probe(url, timeout=4, headers=None):
         import urllib.request
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout) as r:
+        # 一定要帶 User-Agent：Python 預設的「Python-urllib/3.x」會被 Cloudflare 擋掉（Groq 回 403「error code: 1010」）
+        hdr = {"User-Agent": "pcg-meeting-translator", **(headers or {})}
+        with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace") or "{}")
 
     # ─── 辨識伺服器（r38，group/asr_server.py）：這台有顯示卡的電腦幫其他同仁的電腦做語音辨識 ───

@@ -1040,7 +1040,9 @@ class AdminPage(SimpleFlow):
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
-                if self.path != "/api/models":
+                if str(self.headers.get("User-Agent") or "").startswith("Python-urllib"):
+                    body, code = b"error code: 1010", 403            # Cloudflare 擋 Python 預設的 User-Agent（Groq 就是這樣）
+                elif self.path != "/api/models":
                     body, code = b"<html>Open WebUI</html>", 200     # 前端頁面（SPA）
                 elif self.headers.get("Authorization") != "Bearer sk-good":
                     body, code = b'{"detail":"Not authenticated"}', 401
