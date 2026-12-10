@@ -234,14 +234,31 @@ Halaman pengaturan IT → "API pengenalan suara" → tekan "**Google**": alamat 
 |---|---|---|
 | `gemini-3.5-transcribe` (bawaan, disarankan) | Khusus pengenalan suara | Satu permintaan untuk tiap potongan suara |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Penerjemah lisan langsung (suara masuk, suara terjemahan keluar) | Bisa dipakai untuk pengenalan: program hanya mengambil "apa yang didengarnya". **Tetapi untuk tiap potongan ia juga membuat suara terjemahan dan tetap ditagih** (bagian termahalnya, yang tidak kita pakai), dan tiap potongan membuka koneksi sendiri sehingga lebih lambat. Versi 3.5 kini digolongkan Google sebagai model lama; penggantinya `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Transkripsi langsung | Juga satu koneksi per potongan |
+| `gemini-3.5-transcribe-live` | Transkripsi langsung | Juga satu koneksi per potongan. Satu-satunya dari keempat model yang selesai diukur; lebih akurat daripada Whisper large-v3-turbo (tabel di bawah) |
 
 - **Suara dikirim ke Google**: selalu ditandai "keluar dari perusahaan" (walaupun "Ini layanan di dalam perusahaan" dicentang). Pada kuota gratis Google boleh memakai kiriman Anda untuk memperbaiki produknya; pakai kunci berbayar untuk rapat sungguhan dan jangan dipakai untuk rapat rahasia.
 - Permintaan membawa `store=false` (meminta Google tidak menyimpan potongan itu sebagai catatan yang bisa diambil lagi); kunci ditaruh di header, tidak di alamat.
 - Petunjuk bahasa dan istilah glosarium ikut dikirim; kalau Google menolak kolom itu, program membuangnya lalu mengirim ulang (dan tidak mengirimnya lagi).
 - Subtitle tetap diterjemahkan oleh mesin terjemahan yang biasa; terjemahan dari model penerjemah lisan tidak dipakai.
-- **Sejauh mana sudah diverifikasi** (2026-12-10): nama kolom mengikuti kode sumber SDK Python resmi Google (google-genai 3.9.0); diuji dengan server tiruan lokal (HTTP dan WebSocket, kunci salah, batas pemakaian, tidak ada suara). **Belum dijalankan dengan kunci Google yang asli** — tekan "Uji koneksi" saat pertama kali mengatur.
-- **Membandingkan dengan Whisper**: GitHub → Actions → "語音辨識模型比較" (perbandingan model pengenalan suara), isi `models` dengan `whisper-large-v3-turbo,google-transcribe,google-live-translate`. Tambahkan dulu secret `LLM_BENCH_KEY_GEMINI` (kunci Google) di Settings → Secrets and variables → Actions; yang dikirim hanya kalimat dari dataset publik.
+- **Sejauh mana sudah diverifikasi** (2026-12-10): keempat model sudah dijalankan dengan kunci Google yang asli (paket gratis) di mesin GitHub dan mengembalikan teks; `gemini-3.5-transcribe` hanya mendapat beberapa kalimat (paket gratis hanya 25 permintaan per hari), tiga model lainnya masing-masing 240 kalimat (tabel di bawah). **Belum pernah dipakai rapat di PC Windows dengan kunci asli**; tombol "Uji koneksi" baru dicoba ke Google dengan kunci palsu (untuk memastikan pesan kesalahannya benar). Tekan "Uji koneksi" saat pertama kali mengatur.
+- **Kunci paket gratis tidak bisa dipakai untuk rapat**: batas yang dilaporkan Google untuk `gemini-3.5-transcribe` adalah 3 permintaan per menit dan 25 per hari (pesan yang terlihat pada 2026-12-10); rapat mengirim satu potongan suara setiap beberapa detik. Tingkatkan kunci ke paket berbayar di Google AI Studio.
+- **Membandingkan dengan Whisper**: GitHub → Actions → "語音辨識模型比較" (perbandingan model pengenalan suara), isi `models` dengan `whisper-large-v3-turbo,google-transcribe,google-transcribe-live,google-live-translate-4`. Tambahkan dulu secret `LLM_BENCH_KEY_GEMINI` (kunci Google) di Settings → Secrets and variables → Actions; yang dikirim hanya kalimat dari dataset publik.
+
+**Hasil uji: Google dibanding Whisper large-v3-turbo** (2026-12-10, 40 kalimat per bahasa, kalimat yang sama untuk semua model; tingkat kesalahan makin rendah makin baik)
+
+| Model | Mandarin | Indonesia | Vietnam | Hindi | Inggris | Campuran Mandarin-Inggris | Waktu untuk potongan 10 detik |
+|---|---|---|---|---|---|---|---|
+| Whisper large-v3-turbo (paket model lokal) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | sekitar 10 detik tanpa GPU |
+| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | sekitar 3–4 detik |
+| `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | sekitar 7 detik |
+| `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | sekitar 7 detik |
+| `gemini-3.5-transcribe` | belum selesai diukur | | | | | | sekitar 1 detik |
+
+- **Model transkripsi Google (`gemini-3.5-transcribe-live`) lebih akurat daripada Whisper large-v3-turbo di keenam kolom**, paling jauh di Hindi (9,5% lawan 30,7%).
+- **Model penerjemah lisan tidak sepadan untuk pengenalan suara**: `gemini-4-live-translate` lebih akurat daripada Whisper untuk bahasa Indonesia, Vietnam, dan Hindi, tetapi lebih buruk untuk Mandarin, Inggris, dan campuran; versi 3.5 hampir selalu lebih buruk. Model penerjemah lisan tidak bisa diberi tahu bahasa yang sedang diucapkan, jadi kadang salah mengenali bahasa (kata Vietnam muncul di kalimat Mandarin); model ini juga menahan beberapa kata terakhir sambil menunggu ucapan berikutnya, sehingga program menambahkan 2 detik hening setelah setiap potongan.
+- `gemini-3.5-transcribe` hanya mengembalikan beberapa kalimat pertama: 1 karakter salah dari 3 kalimat Mandarin, 3 kata salah dari 3 kalimat Inggris — terlalu sedikit untuk disebut tingkat kesalahan.
+- Untuk kalimat percakapan yang pendek, teks final dari `gemini-3.5-transcribe-live` kadang datang terlambat: program menunggu paling lama 6 detik, lalu memakai teks sementaranya. Karena itu satu potongan butuh sekitar 8 detik di kolom campuran.
+- Datanya adalah kalimat yang dibacakan (FLEURS) dan rekaman percakapan (ASCEND), bukan rekaman rapat perusahaan; dengan 40 kalimat angkanya bisa meleset beberapa poin.
 
 ### Glosarium (nama dan istilah, r23)
 

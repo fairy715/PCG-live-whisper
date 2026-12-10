@@ -234,14 +234,31 @@ IT settings page → "Speech recognition API" → press "**Google**": the addres
 |---|---|---|
 | `gemini-3.5-transcribe` (default, recommended) | Built for speech recognition | One request per piece of audio |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Live interpreter (speech in, translated speech out) | Can be used for recognition: the program keeps only "what it heard". **But for every piece it also generates translated speech and bills for it** (its most expensive part, which we do not use), and each piece opens its own connection, so it is slower. Google now lists the 3.5 version as legacy; its successor is `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Live transcription | Also one connection per piece |
+| `gemini-3.5-transcribe-live` | Live transcription | Also one connection per piece. The only one of the four measured in full; more accurate than Whisper large-v3-turbo (table below) |
 
 - **Audio is sent to Google**: always shown as "leaves the company" (even if "This is a service inside the company" is ticked). On the free tier Google may use what you send to improve its products; use a paid key for real meetings and do not use it for confidential ones.
 - Requests carry `store=false` (asking Google not to keep the piece as a retrievable record); the key goes in a header, never in the address.
 - The language hint and glossary terms are sent too; if Google rejects those fields the program drops them and sends again (and stops sending them).
 - Subtitles are still translated by the usual translation engine; the interpreter's own translation is not used.
-- **How far this was verified** (2026-12-10): field names follow the source of Google's official Python SDK (google-genai 3.9.0); tested against a local fake server (HTTP and WebSocket, wrong key, usage limit, silence). **Not yet run with a real Google key** — press "Test connection" the first time.
-- **Comparing with Whisper**: GitHub → Actions → "語音辨識模型比較" (speech model comparison), set `models` to `whisper-large-v3-turbo,google-transcribe,google-live-translate`. First add the secret `LLM_BENCH_KEY_GEMINI` (the Google key) under Settings → Secrets and variables → Actions; only sentences from public datasets are sent.
+- **How far this was verified** (2026-12-10): all four models were run with a real Google key (free tier) on GitHub's machines and returned text; `gemini-3.5-transcribe` only got a handful of sentences (the free tier allows 25 requests a day), the other three ran 240 sentences each (table below). **No meeting has been run on a real Windows PC with a real key yet**; the "Test connection" button was only tried against Google with a fake key (to confirm the error message is right). Press "Test connection" the first time.
+- **A free-tier key cannot be used for meetings**: the limit Google reported for `gemini-3.5-transcribe` is 3 requests a minute and 25 a day (message seen on 2026-12-10); a meeting sends a segment every few seconds. Upgrade the key to a paid tier in Google AI Studio.
+- **Comparing with Whisper**: GitHub → Actions → "語音辨識模型比較" (speech model comparison), set `models` to `whisper-large-v3-turbo,google-transcribe,google-transcribe-live,google-live-translate-4`. First add the secret `LLM_BENCH_KEY_GEMINI` (the Google key) under Settings → Secrets and variables → Actions; only sentences from public datasets are sent.
+
+**Measured: Google vs Whisper large-v3-turbo** (2026-12-10, 40 sentences per language, the same sentences for every model; lower error rate is better)
+
+| Model | Chinese | Indonesian | Vietnamese | Hindi | English | Chinese-English mix | Time for a 10-second segment |
+|---|---|---|---|---|---|---|---|
+| Whisper large-v3-turbo (local model pack) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | about 10 s without a GPU |
+| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | about 3–4 s |
+| `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | about 7 s |
+| `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | about 7 s |
+| `gemini-3.5-transcribe` | not finished | | | | | | about 1 s |
+
+- **Google's transcription model (`gemini-3.5-transcribe-live`) beat Whisper large-v3-turbo in all six**, most of all in Hindi (9.5% vs 30.7%).
+- **The interpreter models are a poor deal for recognition**: `gemini-4-live-translate` beat Whisper in Indonesian, Vietnamese and Hindi but was worse in Chinese, English and mixed speech; the 3.5 version was worse almost everywhere. There is no way to tell an interpreter model which language is being spoken, so it sometimes picks the wrong one (Vietnamese words inside a Chinese sentence); it also holds back the last few words waiting for more speech, so the program adds 2 seconds of silence after each segment.
+- `gemini-3.5-transcribe` only returned the first few sentences: 1 wrong character in 3 Chinese sentences, 3 wrong words in 3 English sentences — too few to call an error rate.
+- For short conversational sentences the final text from `gemini-3.5-transcribe-live` sometimes arrives late: the program waits up to 6 seconds, then uses its interim text. That is why a segment takes about 8 seconds in the mixed-speech column.
+- The data are read sentences (FLEURS) and recorded conversations (ASCEND), not company meetings; with 40 sentences the figures can be off by a few points.
 
 ### Glossary (names and terms, r23)
 

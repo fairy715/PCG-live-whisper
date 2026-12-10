@@ -236,14 +236,31 @@ Trang cài đặt IT → "Speech recognition API" → bấm "**Google**": địa
 |---|---|---|
 | `gemini-3.5-transcribe` (mặc định, khuyên dùng) | Chuyên nhận dạng giọng nói | Mỗi đoạn âm thanh một yêu cầu |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Phiên dịch trực tiếp (tiếng nói vào, tiếng nói đã dịch ra) | Dùng để nhận dạng được: chương trình chỉ lấy "nó nghe được gì". **Nhưng với mỗi đoạn nó cũng tạo tiếng nói đã dịch và vẫn tính tiền** (phần đắt nhất, ta không dùng), và mỗi đoạn mở một kết nối riêng nên chậm hơn. Bản 3.5 nay bị Google xếp vào mô hình cũ; bản thay thế là `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Chép lời trực tiếp | Cũng mỗi đoạn một kết nối |
+| `gemini-3.5-transcribe-live` | Chép lời trực tiếp | Cũng mỗi đoạn một kết nối. Mô hình duy nhất trong bốn mô hình đã đo xong; chính xác hơn Whisper large-v3-turbo (bảng bên dưới) |
 
 - **Âm thanh được gửi tới Google**: luôn hiển thị là "ra ngoài công ty" (kể cả khi đánh dấu "This is a service inside the company"). Với hạn mức miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm; hãy dùng khóa trả phí cho cuộc họp thật và đừng dùng cho cuộc họp mật.
 - Yêu cầu mang `store=false` (đề nghị Google không lưu đoạn đó thành bản ghi có thể lấy lại); khóa nằm trong header, không nằm trong địa chỉ.
 - Gợi ý ngôn ngữ và các thuật ngữ trong từ điển cũng được gửi; nếu Google từ chối các trường đó, chương trình bỏ chúng rồi gửi lại (và không gửi nữa).
 - Phụ đề vẫn do bộ dịch thông thường dịch; bản dịch của mô hình phiên dịch không được dùng.
-- **Đã kiểm chứng đến đâu** (2026-12-10): tên trường theo mã nguồn SDK Python chính thức của Google (google-genai 3.9.0); đã thử với máy chủ giả trên máy (HTTP và WebSocket, sai khóa, hết hạn mức, im lặng). **Chưa chạy với khóa Google thật** — lần đầu cài đặt hãy bấm "Test connection".
-- **So với Whisper**: GitHub → Actions → "語音辨識模型比較" (so sánh mô hình nhận dạng), điền `models` là `whisper-large-v3-turbo,google-transcribe,google-live-translate`. Trước đó thêm secret `LLM_BENCH_KEY_GEMINI` (khóa Google) tại Settings → Secrets and variables → Actions; chỉ gửi các câu từ bộ dữ liệu công khai.
+- **Đã kiểm chứng đến đâu** (2026-12-10): cả bốn mô hình đã chạy với khóa Google thật (gói miễn phí) trên máy của GitHub và đều trả về văn bản; `gemini-3.5-transcribe` chỉ chạy được vài câu (gói miễn phí chỉ cho 25 yêu cầu mỗi ngày), ba mô hình còn lại mỗi mô hình chạy 240 câu (bảng bên dưới). **Chưa họp thật trên máy Windows với khóa thật**; nút "Test connection" mới chỉ được thử với Google bằng khóa giả (để xác nhận thông báo lỗi đúng). Lần đầu cài đặt hãy bấm "Test connection".
+- **Khóa gói miễn phí không dùng để họp được**: giới hạn Google báo cho `gemini-3.5-transcribe` là 3 yêu cầu mỗi phút và 25 yêu cầu mỗi ngày (thông báo thấy ngày 2026-12-10); một cuộc họp cứ vài giây lại gửi một đoạn âm thanh. Hãy nâng khóa lên gói trả phí trong Google AI Studio.
+- **So với Whisper**: GitHub → Actions → "語音辨識模型比較" (so sánh mô hình nhận dạng), điền `models` là `whisper-large-v3-turbo,google-transcribe,google-transcribe-live,google-live-translate-4`. Trước đó thêm secret `LLM_BENCH_KEY_GEMINI` (khóa Google) tại Settings → Secrets and variables → Actions; chỉ gửi các câu từ bộ dữ liệu công khai.
+
+**Kết quả đo: Google so với Whisper large-v3-turbo** (2026-12-10, 40 câu mỗi ngôn ngữ, cùng một bộ câu cho mọi mô hình; tỷ lệ lỗi càng thấp càng tốt)
+
+| Mô hình | Tiếng Trung | Tiếng Indonesia | Tiếng Việt | Tiếng Hindi | Tiếng Anh | Trung-Anh lẫn lộn | Thời gian cho một đoạn 10 giây |
+|---|---|---|---|---|---|---|---|
+| Whisper large-v3-turbo (gói mô hình trên máy) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | khoảng 10 giây khi không có GPU |
+| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | khoảng 3–4 giây |
+| `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | khoảng 7 giây |
+| `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | khoảng 7 giây |
+| `gemini-3.5-transcribe` | chưa đo xong | | | | | | khoảng 1 giây |
+
+- **Mô hình chép lời của Google (`gemini-3.5-transcribe-live`) chính xác hơn Whisper large-v3-turbo ở cả sáu cột**, cách xa nhất là tiếng Hindi (9,5% so với 30,7%).
+- **Dùng mô hình phiên dịch để nhận dạng thì không đáng**: `gemini-4-live-translate` chính xác hơn Whisper với tiếng Indonesia, tiếng Việt và tiếng Hindi nhưng kém hơn với tiếng Trung, tiếng Anh và câu lẫn lộn; bản 3.5 gần như cột nào cũng kém hơn. Không có cách nào báo cho mô hình phiên dịch biết người nói đang dùng ngôn ngữ nào, nên đôi khi nó nhận nhầm ngôn ngữ (từ tiếng Việt xuất hiện trong câu tiếng Trung); nó cũng giữ lại vài từ cuối để chờ lời nói tiếp theo, vì vậy chương trình thêm 2 giây im lặng sau mỗi đoạn.
+- `gemini-3.5-transcribe` chỉ trả về vài câu đầu: sai 1 chữ trong 3 câu tiếng Trung, sai 3 từ trong 3 câu tiếng Anh — quá ít để gọi là tỷ lệ lỗi.
+- Với câu hội thoại ngắn, văn bản cuối cùng của `gemini-3.5-transcribe-live` đôi khi đến muộn: chương trình chờ tối đa 6 giây rồi dùng văn bản tạm thời. Vì thế ở cột Trung-Anh lẫn lộn mỗi đoạn mất khoảng 8 giây.
+- Dữ liệu là câu đọc (FLEURS) và bản ghi hội thoại (ASCEND), không phải bản ghi cuộc họp của công ty; với 40 câu, con số có thể lệch vài điểm.
 
 ### Bảng thuật ngữ (tên riêng và thuật ngữ, r23)
 

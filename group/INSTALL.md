@@ -235,14 +235,31 @@ IT 設定頁 →「語音辨識 API」→ 按「**Google**」：網址會填成 
 |---|---|---|
 | `gemini-3.5-transcribe`（預設，建議） | 專門做語音辨識 | 一段聲音一次請求 |
 | `gemini-3.5-live-translate-preview`、`gemini-4-live-translate` | 即時口譯（聲音進、翻譯好的聲音出） | 可以用來辨識：程式只取「它聽到了什麼」。**但它每一段都會產生翻譯好的語音並計費**（它最貴的部分，我們用不到）；每一段要另開一條連線，比較慢。3.5 版 Google 已列為舊型號，接替的是 `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | 即時轉錄 | 和口譯模型一樣每一段另開連線 |
+| `gemini-3.5-transcribe-live` | 即時轉錄 | 和口譯模型一樣每一段另開連線。四個裡面只有它量完了，比 Whisper large-v3-turbo 準（下面的表） |
 
 - **聲音會送到 Google**：一律標示為「送出公司」（勾了「這是公司內部的服務」也一樣）。用免費額度時，Google 可以拿送出去的內容改進產品；正式開會請用付費的金鑰，機密會議請不要用。
 - 請求帶 `store=false`（請 Google 不要把這一段保存成可以再取回的紀錄）；金鑰放在標頭，不放在網址。
 - 語言提示與詞庫的詞會一起送；Google 不接受這些欄位時，程式會自動拿掉再送一次（之後就不再帶）。
 - 字幕的翻譯仍然由原本的翻譯引擎做；口譯模型順便翻的那一句不採用。
-- **驗證到哪裡**（2026-12-10）：欄位名稱照 Google 官方 Python SDK（google-genai 3.9.0）的原始碼；用本機的假伺服器測過（HTTP 與 WebSocket、金鑰不對、用量上限、沒有人說話）。**還沒有用真的 Google 金鑰跑過**，第一次設定請先按「測試連線」。
-- **和 Whisper 比**：GitHub → Actions →「語音辨識模型比較」，`models` 填 `whisper-large-v3-turbo,google-transcribe,google-live-translate`。要先在 Settings → Secrets and variables → Actions 新增 `LLM_BENCH_KEY_GEMINI`（Google 的金鑰）；送出去的只有公開資料集的句子。
+- **驗證到哪裡**（2026-12-10）：用真的 Google 金鑰（免費方案）在 GitHub 的機器上跑過四個模型，都拿得到文字；`gemini-3.5-transcribe` 只跑了少數幾句（免費方案一天 25 次），另外三個各跑了 240 句（下面的表）。**還沒有在 Windows 實機用真的金鑰開過會**，IT 設定頁的「測試連線」只用假的金鑰打過 Google（確認錯誤訊息是對的）。第一次設定請先按「測試連線」。
+- **免費方案的金鑰不能拿來開會**：Google 回的上限是 `gemini-3.5-transcribe` 一分鐘 3 次、一天 25 次（2026-12-10 看到的訊息），一場會議幾秒就送一段。要用請在 Google AI Studio 把金鑰升到付費方案。
+- **和 Whisper 比**：GitHub → Actions →「語音辨識模型比較」，`models` 填 `whisper-large-v3-turbo,google-transcribe,google-transcribe-live,google-live-translate-4`。要先在 Settings → Secrets and variables → Actions 新增 `LLM_BENCH_KEY_GEMINI`（Google 的金鑰）；送出去的只有公開資料集的句子。
+
+**實測：Google 和 Whisper large-v3-turbo 比**（2026-12-10，每種語言 40 句、兩邊同一批句子；錯誤率越低越好）
+
+| 模型 | 中文 | 印尼文 | 越南文 | 印地語 | 英文 | 中英夾雜 | 一段 10 秒的聲音大約要多久 |
+|---|---|---|---|---|---|---|---|
+| Whisper large-v3-turbo（本機模型包） | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | 沒有顯示卡約 10 秒 |
+| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | 約 3～4 秒 |
+| `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | 約 7 秒 |
+| `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | 約 7 秒 |
+| `gemini-3.5-transcribe` | 沒有量完 | | | | | | 約 1 秒 |
+
+- **Google 的轉錄模型（`gemini-3.5-transcribe-live`）六種都比 Whisper large-v3-turbo 準**，印地語差最多（9.5% 對 30.7%）。
+- **口譯模型拿來辨識不划算**：`gemini-4-live-translate` 印尼文、越南文、印地語比 Whisper 準，中文、英文、中英夾雜比較差；3.5 版幾乎都比較差。口譯模型沒有地方指定「對方說哪一種語言」，有時候會認錯語言（中文句子裡冒出越南文）；句尾的幾個字會留著等後面的話，所以程式在每一段後面補 2 秒的安靜。
+- `gemini-3.5-transcribe` 只拿到頭幾句：中文 3 句錯 1 個字、英文 3 句錯 3 個詞，句數太少不能當成錯誤率。
+- 對話裡的短句，`gemini-3.5-transcribe-live` 的定稿有時候很晚才來：程式最多等 6 秒，等不到就用它「暫時的字」。所以中英夾雜那一欄每一段要 8 秒左右。
+- 資料是朗讀的句子（FLEURS）和對話錄音（ASCEND），不是公司會議的錄音；40 句的數字會有幾個百分點的誤差。
 
 ### 詞庫（專有名詞，r23）
 
