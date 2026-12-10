@@ -1300,7 +1300,21 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
     queue.idle_check, queue.idle_due = idle_check, idle_due      # 測試用
 
     # ─── 即時紀要（r35，group/livenotes.py）：開會中每隔一兩分鐘把新的字幕交給大模型整理 ───
-    _notes = {"busy": False, "sid": None, "since": 0.0}
+    _notes = {"busy": False, "sid": None, "since": 0.0, "fails": 0, "why": ""}
+
+    def notes_stall():
+        """即時紀要連續整理不出來（2 次以上）→ {"n", "why"}，字幕頁要告訴同仁；正常回 None。
+        只失敗一次不說：下一輪會把這一輪的句子一起整理，內容不會少"""
+        if _notes["fails"] < livenotes.STALL_AFTER or _notes["sid"] != transcript.sid:
+            return None
+        return {"n": _notes["fails"], "why": _notes["why"]}
+
+    async def _notes_say(msg):
+        if broadcast is not None:
+            try:
+                await broadcast(json.dumps(msg, ensure_ascii=False))
+            except Exception:  # noqa: BLE001
+                pass
 
     async def notes_tick(now=None):
         """該整理就整理一次。回傳新的紀要；沒做回 None"""
@@ -1315,7 +1329,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         if header is None:
             return None
         if _notes["sid"] != transcript.sid:               # 新的一場：從這一場開始的時間算
-            _notes.update(sid=transcript.sid, since=header.get("started") or now)
+            _notes.update(sid=transcript.sid, since=header.get("started") or now, fails=0, why="")
         cur = await asyncio.to_thread(transcript.notes) or {}
         upto = cur.get("upto") or 0
         new = [ln for ln in lines if ln.get("k") == "s" and (ln.get("id") or 0) > upto]
@@ -1337,15 +1351,22 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             _notes["busy"] = False
             _notes["since"] = now                         # 失敗也等一下再試，不要一直打大模型
         got = livenotes.parse(ev.get("text")) if ev.get("ok") else None
-        if got is None or transcript.sid != _notes["sid"]:
+        if transcript.sid != _notes["sid"]:
             return None
+        if got is None:
+            # 整理不出來：模型沒有答完（cut）、回答看不懂（bad）、或根本沒回來（error）
+            _notes["fails"] += 1
+            _notes["why"] = "cut" if ev.get("cut") else ("bad" if ev.get("ok") else "error")
+            if notes_stall():
+                await _notes_say({"type": "pcg_notes_stall", "stall": notes_stall()})
+            return None
+        was = notes_stall()
+        _notes.update(fails=0, why="")
         out = livenotes.merge(cur, got, new[-1]["id"], lang, now, valid={ln["id"] for ln in new})
         await asyncio.to_thread(transcript.set_notes, out)
-        if broadcast is not None:
-            try:
-                await broadcast(json.dumps({"type": "pcg_notes", "notes": out}, ensure_ascii=False))
-            except Exception:  # noqa: BLE001
-                pass
+        if was:
+            await _notes_say({"type": "pcg_notes_stall", "stall": None})
+        await _notes_say({"type": "pcg_notes", "notes": out})
         return out
 
     async def _notes_loop():
@@ -1368,7 +1389,8 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         import asyncio
         on = notes_on()
         notes = await asyncio.to_thread(transcript.notes) if on and live_running and live_running() else None
-        return {"ok": True, "enabled": on, "notes": notes}
+        return {"ok": True, "enabled": on, "notes": notes,
+                "stall": notes_stall() if on and live_running and live_running() else None}
 
     @app.post("/api/simple/live/fix")
     async def simple_live_fix(request: Request, body: dict = {}):

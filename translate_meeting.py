@@ -6826,6 +6826,22 @@ def _pcg_note_translator(tr):
 _PCG_LLM_LOCAL = {"trs": {}, "lock": threading.Lock(), "told": 0.0}
 
 
+# 回答被截斷（finish_reason: length）：2026-12-10 用 Groq 的 GPT OSS 20B 實測，模型把輸出額度全用在思考上，
+# 答案是空的；產品把空答案當成「這場會議沒有決議、沒有待辦」，會議紀錄缺了一大塊卻沒有任何提醒。
+# 現在記下來：會議紀錄最上面寫明「可能不完整」，即時紀要連續整理不出來時字幕頁會說。
+_PCG_LLM_TL = threading.local()
+
+
+def _pcg_llm_finish(reason=None):
+    """記下這一條執行緒最近一次大模型請求為什麼停（OpenAI 相容的 finish_reason、Ollama 的 done_reason）"""
+    _PCG_LLM_TL.finish = str(reason or "")
+
+
+def _pcg_llm_was_cut():
+    """這一條執行緒最近一次大模型請求的回答是不是被截斷（沒有答完）"""
+    return getattr(_PCG_LLM_TL, "finish", "") == "length"
+
+
 def _pcg_llm_send(send, timeout):
     """送一次大模型的請求。逾時設得長的（紀錄、紀要、解釋：60 秒以上）被擋時等一下再送；翻譯（30 秒）不等"""
     from group import llm_limit
@@ -7155,7 +7171,10 @@ class _PcgReply:
                                   server_type=base.server_type)
         except Exception as e:  # noqa: BLE001
             return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_failed", "error": str(e)[:200]}
-        return {"type": "pcg_reply", "id": rid, "ok": True, "text": str(out or "")}
+        ev = {"type": "pcg_reply", "id": rid, "ok": True, "text": str(out or "")}
+        if _pcg_llm_was_cut():                       # 回答被截斷：即時紀要連續整理不出來時，字幕頁要說得出原因
+            ev["cut"] = True
+        return ev
 
     def explain(self, rid, text, tgt):
         """r34：把剛才那一段交給大模型整段重新翻譯成 tgt，並解釋專業用語（group/explain.py）。
@@ -7525,6 +7544,7 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
     think: True=啟用思考模式, False=關閉思考模式, None=不指定（由模型預設）
     on_line: 串流模式下每收到完整一行時呼叫 on_line(line_text)"""
     write_lock = getattr(spinner, '_lock', None)
+    _pcg_llm_finish()                       # 集團版：下面記下這一次的回答有沒有被截斷
 
     if server_type == "openai":
         url = _llm_url(host, port, "/v1/chat/completions")
@@ -7579,8 +7599,10 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
         with _open() as resp:
             result = json.loads(resp.read())
             if server_type == "openai":
+                _pcg_llm_finish(result["choices"][0].get("finish_reason"))      # 集團版
                 return result["choices"][0]["message"]["content"].strip()
             else:
+                _pcg_llm_finish(result.get("done_reason"))                      # 集團版
                 return result["response"].strip()
 
     # 串流模式
@@ -7622,6 +7644,7 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
                                 on_line(out_line)
                 # 檢查 finish_reason
                 if choices[0].get("finish_reason"):
+                    _pcg_llm_finish(choices[0].get("finish_reason"))            # 集團版
                     break
         else:
             # Ollama NDJSON 格式
@@ -7648,6 +7671,7 @@ def _llm_generate(prompt, model, host, port, server_type, stream=False,
                             if on_line:
                                 on_line(out_line)
                 if chunk.get("done", False):
+                    _pcg_llm_finish(chunk.get("done_reason"))                   # 集團版
                     break
     # 輸出殘餘緩衝
     if line_buf.strip():
@@ -18944,6 +18968,8 @@ def _meeting_for_summary(transcript, model, host, port, server_type="ollama", to
     print(f"  {C_OK}會議分析完成{RESET} {C_DIM}（{len(segs)} 段、{pub.get('llm_calls', 0)} 次模型請求；"
           f"決議 {n.get('decisions', 0)}、待辦 {n.get('actions', 0)}、風險 {n.get('risks', 0)}、"
           f"未決 {n.get('questions', 0)}、事件 {n.get('impacts', 0)}；議題 {len(pub.get('chapters') or [])}）{RESET}")
+    if pub.get("llm_cut"):                  # 集團版
+        print(f"  {C_HIGHLIGHT}[注意] {_pcg_meeting_cut_text(pub)}{RESET}")
     return pub, segs, measured
 
 
@@ -19472,10 +19498,13 @@ def _meeting_ask(model, host, port, server_type="ollama", timeout=_MEETING_TIMEO
             payload.pop("reasoning_effort")
             state["reasoning_effort"] = False
             res = _pcg_llm_send(send, timeout)
+        if (res.get("choices") or [{}])[0].get("finish_reason") == "length":
+            ask.cut += 1                    # 集團版：回答被截斷（沒有答完），會議紀錄上要提醒
         out = (res.get("choices") or [{}])[0].get("message", {}).get("content") or ""
         out = re.sub(r"<think>[\s\S]*?</think>", "", out)
         out = re.sub(r"<think>[\s\S]*", "", out)
         return out.strip()
+    ask.cut = 0
     return ask
 
 
@@ -19521,6 +19550,7 @@ def meeting_analysis(segments, model, host, port, server_type="ollama", context=
     an = mi.full_analysis(segments, ask, context=context, on_progress=on_progress)
     pub = an.to_public()
     pub["llm_calls"] = an.calls
+    pub["llm_cut"] = ask.cut                # 集團版：有幾次回答被截斷
     return _meeting_traditional(pub)
 
 
@@ -19554,11 +19584,18 @@ def _meeting_speaker_rows(pub, measured):
     return rows
 
 
+def _pcg_meeting_cut_text(pub):
+    """集團版：會議分析時模型有回答被截斷，寫在會議紀錄最上面的提醒"""
+    return (f"⚠ 這份會議紀錄可能不完整：分析時模型有 {int(pub.get('llm_cut') or 0)} 次沒有答完（回答被截斷），"
+            "那一部分的內容沒有整理進來。請重新產生一次；還是一樣的話，請 IT 換一個模型。")
+
+
 def meeting_summary_markdown(pub, segments, measured=True):
     """會議分析 → Markdown（JTDT 匯出的章節順序：摘要、五類項目、議題、發言統計）。
     引用寫成逐字稿的時間點（jtlw 的逐字稿與字幕檔都用時間找），沒有時間才寫段號"""
     by_seq = {s["seq"]: s for s in segments}
-    out = ["## 重點摘要", ""]
+    out = ["> " + _pcg_meeting_cut_text(pub), ""] if pub.get("llm_cut") else []      # 集團版
+    out += ["## 重點摘要", ""]
     summ = pub.get("summary") or {}
     out.append(summ.get("text") or "（摘要沒有產生；下面的項目與議題不受影響）")
     if summ.get("grounded") is False and summ.get("unsupported"):
@@ -19617,7 +19654,8 @@ def _meeting_html_body(pub, segments, measured, corrected=""):
             chips.append(f'<a class="cite" href="#seg-{int(i)}">{H.escape(lab)}</a>')
         return " ".join(chips)
 
-    parts = ['<h2>重點摘要</h2>']
+    parts = ['<p class="warn">' + H.escape(_pcg_meeting_cut_text(pub)) + "</p>"] if pub.get("llm_cut") else []   # 集團版
+    parts.append('<h2>重點摘要</h2>')
     summ = pub.get("summary") or {}
     parts.append(f'<p class="lead">{H.escape(summ.get("text") or "（摘要沒有產生；下面的項目與議題不受影響）")}</p>')
     if summ.get("grounded") is False and summ.get("unsupported"):

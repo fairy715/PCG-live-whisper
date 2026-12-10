@@ -467,7 +467,7 @@ class SimpleFlow(unittest.TestCase):
         self.assertIsNone(tick(time.time() + 300))
         self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "password_hash": "h:staff1"}}), encoding="utf-8")
         self.assertTrue(self.c.get("/api/simple/live").json()["notes"])
-        self.assertEqual(self.c.get("/api/simple/live/notes", headers=self.h).json(), {"ok": True, "enabled": True, "notes": None})
+        self.assertEqual(self.c.get("/api/simple/live/notes", headers=self.h).json(), {"ok": True, "enabled": True, "notes": None, "stall": None})
         self.assertIsNone(tick(time.time() + 5))                                    # 才剛開始：等一下再整理
         self.assertEqual(self.said, [])
         self.assertIsNone(tick(time.time() + 60))                                   # 大模型沒有回應：這次沒有紀要
@@ -514,6 +514,42 @@ class SimpleFlow(unittest.TestCase):
         self.assertIsNone(tick(now + 900))
         self.assertFalse(self.c.get("/api/simple/live").json()["notes"])
         self.assertEqual(self.c.get("/api/simple/live/notes", headers=self.h).json()["notes"], None)
+
+    def test_live_notes_say_so_when_they_keep_failing(self):
+        """即時紀要連續整理不出來（2026-12-10 實測：模型把輸出額度用在思考上，答案是空的）：
+        以前安靜跳過，看的人以為這幾分鐘沒有新的重點。現在連續 2 次就告訴字幕頁，整理成功就收回"""
+        import asyncio
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server"}}), encoding="utf-8")
+        self._session(*[(f"Kalimat {i}", f"第 {i} 句") for i in range(1, 6)])
+        tick = lambda now: asyncio.run(self.q.notes_tick(now))
+        stall = lambda: self.c.get("/api/simple/live/notes", headers=self.h).json()["stall"]
+        now = time.time()
+        self.llm_says = {"ok": True, "text": "", "cut": True}                       # 模型沒有答完
+        self.assertIsNone(tick(now + 100))
+        self.assertIsNone(stall())                                                  # 只失敗一次：不說（下一輪會補上）
+        self.assertEqual(self.__dict__.get("sent", []), [])
+        self.assertIsNone(tick(now + 300))
+        self.assertEqual(stall(), {"n": 2, "why": "cut"})
+        self.assertEqual(self.sent[-1], {"type": "pcg_notes_stall", "stall": {"n": 2, "why": "cut"}})
+        self.llm_says = {"ok": True, "text": "我不知道要整理什麼"}                    # 有回答但看不懂
+        self.assertIsNone(tick(now + 500))
+        self.assertEqual(stall(), {"n": 3, "why": "bad"})
+        self.llm_says = {"ok": False, "code": "say_timeout"}                        # 根本沒回來
+        self.assertIsNone(tick(now + 700))
+        self.assertEqual(stall(), {"n": 4, "why": "error"})
+        self.llm_says = {"ok": True, "text": '{"summary":"談了五句。","topics":[],"decisions":[],"todos":[]}'}
+        out = tick(now + 900)                                                       # 整理成功：提醒收回，紀要照常送出
+        self.assertEqual(out["summary"], "談了五句。")
+        self.assertIsNone(stall())
+        self.assertEqual(self.sent[-2:], [{"type": "pcg_notes_stall", "stall": None}, {"type": "pcg_notes", "notes": out}])
+        self.assertIn("第 1 句", [x for x in self.said if x[0] == "llm"][-1][1])     # 失敗那幾輪的句子沒有丟掉
+        # 字幕頁：兩種原因各有一句話、五種語言都有
+        html = (Path(simple_routes.__file__).parent / "live.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count("notes_stall:'"), 5)
+        self.assertEqual(html.count("notes_stall_cut:'"), 5)
+        self.assertIn("pcg_notes_stall", html)
 
     def test_fix_answers_go_to_the_engine_only_from_this_computer(self):
         """r35：開會中改正聽錯的詞——同仁回答「是不是 ○○」或按「改回去」，交給主程式"""
