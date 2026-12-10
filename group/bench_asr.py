@@ -70,6 +70,7 @@ MODELS = [
 API_KEY_ENV = "PCG_BENCH_GOOGLE_KEY"
 API_RETRIES = 2               # 用量到上限（429）時最多等幾次
 API_MAX_WAIT = 65.0           # 一次最多等幾秒（免費額度多半是「每分鐘幾次」，等一分鐘就夠）
+API_DAY = 900.0               # 伺服器說要等超過這麼多秒＝一天的額度用完了（不是「每分鐘幾次」）
 API_MAX_FAIL = 8              # 一種語言連續失敗這麼多句就不再送（金鑰不對、模型不能用：不要白白送幾十句）
 
 
@@ -281,10 +282,14 @@ class ApiModel:
         self._api, self._sender, self._sleep = asr_api, sender or asr_api.post, sleep
         self.failed, self.streak, self.errors, self.translations, self.calls = 0, 0, [], [], 0
         self.shown = {}
+        self.last_failed = False              # 剛剛那一句有沒有拿到回應（沒拿到的不算進錯誤率）
+        self.exhausted = ""                   # 今天的額度用完了：後面的句子都不再送
 
     def transcribe(self, audio, lang):
-        if self.streak >= API_MAX_FAIL:
+        self.last_failed = False
+        if self.streak >= API_MAX_FAIL or self.exhausted:
             self.failed += 1
+            self.last_failed = True
             return ""
         wav = self._api.wav_bytes(audio)
         for attempt in range(API_RETRIES + 1):
@@ -306,14 +311,21 @@ class ApiModel:
                     self.translations.append(str(data["translation"]))
                 return str(data.get("text") or "").strip()
             except Exception as e:  # noqa: BLE001
-                if getattr(e, "limited", False) and attempt < API_RETRIES:
-                    wait = min(API_MAX_WAIT, float(getattr(e, "retry_after", None) or 30.0))
+                after = float(getattr(e, "retry_after", None) or 30.0)
+                if getattr(e, "limited", False) and (after > API_DAY or "per day" in str(e).lower()):
+                    # 「一天幾次」的額度用完（實測：免費方案的 gemini-3.5-transcribe 一天 25 次）：等一分鐘沒有用，不要再送
+                    self.exhausted = str(e)[:300]
+                    log(f"   [今天的額度用完，這個模型後面的句子不再送] {self.exhausted}")
+                elif getattr(e, "limited", False) and attempt < API_RETRIES:
+                    wait = min(API_MAX_WAIT, after)
                     log(f"   [用量上限] 等 {wait:.0f} 秒再送（第 {attempt + 1} 次）：{str(e)[:160]}")
                     self._sleep(wait)
                     continue
                 self.failed += 1
                 self.streak += 1
-                log(f"   [沒有回應] {type(e).__name__}: {str(e)[:300]}")
+                self.last_failed = True
+                if not self.exhausted:
+                    log(f"   [沒有回應] {type(e).__name__}: {str(e)[:300]}")
                 if len(self.errors) < 5:
                     self.errors.append(f"{type(e).__name__}: {str(e)[:300]}")
                 return ""
@@ -398,8 +410,9 @@ def report_md(res):
         lines += [f"## {LANG_NAME.get(lang, lang)}", "", f"{d['count']} 句、共 {d['seconds']:.0f} 秒", "",
                   "| 模型 | 錯誤率 | 錯／總數 | CPU 上慢幾倍 |", "|---|---|---|---|"]
         for r in sorted(d["rows"], key=lambda x: (x["rate"] is None, x["rate"])):
-            note = f"（{r['failed']} 句沒有回應）" if r.get("failed") else ""
-            lines.append(f"| {r['name']}{note} | {r['rate']}% | {r['err']}／{r['total']} | {r['rtf']:.2f} |")
+            note = f"（{r['failed']} 句沒有回應，沒有算進去）" if r.get("failed") else ""
+            rate = "—" if r["rate"] is None else f"{r['rate']}%"
+            lines.append(f"| {r['name']}{note} | {rate} | {r['err']}／{r['total']} | {r['rtf']:.2f} |")
         lines.append("")
     if res.get("skipped"):
         lines += ["## 沒有跑成的", ""] + [f"- {x}" for x in res["skipped"]] + [""]
@@ -464,6 +477,8 @@ def main(argv=None):
                 except Exception as e:  # noqa: BLE001
                     hyp = ""
                     log(f"   [辨識失敗] {it['id']}：{e}")
+                if isinstance(model, ApiModel) and model.last_failed:
+                    continue                      # API 沒回來的句子不算（沒有答案可以比），報表會寫幾句沒有回應
                 pairs.append((it["ref"], hyp))
             spent = time.time() - t0
             rate, err, total = error_rate(pairs, lang)
@@ -471,17 +486,19 @@ def main(argv=None):
             d["rows"].append({"id": spec["id"], "name": spec["name"], "rate": rate, "err": err, "total": total,
                               "rtf": spent / max(1.0, d["seconds"])})
             if isinstance(model, ApiModel):
-                # API 沒回來的句子算成整句錯（沒有答案）：一定要寫出來，不然錯誤率會被誤會成「聽錯」
+                # API 沒回來的句子不算進錯誤率：一定要寫出來幾句沒有回應（比的句子變少了，跟別的模型不是同一批）
                 d["rows"][-1]["failed"] = model.failed
                 if model.failed:
-                    res["skipped"].append(f"{spec['name']}（{lang}）有 {model.failed} 句沒有回應，這幾句算成整句錯："
-                                          + "；".join(model.errors[:2]))
+                    res["skipped"].append(f"{spec['name']}（{lang}）有 {model.failed} 句沒有回應，錯誤率只算有回應的 "
+                                          f"{len(pairs)} 句：" + "；".join(model.errors[:2] or [model.exhausted]))
                 if model.translations:
                     d.setdefault("translations", {})[spec["id"]] = model.translations
                 model.failed, model.streak, model.errors, model.translations = 0, 0, [], []
             d["samples"][spec["id"]] = [h for _, h in pairs[:5]]
             d.setdefault("refs", [r for r, _ in pairs[:5]])
-            log(f"   {lang}：錯誤率 {rate}%（{err}／{total}），花了 {spent:.0f} 秒")
+            miss = d["rows"][-1].get("failed") or 0
+            log(f"   {lang}：錯誤率 {rate}%（{err}／{total}），花了 {spent:.0f} 秒"
+                + (f"；{miss} 句沒有回應，只算有回應的 {len(pairs)} 句" if miss else ""))
             (out / "results.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         del model
         done()

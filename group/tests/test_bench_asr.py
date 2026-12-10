@@ -166,13 +166,34 @@ class CloudApi(unittest.TestCase):
         n = len(calls)
         self.assertEqual(b.transcribe(m, audio, "zh"), "")
         self.assertEqual((len(calls), m.failed), (n, 2))
+        self.assertTrue(m.last_failed)
+
+    def test_daily_quota_stops_at_once(self):
+        """實測 2026-12-10：免費方案一天 25 次，用完以後原本每一句還等兩次 65 秒（40 句等了半小時）"""
+        import numpy as np
+        from group import asr_api
+        calls, slept = [], []
+
+        def sender(cfg, wav, lang, prompt, timeout):
+            calls.append(lang)
+            if len(calls) == 1:
+                return {"text": "好"}
+            raise asr_api.ApiError(429, "Rate limit exceeded (limit: 25 requests per day on Free Tier). Please retry in 22h", 79200)
+
+        m = b.ApiModel("gemini-3.5-transcribe", "K", sender=sender, sleep=slept.append)
+        audio = np.zeros(1600, np.float32)
+        self.assertEqual((b.transcribe(m, audio, "zh"), m.last_failed), ("好", False))
+        self.assertEqual((b.transcribe(m, audio, "zh"), m.last_failed), ("", True))
+        self.assertEqual((b.transcribe(m, audio, "id"), m.last_failed), ("", True))     # 換語言也不再送
+        self.assertEqual((len(calls), slept, m.failed), (2, [], 2))
+        self.assertIn("per day", m.exhausted)
 
     def test_report_says_how_many_did_not_answer(self):
         res = {"n": 2, "skipped": [], "sets": {"zh": {"count": 2, "seconds": 10.0, "rows": [
             {"id": "google-transcribe", "name": "Google（API）", "rate": 50.0, "err": 5, "total": 10, "rtf": 0.2, "failed": 1},
             {"id": "w", "name": "Whisper", "rate": 10.0, "err": 1, "total": 10, "rtf": 1.5}]}}}
         md = b.report_md(res)
-        self.assertIn("| Google（API）（1 句沒有回應） | 50.0% |", md)
+        self.assertIn("| Google（API）（1 句沒有回應，沒有算進去） | 50.0% |", md)
         self.assertIn("| Whisper | 10.0% |", md)
         self.assertIn("名稱有（API）的是雲端服務", md)
 
