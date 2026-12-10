@@ -36,13 +36,14 @@ How to use it for online meetings, classes and minutes: see [use cases](USE-CASE
 2. A short guided tour runs the first time. Follow it once.
 3. You can switch the page language at the top right (中文 / English / Bahasa Indonesia / Tiếng Việt / हिन्दी).
 4. Live subtitles: choose the language you speak → the kind of meeting → the language the others speak → "Start" (if you speak Indonesian, Vietnamese, Hindi or English, it is chosen for you). Recordings: upload → when processing is done, download the minutes.
-5. The version is shown at the bottom of the page (e.g. v2026.11.7.r18). Include it when you report a problem (click it to copy).
+5. The version is shown at the bottom of the page (e.g. v0.9.0). Include it when you report a problem (click it to copy).
 
 ## 4. Update
 
 You do **not** need to uninstall first. Settings, recordings and transcripts are kept.
 
 * **One-click update (easiest)**: on computers with internet, or where IT has set a shared folder, a "new version" notice appears at the top of the app page. Click "Update now"; the page reloads by itself after 1–2 minutes.
+  * **r38 or older** (the bottom of the page shows `v2026.12.8.r38` or earlier): the page does not offer 0.9.0 or later, because older versions do not understand the new version numbers. Update to [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) first, or update once by hand with the small update below; after that updates are offered automatically.
 
 * **Small update** (`PCG-Update-….exe`, about 10 MB): close Lingu Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.
   * If it says the update "needs new components that are only in the full installer", use the full installer instead.

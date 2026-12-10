@@ -95,6 +95,7 @@ Settings are stored in the same `config.json` (passwords are hashed), in the sam
 "Updates" on the IT settings page:
 
 - **Check for new versions** (on by default): when a new small update exists, staff see "New version" and "Update now" at the top of their page
+  - **Version numbers (from 0.9.0)**: now major.minor.patch (for example `0.9.0`); r39 (`2026.12.9.r39`) was the last "year.month.day.rN" version. **Computers on r38 or older do not understand the new numbers and are not offered 0.9.0 or later** (from GitHub or the shared folder): update them to [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) first, or hand out the small update to be double-clicked (packages have not changed, so it installs on r38 and older too); for mass deployment use `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`. Computers on r39 update with one click as usual.
 - **Who can update**: staff themselves (default) / IT only (IT password required)
 - **Update sources**:
   1. **Company shared folder** (optional, e.g. `\\fileserver\PCG\update`): put `PCG-Update-<version>.exe` and the `.sha256` file with the same name from the release page there. Computers without internet that can reach the company network can also update with one click

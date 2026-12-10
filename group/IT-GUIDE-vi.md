@@ -97,6 +97,7 @@ Cài đặt lưu trong cùng `config.json` (mật khẩu ở dạng băm), cùng
 Phần "Updates" trên trang cài đặt IT:
 
 - **Kiểm tra phiên bản mới** (bật sẵn): khi có gói cập nhật nhỏ mới, nhân viên thấy "Có phiên bản mới" và "Cập nhật ngay" phía trên trang
+  - **Số phiên bản (từ 0.9.0)**: nay là chính.phụ.sửa (ví dụ `0.9.0`); r39 (`2026.12.9.r39`) là phiên bản cuối cùng theo kiểu "năm.tháng.ngày.rN". **Máy đang dùng r38 hoặc cũ hơn không hiểu số mới và không được báo có 0.9.0 trở lên** (từ GitHub lẫn thư mục dùng chung): hãy cập nhật lên [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) trước, hoặc phát gói cập nhật nhỏ để bấm đúp (các gói thư viện không đổi nên cài được trên r38 và cũ hơn); triển khai hàng loạt dùng `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`. Máy đang dùng r39 vẫn cập nhật một lần bấm như thường.
 - **Ai được cập nhật**: nhân viên tự bấm (mặc định) / chỉ IT (cần mật khẩu IT)
 - **Nguồn cập nhật**:
   1. **Thư mục dùng chung của công ty** (tùy chọn, ví dụ `\\fileserver\PCG\update`): đặt `PCG-Update-<phiên bản>.exe` và tệp `.sha256` cùng tên từ trang phát hành vào đó. Máy không có internet nhưng vào được mạng công ty cũng cập nhật một lần bấm được

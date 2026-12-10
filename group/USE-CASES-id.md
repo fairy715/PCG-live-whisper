@@ -220,7 +220,7 @@ Tidak perlu merekam terpisah: setiap sesi subtitle langsung otomatis disimpan se
 
 Ketiganya diaktifkan IT di pengaturan (catatan langsung hidup sejak awal, dua lainnya mati). Dua yang pertama memerlukan LLM perusahaan (mode server).
 
-- **Catatan langsung**: layar subtitle punya tombol "Catatan". Satu-dua menit setelah rapat dimulai, di sana muncul poin penting sejauh ini, keputusan, tindak lanjut, dan topik, lalu diperbarui tiap satu-dua menit; titik merah di tombol berarti ada isi baru.
+- **Catatan langsung**: layar subtitle punya tombol "Catatan". Satu-dua menit setelah rapat dimulai, di sana muncul poin penting sejauh ini, keputusan, tindak lanjut, dan topik, lalu diperbarui tiap satu-dua menit; titik merah di tombol berarti ada isi baru. Jika di bagian atas panel muncul baris kuning "Catatan langsung belum diperbarui selama beberapa menit", AI sementara tidak bisa merangkumnya (subtitle tidak terpengaruh); beri tahu IT jika terus begitu (0.9.0).
   - Datang terlambat atau tertinggal? Baca catatan dulu; klik salah satu butir dan layar melompat ke subtitle itu.
   - Yang menonton lewat ponsel juga bisa melihatnya.
   - Catatan ini ditulis AI sambil rapat berjalan, jadi mungkin ada yang salah atau terlewat, dan bagian terakhir mungkin belum masuk. Untuk notulen resmi, klik "Jadikan notulen rapat" setelah sesi selesai.

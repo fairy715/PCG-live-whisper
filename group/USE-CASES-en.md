@@ -226,7 +226,7 @@ No separate recording is needed: every live subtitle session is saved as a trans
 
 IT turns these on in settings (live notes are on by default, the other two are off). The first two need the company's LLM (server mode).
 
-- **Live notes**: the subtitle screen has a "Notes" button. A minute or two into the meeting it shows the key points so far, decisions, to-dos and topics, and it updates every minute or two; a red dot on the button means there is something new.
+- **Live notes**: the subtitle screen has a "Notes" button. A minute or two into the meeting it shows the key points so far, decisions, to-dos and topics, and it updates every minute or two; a red dot on the button means there is something new. If a yellow line at the top of the panel says "Live notes have not updated for a few minutes", the AI cannot produce them for now (subtitles are not affected); tell IT if it continues (0.9.0).
   - Joined late or lost the thread? Read the notes first; click an item and the screen jumps to that subtitle.
   - People watching on a phone see them too.
   - AI writes these as the meeting goes, so they can be wrong or incomplete, and the last part may be missing. For proper minutes, click "Turn into meeting minutes" after the session.

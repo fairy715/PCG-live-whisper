@@ -220,7 +220,7 @@ Không cần ghi âm riêng: mỗi phiên phụ đề trực tiếp đều đư�
 
 Cả ba do IT bật trong phần cài đặt (ghi chú trực tiếp bật sẵn, hai mục còn lại tắt). Hai mục đầu cần LLM của công ty (chế độ máy chủ).
 
-- **Ghi chú trực tiếp**: màn hình phụ đề có nút "Ghi chú". Sau khi họp một hai phút, ở đó hiện các ý chính đến lúc này, quyết định, việc cần làm và chủ đề, rồi cập nhật mỗi một hai phút; chấm đỏ trên nút nghĩa là có nội dung mới.
+- **Ghi chú trực tiếp**: màn hình phụ đề có nút "Ghi chú". Sau khi họp một hai phút, ở đó hiện các ý chính đến lúc này, quyết định, việc cần làm và chủ đề, rồi cập nhật mỗi một hai phút; chấm đỏ trên nút nghĩa là có nội dung mới. Nếu đầu bảng hiện một dòng màu vàng "Ghi chú trực tiếp đã vài phút chưa được cập nhật", nghĩa là AI tạm thời chưa tổng hợp được (phụ đề không bị ảnh hưởng); hãy báo IT nếu vẫn tiếp tục (0.9.0).
   - Vào họp muộn hoặc lỡ mất một đoạn? Hãy xem ghi chú trước; bấm vào một mục, màn hình nhảy đến câu phụ đề đó.
   - Người xem bằng điện thoại cũng thấy.
   - Ghi chú do AI viết trong lúc họp nên có thể sai hoặc sót, và đoạn cuối có thể chưa kịp ghi. Muốn có biên bản chính thức, bấm "Tạo biên bản cuộc họp" sau khi kết thúc.

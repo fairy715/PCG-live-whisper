@@ -36,13 +36,14 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 2. Pertama kali akan ada tur panduan singkat. Ikuti sekali.
 3. Bahasa halaman bisa diganti di kanan atas (中文 / English / Bahasa Indonesia / Tiếng Việt / हिन्दी).
 4. Subtitle langsung: pilih bahasa Anda (Bahasa Indonesia) → "Mandarin → Indonesia" langsung terpilih → "Mulai". Rekaman: unggah file → setelah selesai diproses, unduh notulen rapat.
-5. Versi ditampilkan di bagian bawah halaman (misalnya v2026.11.7.r18). Sertakan saat melaporkan masalah (klik untuk menyalin).
+5. Versi ditampilkan di bagian bawah halaman (misalnya v0.9.0). Sertakan saat melaporkan masalah (klik untuk menyalin).
 
 ## 4. Pembaruan
 
 **Tidak perlu** menghapus versi lama. Pengaturan, rekaman, dan transkrip tetap disimpan.
 
 * **Pembaruan sekali klik (paling mudah)**: di komputer yang terhubung internet, atau jika IT sudah mengatur folder bersama, muncul pemberitahuan "Versi baru" di bagian atas halaman aplikasi. Klik "Perbarui sekarang"; halaman akan dimuat ulang otomatis setelah 1–2 menit.
+  * **r38 atau lebih lama** (bagian bawah halaman menampilkan `v2026.12.8.r38` atau sebelumnya): halaman tidak menawarkan 0.9.0 atau yang lebih baru, karena versi lama tidak mengenali nomor versi baru. Perbarui dulu ke [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39), atau perbarui sekali secara manual dengan pembaruan kecil di bawah; setelah itu pembaruan ditawarkan otomatis.
 
 * **Pembaruan kecil** (`PCG-Update-….exe`, sekitar 10 MB): tutup Penerjemah Rapat Lingu → klik dua kali file pembaruan → jika jendela biru muncul, "Info selengkapnya" → "Tetap jalankan" → selesai dalam sekitar 1 menit.
   * Jika muncul pesan bahwa pembaruan ini "memerlukan komponen baru yang hanya ada di penginstal lengkap", gunakan penginstal lengkap.

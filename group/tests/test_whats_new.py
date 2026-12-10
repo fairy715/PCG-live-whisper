@@ -88,9 +88,24 @@ class Prepare(unittest.TestCase):
         self.assertFalse(whats_new_prep.prepare("2026.11.9.r20", out, src=self.src))
         self.assertFalse(out.exists())
 
+    def test_new_version_numbers(self):
+        """0.9.0 起版本號是「主.次.修」：release 寫整個版本號，要完全一樣才附"""
+        self.assertEqual(whats_new_prep.release_of("0.9.0"), "0.9.0")
+        self.assertEqual(whats_new_prep.release_of("v1.2.3"), "1.2.3")
+        self.assertEqual(whats_new_prep.release_of("2026.12.9.r39"), "r39")
+        out = self.d / "out.json"
+        self.assertFalse(whats_new_prep.prepare("0.9.0", out, src=self.src))          # 還是 r19 的舊說明：不附
+        self.src.write_text(json.dumps({"release": "0.9.0", "zh": ["a"]}, ensure_ascii=False), encoding="utf-8")
+        self.assertFalse(whats_new_prep.prepare("0.9.1", out, src=self.src))          # 下一版忘了改：不附
+        self.assertFalse(whats_new_prep.prepare("2026.12.9.r39", out, src=self.src))
+        self.assertTrue(whats_new_prep.prepare("0.9.0", out, src=self.src))
+        data = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], "0.9.0")
+        self.assertEqual(updater.highlights(data, "0.9.0"), {"zh": ["a"]})
+
     def test_repo_file_is_valid(self):
         data = json.loads((ROOT / "group" / "whats-new.json").read_text(encoding="utf-8"))
-        self.assertRegex(data["release"], r"^r\d+$")
+        self.assertRegex(data["release"], r"^\d{1,3}\.\d{1,3}\.\d{1,3}$")      # 0.9.0 起寫整個版本號（r39 以前寫 rN）
         for L in updater.WN_LANGS:
             self.assertTrue(2 <= len(data[L]) <= updater.WN_MAX_ITEMS, L)
             self.assertTrue(all(len(x) <= updater.WN_MAX_CHARS for x in data[L]), L)

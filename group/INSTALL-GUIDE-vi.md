@@ -36,13 +36,14 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 2. Lần đầu sẽ có phần hướng dẫn ngắn. Hãy xem qua một lần.
 3. Có thể đổi ngôn ngữ trang ở góc trên bên phải (中文 / English / Bahasa Indonesia / Tiếng Việt / हिन्दी).
 4. Phụ đề trực tiếp: chọn ngôn ngữ của bạn (Tiếng Việt) → "Tiếng Trung → Tiếng Việt" được chọn sẵn → "Bắt đầu". Bản ghi âm: tải tệp lên → khi xử lý xong, tải biên bản cuộc họp về.
-5. Phiên bản được hiển thị ở cuối trang (ví dụ v2026.11.7.r18). Hãy ghi kèm khi báo lỗi (bấm vào để sao chép).
+5. Phiên bản được hiển thị ở cuối trang (ví dụ v0.9.0). Hãy ghi kèm khi báo lỗi (bấm vào để sao chép).
 
 ## 4. Cập nhật
 
 **Không cần** gỡ phiên bản cũ. Cài đặt, bản ghi âm và bản chép lời đều được giữ lại.
 
 * **Cập nhật một lần bấm (đơn giản nhất)**: trên máy có internet, hoặc khi IT đã thiết lập thư mục dùng chung, phía trên trang ứng dụng sẽ hiện thông báo "Có phiên bản mới". Bấm "Cập nhật ngay"; trang sẽ tự tải lại sau 1–2 phút.
+  * **r38 hoặc cũ hơn** (cuối trang hiện `v2026.12.8.r38` hoặc trước đó): trang không báo có 0.9.0 trở lên, vì phiên bản cũ không hiểu số phiên bản mới. Hãy cập nhật lên [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) trước, hoặc cập nhật thủ công một lần bằng gói cập nhật nhỏ bên dưới; sau đó các bản cập nhật sẽ được báo tự động.
 
 * **Gói cập nhật nhỏ** (`PCG-Update-….exe`, khoảng 10 MB): đóng Phiên dịch cuộc họp Lingu → bấm đúp vào gói cập nhật → nếu cửa sổ màu xanh xuất hiện, "Thông tin thêm" → "Vẫn chạy" → xong trong khoảng 1 phút.
   * Nếu thông báo bản cập nhật này "cần thành phần mới, chỉ có trong bộ cài đầy đủ", hãy dùng bộ cài đầy đủ.

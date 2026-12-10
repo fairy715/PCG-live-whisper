@@ -95,6 +95,7 @@ Pengaturan disimpan di `config.json` yang sama (kata sandi berupa hash), dengan 
 "Pembaruan" di halaman pengaturan IT:
 
 - **Periksa versi baru** (aktif secara bawaan): jika ada pembaruan kecil baru, karyawan melihat "Versi baru" dan "Perbarui sekarang" di atas halamannya
+  - **Nomor versi (mulai 0.9.0)**: sekarang mayor.minor.patch (misalnya `0.9.0`); r39 (`2026.12.9.r39`) adalah versi terakhir berformat "tahun.bulan.hari.rN". **Komputer dengan r38 atau lebih lama tidak mengenali nomor baru dan tidak ditawari 0.9.0 atau yang lebih baru** (dari GitHub maupun folder bersama): perbarui dulu ke [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39), atau bagikan pembaruan kecil untuk diklik dua kali (paket tidak berubah, jadi bisa dipasang di r38 dan yang lebih lama); untuk distribusi massal pakai `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`. Komputer dengan r39 tetap diperbarui sekali klik.
 - **Siapa yang boleh memperbarui**: karyawan sendiri (bawaan) / hanya IT (perlu kata sandi IT)
 - **Sumber pembaruan**:
   1. **Folder bersama perusahaan** (opsional, misalnya `\\fileserver\PCG\update`): taruh `PCG-Update-<versi>.exe` dan file `.sha256` dengan nama yang sama dari halaman rilis di sana. Komputer tanpa internet yang bisa menjangkau jaringan perusahaan juga bisa memperbarui sekali klik

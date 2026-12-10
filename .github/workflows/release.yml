@@ -6,6 +6,9 @@ name: 發布安裝包
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "這一版的版本號：主.次.修（例如 0.9.0；次＝有新功能、修＝只修問題）。要等於 group/whats-new.json 的 release"
+        required: true
       models:
         description: "語音辨識模型（逗號分隔；small 必要。加 medium 錄音檔較準，但安裝檔會超過 GitHub 2 GB 上限）"
         default: "small"
@@ -20,6 +23,7 @@ jobs:
     timeout-minutes: 60
     env:
       IN_MODELS: ${{ inputs.models }}   # 手動輸入的參數一律經環境變數傳進指令（不直接拼進 run，避免指令注入）
+      IN_VERSION: ${{ inputs.version }}
       PYTHONUTF8: "1"
       PYTHONIOENCODING: utf-8
     steps:
@@ -29,6 +33,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: 檢查版本號
+        shell: pwsh
+        run: |
+          # 0.9.0 起版本號是「主.次.修」，由觸發的人輸入（r39 以前是「年.月.日.r第幾次執行」，自動算的）
+          $v = "$env:IN_VERSION".Trim()
+          if ($v -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$' -or $v -eq '0.0.0') { throw "版本號要寫成 主.次.修（例如 0.9.0），收到的是「$v」" }
+          git rev-parse -q --verify "refs/tags/v$v" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "v$v 已經發布過了，版本號要往上加" }
+          $global:LASTEXITCODE = 0
+          # 新版本要比上一版新，裝好的電腦才會看到更新提示（用產品自己比版本的程式）
+          $prev = git describe --tags --abbrev=0 --match "v[0-9]*" 2>$null
+          $global:LASTEXITCODE = 0
+          if ($prev) {
+            python -c "import sys; sys.path.insert(0, 'group'); import updater; a, b = updater.parse_ver(sys.argv[1]), updater.parse_ver(sys.argv[2]); sys.exit(0 if a and b and a > b else 1)" $v $prev
+            if ($LASTEXITCODE -ne 0) { throw "v$v 沒有比上一版 $prev 新" }
+          }
+          Write-Host "這一版：$v（上一版：$prev）"
+          "VER=$v" | Out-File -Append $env:GITHUB_ENV
 
       - name: 安裝 Inno Setup 與安裝畫面的語言檔
         shell: pwsh
@@ -50,8 +73,7 @@ jobs:
       - name: 編譯單一安裝檔
         shell: pwsh
         run: |
-          $v = (Get-Date -Format 'yyyy.M.d') + '.r' + $env:GITHUB_RUN_NUMBER
-          "VER=$v" | Out-File -Append $env:GITHUB_ENV
+          $v = $env:VER
           # 畫面上顯示的版本（簡易頁面、即時字幕、IT 設定頁）：同仁回報問題時對照用
           $info = @{ version = $v; commit = $env:GITHUB_SHA.Substring(0, 7) } | ConvertTo-Json -Compress
           [System.IO.File]::WriteAllText("group/version.json", $info, (New-Object System.Text.UTF8Encoding($false)))
@@ -117,7 +139,7 @@ jobs:
           Write-Host "小更新包：正常更新、套件不同時拒絕，兩項都通過"
 
           # 3. 跟上一版比：套件清單與資源包腳本都沒變，已裝上一版的電腦才能用小更新包
-          $prev = git describe --tags --abbrev=0 --match "v*" 2>$null
+          $prev = git describe --tags --abbrev=0 --match "v[0-9]*" 2>$null
           $ok = $false
           if ($prev) {
             git diff --quiet $prev HEAD -- group/windows/requirements-cpu.txt group/windows/build_bundle.py

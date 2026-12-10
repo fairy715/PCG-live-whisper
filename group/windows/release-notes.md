@@ -12,6 +12,8 @@
 | 有 NVIDIA 顯示卡，想讓辨識更快 | 另外裝一次 [NVIDIA GPU 加速包](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe)（約 670 MB，[說明頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1)）。它不在這一頁的 Assets 裡；主程式更新後不用重裝 |
 | 其他語音模型（越南文、印地語、大模型） | 不用下載：在 IT 設定頁的「模型管理」安裝（不能上網的電腦見[模型包發布頁](https://github.com/fairy715/PCG-live-whisper/releases/tag/model-packs)） |
 
+> **還在用 r38 或更舊版本的電腦**（頁面最下方的版本是 `v2026.12.8.r38` 或更早）：頁面上**不會出現**這一版的更新提示，按「檢查更新」也找不到，因為舊版認不得「0.9.0」這種新的版本號。請先更新到 [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39)，或直接下載這一頁的小更新包、關掉程式後點兩下安裝。裝好之後，以後的版本就會自動提示。r39 的電腦不受影響，照常一鍵更新。
+
 ## 一、下載
 
 1. 打開發布頁：就是這一頁
@@ -72,6 +74,8 @@
 | `.sha256` file | No need to download (for IT to check files, see "4. Update") |
 | NVIDIA graphics card, want faster recognition | Install the [NVIDIA GPU pack](https://github.com/fairy715/PCG-live-whisper/releases/download/gpu-cuda12-v1/PCG-GPU-Pack-cuda12-v1.exe) once (about 670 MB, [details](https://github.com/fairy715/PCG-live-whisper/releases/tag/gpu-cuda12-v1)). It is not among the Assets on this page; no need to reinstall it after updating the app |
 | Other speech models (Vietnamese, Hindi, large models) | No download needed: install them under "Model management" on the IT settings page (for computers without internet see the [model packs page](https://github.com/fairy715/PCG-live-whisper/releases/tag/model-packs)) |
+
+> **Computers still on r38 or older** (the version at the bottom of the page is `v2026.12.8.r38` or earlier): the page will **not** offer this update and "Check for updates" will not find it, because older versions do not understand the new version numbers such as "0.9.0". Update to [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) first, or download the small update from this page, close the app and double-click it. After that, future versions are offered automatically. Computers on r39 are not affected and update with one click as usual.
 
 ## 1. Download
 
