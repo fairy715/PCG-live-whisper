@@ -33,7 +33,9 @@ VOCAB_MAX, VOCAB_LEN = 60, 40
 LIVE_QUIET = 4.0            # Live API：聲音送完後這麼多秒完全沒有回應＝這一段沒有人說話
 LIVE_GAP = 2.5              # Live API：已經有文字之後，這麼多秒沒有新的訊息就當成說完了
 LIVE_DONE = 0.8             # Live API：伺服器說「這一段辨識完了」之後，再等這麼多秒看有沒有下一段
+LIVE_FINAL = 6.0            # Live API：已經有「暫時的字」之後，最多再等這麼多秒等定稿（實測：長句的定稿比較慢，4 秒等不到）
 LIVE_TAIL = 0.8             # Live API：聲音後面補這麼多秒的安靜（實測：沒有補，最後幾個字有時候不會出來）
+LIVE_TAIL_TRANSLATE = 2.0   # 口譯模型要補久一點：它會留著句尾，等後面還有沒有話（實測 0.8 秒時句尾常常沒出來）
 LIVE_PIECE = 16000          # Live API：一次送多少位元組的聲音（16 kHz、16 位元 → 0.5 秒）
 _NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 
@@ -289,7 +291,7 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
     trace = cfg.get("trace") if isinstance(cfg.get("trace"), list) else None
 
     def run(bare):
-        heard, said, ready, usage = [], [], False, None
+        heard, said, ready, usage, interim = [], [], False, None, ""
         try:
             # 新版的 websockets 要用 with 的寫法才會真的連線；舊版回傳的連線本身也能這樣用
             cm = (connect or _ws_connect)(ws_url, headers, min(10.0, timeout))
@@ -301,7 +303,8 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
             while not ready:
                 msg = _decode(ws.recv(timeout=left()))
                 ready = "setupComplete" in msg
-            pcm_all = pcm + b"\x00" * (int(LIVE_TAIL * 16000) * 2)
+            tail = LIVE_TAIL_TRANSLATE if kind(cfg.get("model")) == "translate" else LIVE_TAIL
+            pcm_all = pcm + b"\x00" * (int(tail * 16000) * 2)
             for i in range(0, len(pcm_all), LIVE_PIECE):
                 ws.send(json.dumps({"realtimeInput": {"audio": {
                     "mimeType": "audio/pcm;rate=16000",
@@ -327,8 +330,13 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
                     heard.append(str(tin["text"]))
                 if tout.get("text"):
                     said.append(str(tout["text"]))
+                tint = sc.get("interimInputTranscription") or {}
+                if tint.get("text"):                   # 暫時的字：還在聽，定稿在後面（長句要等比較久）
+                    interim, last, gap = str(tint["text"]), clock(), LIVE_FINAL
                 if tin.get("text") or tout.get("text"):
                     last, gap = clock(), LIVE_GAP
+                    if tin.get("text"):
+                        interim = ""                   # 定稿來了，暫時的字不用了
                 if sc.get("generationComplete") and last is not None and kind(cfg.get("model")) != "translate":
                     gap = min(gap, LIVE_DONE)          # 這一段辨識完了：不用再等那麼久（口譯模型的翻譯還在後面，不算）
                 if sc.get("turnComplete") or (tin.get("finished") and kind(cfg.get("model")) != "translate"):
@@ -348,7 +356,8 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
                 cm.__exit__(None, None, None)
             except Exception:  # noqa: BLE001
                 pass
-        out = {"text": "".join(heard).strip()}
+        # 等不到定稿：用最後一次「暫時的字」（總比整句空白好；實測短的對話句常常這樣）
+        out = {"text": ("".join(heard) + interim).strip()}
         if said:
             out["translation"] = "".join(said).strip()
         if usage:

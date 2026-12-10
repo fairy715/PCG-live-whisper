@@ -155,10 +155,10 @@ class FakeLive:
     """本機的假 Live API：照 Google 的規則收設定、收聲音、回逐字稿"""
 
     def __init__(self, heard=("訂單", "星期五出貨"), said=("The order ships ", "on Friday"), reject=None, close_reason=None,
-                 silent=False, chatter=False, done_only=False):
+                 silent=False, chatter=False, done_only=False, late=None):
         from websockets.sync.server import serve
         self.heard, self.said, self.reject, self.close_reason, self.silent = heard, said, reject, close_reason, silent
-        self.chatter, self.done_only = chatter, done_only
+        self.chatter, self.done_only, self.late = chatter, done_only, late
         self.setups, self.keys, self.audio, self.paths = [], [], [], []
         self.srv = serve(self._handle, "127.0.0.1", 0)
         self.port = self.srv.socket.getsockname()[1]
@@ -192,6 +192,18 @@ class FakeLive:
         if self.silent:
             try:
                 ws.recv(timeout=5)
+            except Exception:  # noqa: BLE001
+                pass
+            return
+        if self.late is not None:              # 真的 Transcribe Live：先一直給暫時的字，定稿很晚才來（或不來）
+            try:
+                for i in range(8):
+                    ws.send(json.dumps({"serverContent": {"interimInputTranscription": {"text": "我最愛 是那個 ISM"}}}))
+                    time.sleep(0.2)
+                if self.late:
+                    ws.send(json.dumps({"serverContent": {"inputTranscription": {"text": self.late}}}))
+                    ws.send(json.dumps({"serverContent": {"generationComplete": True}}))
+                ws.recv(timeout=8)
             except Exception:  # noqa: BLE001
                 pass
             return
@@ -255,7 +267,7 @@ class Live(unittest.TestCase):
         self.assertEqual(s["generationConfig"], {"responseModalities": ["AUDIO"],
                                                  "translationConfig": {"targetLanguageCode": "en", "echoTargetLanguage": False}})
         self.assertEqual((s["inputAudioTranscription"], s["outputAudioTranscription"]), ({}, {}))
-        tail = int(asr_google.LIVE_TAIL * 16000) * 2
+        tail = int(asr_google.LIVE_TAIL_TRANSLATE * 16000) * 2
         self.assertEqual(len(self.srv.audio[0]), 16000 * 2 * 2 + tail)                   # 整段聲音都送到了，後面補一小段安靜
         self.assertEqual(self.srv.audio[0][-tail:], b"\x00" * tail)
 
@@ -313,6 +325,24 @@ class Live(unittest.TestCase):
             asr_google.LIVE_DONE = old_done
         self.assertEqual(out["text"], "Selamat pagi")
         self.assertLess(time.time() - t0, 3)
+
+    def test_waits_for_the_final_text_while_interim_keeps_coming(self):
+        """實測 2026-12-10：長句的定稿超過 4 秒才來，原本等不到就回空白（中英夾雜 40 句全空）"""
+        asr_google.LIVE_QUIET = 0.5                                    # 暫時的字一直來：不可以當成沒有人說話
+        self.srv = FakeLive(late="我專業是那個 ISM")
+        out = asr_google.post(self.cfg("gemini-3.5-transcribe-live"), WAV, "zh", None, timeout=30)
+        self.assertEqual(out["text"], "我專業是那個 ISM")                 # 定稿，不是暫時的字
+
+    def test_falls_back_to_interim_text_when_final_never_comes(self):
+        old, asr_google.LIVE_FINAL = asr_google.LIVE_FINAL, 0.5
+        try:
+            self.srv = FakeLive(late="")
+            t0 = time.time()
+            out = asr_google.post(self.cfg("gemini-3.5-transcribe-live"), WAV, "zh", None, timeout=30)
+        finally:
+            asr_google.LIVE_FINAL = old
+        self.assertEqual(out["text"], "我最愛 是那個 ISM")
+        self.assertLess(time.time() - t0, 5)
 
     def test_bad_key_and_quota(self):
         self.srv = FakeLive(close_reason="API key not valid. Please pass a valid API key.")
