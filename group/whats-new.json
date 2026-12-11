@@ -1,34 +1,29 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的版本號（0.9.0 起寫整個版本號，例如 0.9.0；r39 以前寫 rN），發布流程才會附上；每次發布前更新這個檔",
- "release": "0.9.0",
+ "release": "0.10.0",
  "zh": [
-  "大模型一時用量太多時，字幕不再出現「翻譯失敗」：那幾句自動改用這台電腦翻譯，之後再換回大模型",
-  "會議紀錄如果有一部分 AI 沒有整理完，最上面會寫「可能不完整」；即時紀要好幾分鐘沒有更新時，紀要面板也會說明",
-  "IT 可以設定「字幕用這台電腦翻譯、會議紀錄才用大模型」，也修好了連不上 Groq 這類外部 AI 服務的問題",
-  "版本號改成「0.9.0」這種寫法（以前是「2026.12.9.r39」），操作方式不變"
+  "IT 可以把語音辨識改接 Google 的轉錄服務：用公開的句子實測，中文、英文、印尼文、越南文、印地語都比這台電腦上最大的模型準。要 IT 開啟才會用；開了以後聲音會送到 Google",
+  "IT 可以看到哪幾台電腦裝了這個程式、各是哪一版，方便提醒還沒更新的電腦。只記電腦名稱、版本和最後打開的時間，不含帳號與會議內容；IT 開了才有",
+  "你的操作方式和畫面都沒有變"
  ],
  "en": [
-  "When the AI model is briefly over its usage limit, subtitles no longer show “translation failed”: those sentences are translated on this computer, then the AI model takes over again",
-  "If the AI did not finish part of the minutes, a line at the top says they may be incomplete; the notes panel also says so when live notes have not updated for several minutes",
-  "IT can now choose “translate subtitles on this computer, use the AI model only for minutes”; connecting to external AI services such as Groq has been fixed",
-  "Version numbers now look like “0.9.0” (previously “2026.12.9.r39”); how you use the app has not changed"
+  "IT can now send speech recognition to Google's transcription service: in tests it beat the largest model on this computer in Chinese, English, Indonesian, Vietnamese and Hindi. Only if IT turns it on; audio then goes to Google",
+  "IT can see which computers have the app and which version each runs, to remind those not yet updated. Only the computer name, version and last-opened time are recorded (no account, no meeting content), and only if IT turns it on",
+  "How you use the app and what the screens look like have not changed"
  ],
  "id": [
-  "Saat model AI sesaat melewati batas pemakaian, subtitle tidak lagi menampilkan “terjemahan gagal”: kalimat itu diterjemahkan di komputer ini, lalu kembali ke model AI",
-  "Jika AI tidak selesai merangkum sebagian notulen, di bagian atas tertulis bahwa notulen mungkin tidak lengkap; panel catatan juga memberi tahu bila catatan langsung beberapa menit tidak diperbarui",
-  "IT kini bisa memilih “subtitle diterjemahkan di komputer ini, model AI hanya untuk notulen”; masalah koneksi ke layanan AI eksternal seperti Groq sudah diperbaiki",
-  "Nomor versi sekarang berbentuk “0.9.0” (sebelumnya “2026.12.9.r39”); cara pakainya tidak berubah"
+  "IT kini bisa memakai layanan transkripsi Google: dalam uji, lebih akurat dari model terbesar di komputer ini untuk bahasa Mandarin, Inggris, Indonesia, Vietnam, dan Hindi. Hanya jika IT mengaktifkannya; suara lalu dikirim ke Google",
+  "IT bisa melihat komputer mana yang memasang aplikasi ini dan versinya, untuk mengingatkan yang belum diperbarui. Hanya nama komputer, versi, dan waktu terakhir dibuka yang dicatat (tanpa akun atau isi rapat), jika IT mengaktifkannya",
+  "Cara pakai dan tampilan layar tidak berubah"
  ],
  "vi": [
-  "Khi mô hình AI tạm thời vượt hạn mức sử dụng, phụ đề không còn hiện “dịch thất bại”: những câu đó được dịch ngay trên máy này, sau đó chuyển lại cho mô hình AI",
-  "Nếu AI chưa tổng hợp xong một phần biên bản, dòng đầu sẽ ghi biên bản có thể chưa đầy đủ; bảng ghi chú cũng báo khi ghi chú trực tiếp vài phút chưa được cập nhật",
-  "IT có thể chọn “dịch phụ đề trên máy này, chỉ dùng mô hình AI cho biên bản”; đã sửa lỗi không kết nối được các dịch vụ AI bên ngoài như Groq",
-  "Số phiên bản nay có dạng “0.9.0” (trước đây là “2026.12.9.r39”); cách dùng không thay đổi"
+  "IT nay có thể dùng dịch vụ chép lời của Google để nhận dạng giọng nói: khi thử, nó chính xác hơn mô hình lớn nhất trên máy này với tiếng Trung, Anh, Indonesia, Việt và Hindi. Chỉ dùng khi IT bật; khi đó âm thanh được gửi tới Google",
+  "IT có thể xem máy nào đã cài ứng dụng và đang dùng phiên bản nào, để nhắc các máy chưa cập nhật. Chỉ ghi tên máy, phiên bản và lần mở gần nhất (không có tài khoản hay nội dung cuộc họp), và chỉ khi IT bật",
+  "Cách dùng và giao diện không thay đổi"
  ],
  "hi": [
-  "AI मॉडल की उपयोग सीमा थोड़ी देर के लिए पार होने पर सबटाइटल में अब “अनुवाद विफल” नहीं दिखता: वे वाक्य इसी कंप्यूटर पर अनुवाद होते हैं, फिर AI मॉडल पर लौट आते हैं",
-  "अगर AI मीटिंग के कार्यवृत्त का कोई हिस्सा पूरा नहीं कर पाया, तो सबसे ऊपर लिखा होगा कि वह अधूरा हो सकता है; लाइव नोट्स कई मिनट अपडेट न हों तो नोट्स पैनल भी बताता है",
-  "IT अब चुन सकता है “सबटाइटल इसी कंप्यूटर पर अनुवाद हों, AI मॉडल केवल कार्यवृत्त के लिए”; Groq जैसी बाहरी AI सेवाओं से जुड़ने की समस्या ठीक की गई",
-  "संस्करण संख्या अब “0.9.0” जैसी है (पहले “2026.12.9.r39”); इस्तेमाल का तरीका नहीं बदला"
+  "IT अब आवाज़ पहचान को Google की ट्रांसक्रिप्शन सेवा से जोड़ सकता है: जाँच में यह चीनी, अंग्रेज़ी, इंडोनेशियाई, वियतनामी और हिंदी में इस कंप्यूटर के सबसे बड़े मॉडल से ज़्यादा सटीक रही। IT चालू करे तभी; तब आवाज़ Google को जाती है",
+  "IT देख सकता है कि किन कंप्यूटरों पर यह ऐप है और कौन-सा संस्करण चल रहा है, ताकि बिना अपडेट वालों को याद दिला सके। केवल कंप्यूटर का नाम, संस्करण और आख़िरी बार खोलने का समय दर्ज होता है (खाता या मीटिंग की बातें नहीं), और तभी जब IT चालू करे",
+  "इस्तेमाल का तरीका और स्क्रीन नहीं बदली"
  ]
 }

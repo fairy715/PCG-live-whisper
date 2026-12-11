@@ -461,6 +461,58 @@ def roster_check():
     return f"{names[0]}｜{row['computer']}｜{row['version']}｜{row['seen']}"
 
 
+def google_live_check():
+    """0.10.0：語音辨識 API 接 Google 時預設的模型（gemini-3.5-transcribe-live）走 WebSocket。
+    用安裝檔裡的 Python 與 websockets 連一台本機的假伺服器跑一次：設定、送聲音、等定稿、收工。不連 Google、不用金鑰"""
+    import base64
+    import json
+    import threading
+    import numpy as np
+    import websockets
+    from websockets.sync.server import serve
+    from group import asr_api, asr_google
+    seen = {}
+
+    def handle(ws):
+        seen["key"] = ws.request.headers.get("x-goog-api-key")
+        seen["path"] = ws.request.path
+        seen["setup"] = json.loads(ws.recv())
+        ws.send(json.dumps({"setupComplete": {}}).encode())
+        got = 0
+        while True:
+            ri = json.loads(ws.recv()).get("realtimeInput") or {}
+            if "audio" in ri:
+                got += len(base64.b64decode(ri["audio"]["data"]))
+            if ri.get("audioStreamEnd"):
+                break
+        seen["bytes"] = got
+        ws.send(json.dumps({"serverContent": {"interimInputTranscription": {"text": "訂單 星期五"}}}))
+        ws.send(json.dumps({"serverContent": {"inputTranscription": {"text": "訂單星期五出貨"}}}))
+        ws.send(json.dumps({"serverContent": {"generationComplete": True}}))
+        try:
+            ws.recv(timeout=5)
+        except Exception:  # noqa: BLE001
+            pass
+
+    srv = serve(handle, "127.0.0.1", 0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        cfg = {"url": f"http://127.0.0.1:{srv.socket.getsockname()[1]}/v1beta", "model": "", "key": "SELFTEST"}
+        t0 = time.time()
+        out = asr_google.post(cfg, asr_api.wav_bytes(np.zeros(16000, np.float32)), "zh", None, timeout=20)
+        spent = time.time() - t0
+    finally:
+        srv.shutdown()
+    model = (seen.get("setup") or {}).get("setup", {}).get("model")
+    tail = int(asr_google.LIVE_TAIL * 16000) * 2
+    if out.get("text") != "訂單星期五出貨" or seen.get("key") != "SELFTEST" or seen.get("path") != asr_google.WS_PATH \
+            or model != "models/" + asr_google.DEFAULT_MODEL or seen.get("bytes") != 32000 + tail:
+        raise RuntimeError(f"不對：{out}｜{seen}")
+    if spent > 10:
+        raise RuntimeError(f"太慢：{spent:.1f} 秒")
+    return f"websockets {websockets.__version__}｜{asr_google.DEFAULT_MODEL}｜{out['text']}｜{spent:.1f} 秒"
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):          # 非中文版 Windows 的命令列印中文會當掉
         try:
@@ -486,6 +538,7 @@ def main():
         check("改正聽錯的詞、即時紀要、錄音回放（r35）", live_fix_check)
         check("辨識伺服器（r38）", asr_server_check)
         check("安裝名冊（0.10.0）", roster_check)
+        check("語音辨識 API 接 Google（0.10.0，本機假伺服器）", google_live_check)
     print("結果：" + ("全部通過" if ok else "有項目沒通過"))
     sys.exit(0 if ok else 1)
 
