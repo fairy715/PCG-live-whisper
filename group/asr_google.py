@@ -3,12 +3,15 @@
 IT 設定頁「語音辨識 API」的網址填 https://generativelanguage.googleapis.com/v1beta 時走這裡（group/asr_api.py 的 post 轉過來）。
 Google 沒有 OpenAI 那種 /audio/transcriptions，所以依模型用兩種接法：
 
-  · gemini-3.5-transcribe（建議）：專門做語音轉文字。一段聲音用一次 HTTPS 請求（Interactions API）送出去，拿回文字。
+  · gemini-3.5-transcribe：專門做語音轉文字。一段聲音用一次 HTTPS 請求（Interactions API）送出去，拿回文字。
     請求帶 store=false：請 Google 不要把這一段保存成可以再取回的紀錄。
-  · 名稱裡有 live 的模型（gemini-3.5-live-translate-preview、gemini-4-live-translate、gemini-3.5-transcribe-live）：
+  · 名稱裡有 live 的模型（gemini-3.5-transcribe-live、gemini-3.5-live-translate-preview、gemini-4-live-translate）：
     Live API，要用 WebSocket。每一段聲音開一條連線、送完就關，只拿「聽到了什麼」（輸入的逐字稿）。
     **即時口譯模型（live-translate）會同時產生翻譯好的語音，那是它最貴的部分（輸出），我們用不到也照樣計費**；
-    只是要辨識的話用 gemini-3.5-transcribe。
+    只是要辨識的話用 gemini-3.5-transcribe-live（預設）。
+
+預設是 gemini-3.5-transcribe-live（使用者 2026-12-11 決定）：四個裡面只有它用真的金鑰量完（每種語言 40 句），
+六種語言都比 Whisper large-v3-turbo 準；gemini-3.5-transcribe 在免費方案一天只有 25 次，量不完。
 
 欄位名稱照 Google 官方 Python SDK（google-genai 3.9.0）的原始碼寫的。聲音會送到 Google（公司以外）。
 """
@@ -24,7 +27,7 @@ from urllib.parse import urlsplit
 
 HOST = "generativelanguage.googleapis.com"
 URL = "https://generativelanguage.googleapis.com/v1beta"
-DEFAULT_MODEL = "gemini-3.5-transcribe"
+DEFAULT_MODEL = "gemini-3.5-transcribe-live"
 API_VERSION = "v1beta"
 WS_PATH = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 # 語言提示（BCP-47）。台語沒有對應的代碼，交給模型自己判斷
@@ -34,8 +37,8 @@ LIVE_QUIET = 4.0            # Live API：聲音送完後這麼多秒完全沒有
 LIVE_GAP = 2.5              # Live API：已經有文字之後，這麼多秒沒有新的訊息就當成說完了
 LIVE_DONE = 0.8             # Live API：伺服器說「這一段辨識完了」之後，再等這麼多秒看有沒有下一段
 LIVE_FINAL = 6.0            # Live API：已經有「暫時的字」之後，最多再等這麼多秒等定稿（實測：長句的定稿比較慢，4 秒等不到）
-LIVE_TAIL = 0.8             # Live API：聲音後面補這麼多秒的安靜（實測：沒有補，最後幾個字有時候不會出來）
-LIVE_TAIL_TRANSLATE = 2.0   # 口譯模型要補久一點：它會留著句尾，等後面還有沒有話（實測 0.8 秒時句尾常常沒出來）
+LIVE_TAIL = 2.0             # Live API：聲音後面補這麼多秒的安靜（實測：沒有補，最後幾個字有時候不會出來；
+                            # 口譯模型會留著句尾等後面的話，0.8 秒不夠）
 LIVE_PIECE = 16000          # Live API：一次送多少位元組的聲音（16 kHz、16 位元 → 0.5 秒）
 _NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 
@@ -303,8 +306,7 @@ def _live(cfg, wav, language, timeout, connect=None, clock=time.monotonic):
             while not ready:
                 msg = _decode(ws.recv(timeout=left()))
                 ready = "setupComplete" in msg
-            tail = LIVE_TAIL_TRANSLATE if kind(cfg.get("model")) == "translate" else LIVE_TAIL
-            pcm_all = pcm + b"\x00" * (int(tail * 16000) * 2)
+            pcm_all = pcm + b"\x00" * (int(LIVE_TAIL * 16000) * 2)
             for i in range(0, len(pcm_all), LIVE_PIECE):
                 ws.send(json.dumps({"realtimeInput": {"audio": {
                     "mimeType": "audio/pcm;rate=16000",
@@ -415,5 +417,5 @@ def list_models(cfg, timeout=10, opener=None):
         name = name[len("models/"):] if name.startswith("models/") else name
         if _NAME_OK.match(name) and _SPEECH.search(name) and not _NOT_SPEECH.search(name) and name not in out:
             out.append(name)
-    rank = {"rest": 0, "live": 1, "translate": 2}
+    rank = {"live": 0, "rest": 1, "translate": 2}              # 預設的（transcribe-live）排最前面
     return sorted(out, key=lambda n: (rank[kind(n)], n))[:100]

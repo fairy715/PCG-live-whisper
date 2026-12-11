@@ -232,9 +232,9 @@ IT settings page → "Speech recognition API" → press "**Google**": the addres
 
 | Model | What it is | Good to know |
 |---|---|---|
-| `gemini-3.5-transcribe` (default, recommended) | Built for speech recognition | One request per piece of audio |
+| `gemini-3.5-transcribe` | Built for speech recognition | One request per piece of audio. The free tier allows only 25 requests a day, so it has not been measured in full |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Live interpreter (speech in, translated speech out) | Can be used for recognition: the program keeps only "what it heard". **But for every piece it also generates translated speech and bills for it** (its most expensive part, which we do not use), and each piece opens its own connection, so it is slower. Google now lists the 3.5 version as legacy; its successor is `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Live transcription | Also one connection per piece. The only one of the four measured in full; more accurate than Whisper large-v3-turbo (table below) |
+| `gemini-3.5-transcribe-live` (default, recommended) | Live transcription | One connection per piece. The only one of the four measured in full; more accurate than Whisper large-v3-turbo (table below); the model filled in when you press "Google" since 2026-12-11 |
 
 - **Audio is sent to Google**: always shown as "leaves the company" (even if "This is a service inside the company" is ticked). On the free tier Google may use what you send to improve its products; use a paid key for real meetings and do not use it for confidential ones.
 - Requests carry `store=false` (asking Google not to keep the piece as a retrievable record); the key goes in a header, never in the address.

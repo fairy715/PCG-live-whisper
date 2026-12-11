@@ -234,9 +234,9 @@ Trang cài đặt IT → "Speech recognition API" → bấm "**Google**": địa
 
 | Mô hình | Là gì | Cần biết |
 |---|---|---|
-| `gemini-3.5-transcribe` (mặc định, khuyên dùng) | Chuyên nhận dạng giọng nói | Mỗi đoạn âm thanh một yêu cầu |
+| `gemini-3.5-transcribe` | Chuyên nhận dạng giọng nói | Mỗi đoạn âm thanh một yêu cầu. Gói miễn phí chỉ cho 25 yêu cầu mỗi ngày nên chưa đo xong |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Phiên dịch trực tiếp (tiếng nói vào, tiếng nói đã dịch ra) | Dùng để nhận dạng được: chương trình chỉ lấy "nó nghe được gì". **Nhưng với mỗi đoạn nó cũng tạo tiếng nói đã dịch và vẫn tính tiền** (phần đắt nhất, ta không dùng), và mỗi đoạn mở một kết nối riêng nên chậm hơn. Bản 3.5 nay bị Google xếp vào mô hình cũ; bản thay thế là `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Chép lời trực tiếp | Cũng mỗi đoạn một kết nối. Mô hình duy nhất trong bốn mô hình đã đo xong; chính xác hơn Whisper large-v3-turbo (bảng bên dưới) |
+| `gemini-3.5-transcribe-live` (mặc định, khuyên dùng) | Chép lời trực tiếp | Mỗi đoạn một kết nối. Mô hình duy nhất trong bốn mô hình đã đo xong; chính xác hơn Whisper large-v3-turbo (bảng bên dưới); là mô hình được điền khi bấm "Google" từ 2026-12-11 |
 
 - **Âm thanh được gửi tới Google**: luôn hiển thị là "ra ngoài công ty" (kể cả khi đánh dấu "This is a service inside the company"). Với hạn mức miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm; hãy dùng khóa trả phí cho cuộc họp thật và đừng dùng cho cuộc họp mật.
 - Yêu cầu mang `store=false` (đề nghị Google không lưu đoạn đó thành bản ghi có thể lấy lại); khóa nằm trong header, không nằm trong địa chỉ.

@@ -6,6 +6,7 @@ Google 的伺服器在測試裡是假的：HTTP 用替身、WebSocket 在本機�
 import base64
 import io
 import json
+import re
 import threading
 import time
 import unittest
@@ -52,8 +53,8 @@ class Basics(unittest.TestCase):
         self.assertEqual(asr_google.kind("gemini-3.5-live-translate-preview"), "translate")
         self.assertEqual(asr_google.kind("models/gemini-4-live-translate"), "translate")
         self.assertEqual(asr_google.model_name("../../x"), asr_google.DEFAULT_MODEL)      # 奇怪的名稱不會拼進網址或訊息
-        self.assertEqual(asr_google.model_name(""), "gemini-3.5-transcribe")
-        self.assertEqual(asr_api.default_model(G), "gemini-3.5-transcribe")
+        self.assertEqual(asr_google.model_name(""), "gemini-3.5-transcribe-live")           # 預設（2026-12-11）
+        self.assertEqual(asr_api.default_model(G), "gemini-3.5-transcribe-live")
         self.assertEqual(asr_api.scope(G), "external")                                    # 聲音會送出公司
         self.assertEqual(asr_api.scope(G, internal=True), "external")                     # 勾了「公司內部的服務」也一樣
 
@@ -145,7 +146,7 @@ class Rest(unittest.TestCase):
                              {"name": "models/gemini-3.8-flash-tts"}, {"name": "models/gemini-3.5-transcribe-live"},
                              {"name": "models/gemini-3.5-transcribe"}, {"name": "models/<script>"}, "x", {}]}
         got = asr_api.list_models({"url": G, "key": "K"}, opener=opener_of([models], seen))
-        self.assertEqual(got, ["gemini-3.5-transcribe", "gemini-3.5-transcribe-live", "gemini-3.5-live-translate-preview"])
+        self.assertEqual(got, ["gemini-3.5-transcribe-live", "gemini-3.5-transcribe", "gemini-3.5-live-translate-preview"])
         self.assertEqual(seen[0].full_url, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")
         self.assertEqual(seen[0].get_header("X-goog-api-key"), "K")
         self.assertEqual(asr_api.list_models({"url": G, "key": "K"}, opener=opener_of([(401, {})], [])), [])
@@ -267,7 +268,7 @@ class Live(unittest.TestCase):
         self.assertEqual(s["generationConfig"], {"responseModalities": ["AUDIO"],
                                                  "translationConfig": {"targetLanguageCode": "en", "echoTargetLanguage": False}})
         self.assertEqual((s["inputAudioTranscription"], s["outputAudioTranscription"]), ({}, {}))
-        tail = int(asr_google.LIVE_TAIL_TRANSLATE * 16000) * 2
+        tail = int(asr_google.LIVE_TAIL * 16000) * 2
         self.assertEqual(len(self.srv.audio[0]), 16000 * 2 * 2 + tail)                   # 整段聲音都送到了，後面補一小段安靜
         self.assertEqual(self.srv.audio[0][-tail:], b"\x00" * tail)
 
@@ -372,6 +373,11 @@ class Page(unittest.TestCase):
         self.assertIn("generativelanguage.googleapis.com", admin)
         for L in ("zh", "en", "id"):
             self.assertRegex(admin, r"(?s)\n%s:\{.*?asr_google_note:" % L)
+        # 按「Google」時填的是清單的第一個：要和程式的預設一樣
+        m = re.search(r'data-asr="https://generativelanguage\.googleapis\.com/v1beta" data-models="([^"]+)"', admin)
+        self.assertEqual(m.group(1).split(",")[0], asr_google.DEFAULT_MODEL)
+        self.assertEqual(admin.count("gemini-3.5-transcribe-live（") + admin.count("is gemini-3.5-transcribe-live")
+                         + admin.count("adalah gemini-3.5-transcribe-live"), 3)                # 三種語言的說明都寫建議的是它
 
 
 if __name__ == "__main__":

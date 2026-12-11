@@ -232,9 +232,9 @@ Halaman pengaturan IT → "API pengenalan suara" → tekan "**Google**": alamat 
 
 | Model | Apa itu | Yang perlu diketahui |
 |---|---|---|
-| `gemini-3.5-transcribe` (bawaan, disarankan) | Khusus pengenalan suara | Satu permintaan untuk tiap potongan suara |
+| `gemini-3.5-transcribe` | Khusus pengenalan suara | Satu permintaan untuk tiap potongan suara. Paket gratis hanya 25 permintaan per hari, jadi belum selesai diukur |
 | `gemini-3.5-live-translate-preview`, `gemini-4-live-translate` | Penerjemah lisan langsung (suara masuk, suara terjemahan keluar) | Bisa dipakai untuk pengenalan: program hanya mengambil "apa yang didengarnya". **Tetapi untuk tiap potongan ia juga membuat suara terjemahan dan tetap ditagih** (bagian termahalnya, yang tidak kita pakai), dan tiap potongan membuka koneksi sendiri sehingga lebih lambat. Versi 3.5 kini digolongkan Google sebagai model lama; penggantinya `gemini-4-live-translate` |
-| `gemini-3.5-transcribe-live` | Transkripsi langsung | Juga satu koneksi per potongan. Satu-satunya dari keempat model yang selesai diukur; lebih akurat daripada Whisper large-v3-turbo (tabel di bawah) |
+| `gemini-3.5-transcribe-live` (bawaan, disarankan) | Transkripsi langsung | Satu koneksi per potongan. Satu-satunya dari keempat model yang selesai diukur; lebih akurat daripada Whisper large-v3-turbo (tabel di bawah); model yang diisi saat menekan "Google" sejak 2026-12-11 |
 
 - **Suara dikirim ke Google**: selalu ditandai "keluar dari perusahaan" (walaupun "Ini layanan di dalam perusahaan" dicentang). Pada kuota gratis Google boleh memakai kiriman Anda untuk memperbaiki produknya; pakai kunci berbayar untuk rapat sungguhan dan jangan dipakai untuk rapat rahasia.
 - Permintaan membawa `store=false` (meminta Google tidak menyimpan potongan itu sebagai catatan yang bisa diambil lagi); kunci ditaruh di header, tidak di alamat.
