@@ -249,15 +249,16 @@ Halaman pengaturan IT → "API pengenalan suara" → tekan "**Google**": alamat 
 | Model | Mandarin | Indonesia | Vietnam | Hindi | Inggris | Campuran Mandarin-Inggris | Waktu untuk potongan 10 detik |
 |---|---|---|---|---|---|---|---|
 | Whisper large-v3-turbo (paket model lokal) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | sekitar 10 detik tanpa GPU |
-| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | sekitar 3–4 detik |
+| `gemini-3.5-transcribe-live` | **4.6%** | **2.2%** | **4.0%** | **9.9%** | **3.1%** | **15.8%** | sekitar 3–4 detik |
 | `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | sekitar 7 detik |
 | `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | sekitar 7 detik |
 | `gemini-3.5-transcribe` | belum selesai diukur | | | | | | sekitar 1 detik |
 
-- **Model transkripsi Google (`gemini-3.5-transcribe-live`) lebih akurat daripada Whisper large-v3-turbo di keenam kolom**, paling jauh di Hindi (9,5% lawan 30,7%).
+- **Model transkripsi Google (`gemini-3.5-transcribe-live`) lebih akurat daripada Whisper large-v3-turbo di keenam kolom**, paling jauh di Hindi (9,9% lawan 30,7%).
 - **Model penerjemah lisan tidak sepadan untuk pengenalan suara**: `gemini-4-live-translate` lebih akurat daripada Whisper untuk bahasa Indonesia, Vietnam, dan Hindi, tetapi lebih buruk untuk Mandarin, Inggris, dan campuran; versi 3.5 hampir selalu lebih buruk. Model penerjemah lisan tidak bisa diberi tahu bahasa yang sedang diucapkan, jadi kadang salah mengenali bahasa (kata Vietnam muncul di kalimat Mandarin); model ini juga menahan beberapa kata terakhir sambil menunggu ucapan berikutnya, sehingga program menambahkan 2 detik hening setelah setiap potongan.
 - `gemini-3.5-transcribe` hanya mengembalikan beberapa kalimat pertama: 1 karakter salah dari 3 kalimat Mandarin, 3 kata salah dari 3 kalimat Inggris — terlalu sedikit untuk disebut tingkat kesalahan.
-- Untuk kalimat percakapan yang pendek, teks final dari `gemini-3.5-transcribe-live` kadang datang terlambat: program menunggu paling lama 6 detik, lalu memakai teks sementaranya. Karena itu satu potongan butuh sekitar 8 detik di kolom campuran.
+- Baris `gemini-3.5-transcribe-live` diukur ulang pada 2026-12-11 dengan program yang sekarang (2 detik hening ditambahkan setelah setiap potongan). Dengan 0,8 detik, teks final untuk kalimat percakapan pendek sering tidak datang (program menunggu 6 detik lalu memakai teks sementara, sekitar 8 detik per potongan); dengan 2 detik, tingkat kesalahan campuran turun dari 18,5% menjadi 15,8% dan satu potongan butuh sekitar 2–3 detik; bahasa lain kurang lebih sama.
+- Untuk 2 dari 240 kalimat, Google tidak menjawab (balasannya "permintaan sedang tinggi, coba lagi nanti" dan "layanan tidak tersedia"); 2 kalimat itu tidak dihitung dalam tingkat kesalahan. Saat rapat, potongan seperti itu dikenali oleh model lokal.
 - Datanya adalah kalimat yang dibacakan (FLEURS) dan rekaman percakapan (ASCEND), bukan rekaman rapat perusahaan; dengan 40 kalimat angkanya bisa meleset beberapa poin.
 
 ### Glosarium (nama dan istilah, r23)

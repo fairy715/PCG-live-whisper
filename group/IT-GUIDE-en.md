@@ -249,15 +249,16 @@ IT settings page → "Speech recognition API" → press "**Google**": the addres
 | Model | Chinese | Indonesian | Vietnamese | Hindi | English | Chinese-English mix | Time for a 10-second segment |
 |---|---|---|---|---|---|---|---|
 | Whisper large-v3-turbo (local model pack) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | about 10 s without a GPU |
-| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | about 3–4 s |
+| `gemini-3.5-transcribe-live` | **4.6%** | **2.2%** | **4.0%** | **9.9%** | **3.1%** | **15.8%** | about 3–4 s |
 | `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | about 7 s |
 | `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | about 7 s |
 | `gemini-3.5-transcribe` | not finished | | | | | | about 1 s |
 
-- **Google's transcription model (`gemini-3.5-transcribe-live`) beat Whisper large-v3-turbo in all six**, most of all in Hindi (9.5% vs 30.7%).
+- **Google's transcription model (`gemini-3.5-transcribe-live`) beat Whisper large-v3-turbo in all six**, most of all in Hindi (9.9% vs 30.7%).
 - **The interpreter models are a poor deal for recognition**: `gemini-4-live-translate` beat Whisper in Indonesian, Vietnamese and Hindi but was worse in Chinese, English and mixed speech; the 3.5 version was worse almost everywhere. There is no way to tell an interpreter model which language is being spoken, so it sometimes picks the wrong one (Vietnamese words inside a Chinese sentence); it also holds back the last few words waiting for more speech, so the program adds 2 seconds of silence after each segment.
 - `gemini-3.5-transcribe` only returned the first few sentences: 1 wrong character in 3 Chinese sentences, 3 wrong words in 3 English sentences — too few to call an error rate.
-- For short conversational sentences the final text from `gemini-3.5-transcribe-live` sometimes arrives late: the program waits up to 6 seconds, then uses its interim text. That is why a segment takes about 8 seconds in the mixed-speech column.
+- The `gemini-3.5-transcribe-live` row was re-measured on 2026-12-11 with the current program (2 seconds of silence added after each segment). With 0.8 seconds, the final text for short conversational sentences often never arrived (the program waited 6 seconds and then used the interim text, about 8 seconds per segment); with 2 seconds the mixed-speech error rate went from 18.5% to 15.8% and a segment takes about 2–3 seconds; other languages are about the same.
+- For 2 of the 240 sentences Google did not answer (it replied "experiencing high demand, try again later" and "service unavailable"); those 2 are not counted in the error rate. In a meeting, such a segment is recognised by the local model instead.
 - The data are read sentences (FLEURS) and recorded conversations (ASCEND), not company meetings; with 40 sentences the figures can be off by a few points.
 
 ### Glossary (names and terms, r23)

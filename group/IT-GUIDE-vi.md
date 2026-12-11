@@ -251,15 +251,16 @@ Trang cài đặt IT → "Speech recognition API" → bấm "**Google**": địa
 | Mô hình | Tiếng Trung | Tiếng Indonesia | Tiếng Việt | Tiếng Hindi | Tiếng Anh | Trung-Anh lẫn lộn | Thời gian cho một đoạn 10 giây |
 |---|---|---|---|---|---|---|---|
 | Whisper large-v3-turbo (gói mô hình trên máy) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | khoảng 10 giây khi không có GPU |
-| `gemini-3.5-transcribe-live` | **4.3%** | **2.9%** | **3.9%** | **9.5%** | **3.0%** | **18.5%** | khoảng 3–4 giây |
+| `gemini-3.5-transcribe-live` | **4.6%** | **2.2%** | **4.0%** | **9.9%** | **3.1%** | **15.8%** | khoảng 3–4 giây |
 | `gemini-4-live-translate` | 11.0% | 4.9% | 7.1% | 16.7% | 10.8% | 40.1% | khoảng 7 giây |
 | `gemini-3.5-live-translate-preview` | 16.2% | 13.4% | 23.8% | 32.4% | 15.8% | 28.9% | khoảng 7 giây |
 | `gemini-3.5-transcribe` | chưa đo xong | | | | | | khoảng 1 giây |
 
-- **Mô hình chép lời của Google (`gemini-3.5-transcribe-live`) chính xác hơn Whisper large-v3-turbo ở cả sáu cột**, cách xa nhất là tiếng Hindi (9,5% so với 30,7%).
+- **Mô hình chép lời của Google (`gemini-3.5-transcribe-live`) chính xác hơn Whisper large-v3-turbo ở cả sáu cột**, cách xa nhất là tiếng Hindi (9,9% so với 30,7%).
 - **Dùng mô hình phiên dịch để nhận dạng thì không đáng**: `gemini-4-live-translate` chính xác hơn Whisper với tiếng Indonesia, tiếng Việt và tiếng Hindi nhưng kém hơn với tiếng Trung, tiếng Anh và câu lẫn lộn; bản 3.5 gần như cột nào cũng kém hơn. Không có cách nào báo cho mô hình phiên dịch biết người nói đang dùng ngôn ngữ nào, nên đôi khi nó nhận nhầm ngôn ngữ (từ tiếng Việt xuất hiện trong câu tiếng Trung); nó cũng giữ lại vài từ cuối để chờ lời nói tiếp theo, vì vậy chương trình thêm 2 giây im lặng sau mỗi đoạn.
 - `gemini-3.5-transcribe` chỉ trả về vài câu đầu: sai 1 chữ trong 3 câu tiếng Trung, sai 3 từ trong 3 câu tiếng Anh — quá ít để gọi là tỷ lệ lỗi.
-- Với câu hội thoại ngắn, văn bản cuối cùng của `gemini-3.5-transcribe-live` đôi khi đến muộn: chương trình chờ tối đa 6 giây rồi dùng văn bản tạm thời. Vì thế ở cột Trung-Anh lẫn lộn mỗi đoạn mất khoảng 8 giây.
+- Dòng `gemini-3.5-transcribe-live` được đo lại ngày 2026-12-11 với chương trình hiện tại (thêm 2 giây im lặng sau mỗi đoạn). Khi chỉ thêm 0,8 giây, văn bản cuối cùng của câu hội thoại ngắn thường không đến (chương trình chờ 6 giây rồi dùng văn bản tạm thời, khoảng 8 giây mỗi đoạn); khi thêm 2 giây, tỷ lệ lỗi của câu Trung-Anh lẫn lộn giảm từ 18,5% xuống 15,8% và mỗi đoạn mất khoảng 2–3 giây; các ngôn ngữ khác gần như không đổi.
+- Có 2 trong 240 câu Google không trả lời (nó báo "đang có nhu cầu cao, hãy thử lại sau" và "dịch vụ tạm thời không dùng được"); 2 câu đó không tính vào tỷ lệ lỗi. Khi họp, đoạn như vậy sẽ do mô hình trên máy nhận dạng.
 - Dữ liệu là câu đọc (FLEURS) và bản ghi hội thoại (ASCEND), không phải bản ghi cuộc họp của công ty; với 40 câu, con số có thể lệch vài điểm.
 
 ### Bảng thuật ngữ (tên riêng và thuật ngữ, r23)
