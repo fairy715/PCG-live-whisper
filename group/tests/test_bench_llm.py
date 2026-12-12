@@ -52,6 +52,12 @@ class Fake(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if body.get("model") == "spent" and len([x for x in Fake.seen if x["body"].get("model") == "spent"]) > 3:
+            # Google 免費方案一天的次數用完時回的樣子（2026-12-12）：等再久也沒用
+            return self._send(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message":
+                                              "Quota exceeded for metric: generate_content_free_tier_requests, limit: 20",
+                                              "details": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}},
+                              [("retry-after", "30")])
         if body.get("reasoning_effort") == "none":
             return self._send(400, {"error": {"message": "reasoning_effort must be low, medium or high"}})
         if len(Fake.seen) % 5 == 0:
@@ -115,8 +121,39 @@ class Bench(unittest.TestCase):
         self.assertGreaterEqual(len(segs), 10)
         self.assertEqual(len(b._lines()), len(b.MEETING.strip().splitlines()))
 
+    def test_daily_quota_stops_at_once(self):
+        """一天的額度用完：不等、後面的句子不送，已經翻好的幾句照樣留在結果裡（2026-12-12 有一輪就是卡在這裡）"""
+        self.assertTrue(b.spent('{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}'))
+        self.assertTrue(b.spent("Quota exceeded ... limit: 0, model: gemini-4-neon"))
+        self.assertTrue(b.spent("Rate limit reached on tokens per day (TPD): Limit 100000"))
+        self.assertFalse(b.spent("Quota exceeded ... limit: 5, GenerateRequestsPerMinutePerProjectPerModel-FreeTier"))
+        self.assertFalse(b.spent("rate limit"))
+        Fake.seen.clear()
+        slept, old = [], b._OPTS["sleep"]
+        b._OPTS["sleep"] = slept.append
+        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""})
+        try:
+            logs = []
+            tr = b.run_translate(self.t, "spent", self.host, self.port, ["id2zh", "zh2en"], log=logs.append)
+        finally:
+            b._OPTS["sleep"] = old
+        mine = [x for x in Fake.seen if x["body"].get("model") == "spent"]
+        self.assertEqual(len(mine), 4)                    # 第 4 次被擋之後就沒有再送
+        self.assertEqual([d["direction"] for d in tr], ["id2zh"])
+        self.assertEqual(len(tr[0]["rows"]), 2)           # 第 1 次是 400（關閉思考的參數）、第 2、3 次各翻好一句
+        self.assertTrue(all("fail" not in r for r in tr[0]["rows"]))
+        self.assertIn("PerDay", b.STATS["exhausted"])
+        self.assertFalse([w for w in slept if w > 5])     # 沒有照 retry-after 去等 30 秒
+        self.assertTrue(any("今天的額度用完" in x for x in logs))
+        md = b.report({"model": "spent", "url": self.url, "date": "2026-12-12", "translate": tr,
+                       "stats": {"calls": 2, "429": 1, "400": 1, "errors": 0, "waited": 0.0, "limits": {},
+                                 "exhausted": b.STATS["exhausted"], "in": 1, "out": 1, "think_tokens": 0}})
+        self.assertIn("今天的額度用完了", md)
+        b.STATS["exhausted"] = ""
+
     def test_translate_live_and_report(self):
         Fake.seen.clear()
+        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""})
         logs = []
         tr = b.run_translate(self.t, "m1", self.host, self.port, ["id2zh", "zh2en"], log=logs.append)
         self.assertEqual([d["direction"] for d in tr], ["id2zh", "zh2en"])

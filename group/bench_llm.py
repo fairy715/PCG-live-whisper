@@ -165,7 +165,7 @@ EXPECT = {
     "未決：要不要加開星期六的班": ["星期六", "週六", "加班"],
 }
 
-STATS = {"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0}
+STATS = {"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""}
 _REAL_URLOPEN = urllib.request.urlopen
 _OPTS = {"max_wait": 90.0, "tries": 8, "sleep": time.sleep}
 
@@ -199,8 +199,16 @@ def _retry_after(headers):
         return 20.0
 
 
+def spent(body):
+    """429 的內容是不是「今天的額度用完了」或「這個模型不給這把金鑰用」（上限是 0）：這兩種等再久也沒用。
+    Google 免費方案的寫法（2026-12-12 實測）：quotaId 是 …PerDay…；付費才能用的模型是 limit: 0"""
+    low = (body or "").lower()
+    return bool(re.search(r"per[\s_-]?day|limit:\s*0\b|daily", low))
+
+
 def urlopen(req, timeout=None, **kw):
-    """記下每一次請求的時間與用量；被擋（429）就等伺服器說的時間再送（次數另外記）"""
+    """記下每一次請求的時間與用量；被擋（429）就等伺服器說的時間再送（次數另外記）。
+    一天的額度用完了就不等：記在 STATS["exhausted"]，後面的句子不再送"""
     tries = 0
     while True:
         t0 = time.time()
@@ -208,6 +216,14 @@ def urlopen(req, timeout=None, **kw):
             r = _REAL_URLOPEN(req, timeout=timeout, **kw)
         except urllib.error.HTTPError as e:
             _note_limits(e.headers)
+            if e.code == 429:
+                body = e.read()
+                text = body.decode("utf-8", "replace")
+                if spent(text):
+                    STATS["429"] += 1
+                    STATS["exhausted"] = " ".join(text.split())[:300]
+                    raise urllib.error.HTTPError(e.url, e.code, e.msg, e.headers, io.BytesIO(body)) from None
+                e = urllib.error.HTTPError(e.url, e.code, e.msg, e.headers, io.BytesIO(body))
             if e.code == 429 and tries < _OPTS["tries"]:
                 tries += 1
                 STATS["429"] += 1
@@ -216,7 +232,7 @@ def urlopen(req, timeout=None, **kw):
                 _OPTS["sleep"](wait)
                 continue
             STATS["400" if e.code == 400 else "errors"] += 1
-            raise
+            raise e
         data = r.read()
         ms = int((time.time() - t0) * 1000)
         _note_limits(r.headers)
@@ -295,10 +311,14 @@ def run_translate(t, model, host, port, dirs, pace=0.0, log=print):
         tr = _translator(t, model, host, port, d)
         rows = []
         for s in SENTENCES:
+            if STATS["exhausted"]:
+                break
             m = _mark()
             got = tr.translate(s[src])
             use = _since(m)
             row = {"src": s[src], "out": str(got), "ref": s[tgt], **use}
+            if STATS["exhausted"]:
+                break                      # 這一句是被每日上限擋掉的，不算在這個模型的成績裡
             if not got:
                 row["fail"] = getattr(got, "reason", "") or "被產品的檢查擋掉（夾帶原文、評論或亂碼）"
             else:
@@ -314,7 +334,11 @@ def run_translate(t, model, host, port, dirs, pace=0.0, log=print):
         ok = [r for r in rows if "fail" not in r]
         log(f"  {d}：{len(ok)}/{len(rows)} 句有譯文，平均 {sum(r['ms'] for r in rows) // max(len(rows), 1)} 毫秒，"
             f"被擋 {sum(r['blocked'] for r in rows)} 次")
-        out.append({"direction": d, "rows": rows})
+        if rows:
+            out.append({"direction": d, "rows": rows})
+        if STATS["exhausted"]:
+            log(f"  [今天的額度用完，後面的句子不再送] {STATS['exhausted'][:200]}")
+            break
     return out
 
 
@@ -420,6 +444,8 @@ def report(res):
           f"- 一共用了輸入 {st['in']} token、輸出 {st['out']} token（其中思考 {st['think_tokens']}）"]
     if st.get("400"):
         L.append(f"- HTTP 400 有 {st['400']} 次（伺服器不認得產品送的參數；產品會拿掉參數再送一次，所以那一次會慢一點）")
+    if st.get("exhausted"):
+        L.append(f"- **今天的額度用完了，後面的句子沒有送**（下面只有送出去的那幾句）：{_cell(st['exhausted'])}")
     if st.get("limits"):
         L.append("- 伺服器回報的用量上限：" + "、".join(f"`{k}`={v}" for k, v in sorted(st["limits"].items())))
     L.append("")
@@ -518,7 +544,7 @@ def main(argv=None):
     for model in a.model:
         for k in ("429", "400", "errors"):
             STATS[k] = 0
-        STATS["calls"], STATS["limits"], STATS["waited"] = [], {}, 0.0
+        STATS["calls"], STATS["limits"], STATS["waited"], STATS["exhausted"] = [], {}, 0.0, ""
         print(f"== {model} ==")
         res = {"model": model, "url": a.url, "date": time.strftime("%Y-%m-%d")}
         if "think" in only:
@@ -531,7 +557,7 @@ def main(argv=None):
             res["notes"] = run_notes(t, model, host, port)
         calls = STATS["calls"]
         res["stats"] = {"calls": len(calls), "429": STATS["429"], "400": STATS["400"], "errors": STATS["errors"],
-                        "waited": STATS["waited"], "limits": dict(STATS["limits"]),
+                        "waited": STATS["waited"], "limits": dict(STATS["limits"]), "exhausted": STATS["exhausted"],
                         "in": sum(c.get("in") or 0 for c in calls), "out": sum(c.get("out") or 0 for c in calls),
                         "think_tokens": sum(c.get("think_tokens") or 0 for c in calls)}
         name = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-")

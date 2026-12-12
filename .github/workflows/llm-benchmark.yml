@@ -28,6 +28,10 @@ on:
         description: "每一句翻譯之間停幾秒（免費額度每分鐘有上限）"
         default: "0"
         required: false
+      dirs:
+        description: "只測哪幾個翻譯方向（逗號分隔，例如 id2zh,zh2id）；空白＝十個方向都測。一天只給幾十次的模型用這個"
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +45,7 @@ jobs:
       IN_MODELS: ${{ inputs.models }}
       IN_ONLY: ${{ inputs.only }}
       IN_PACE: ${{ inputs.pace }}
+      IN_DIRS: ${{ inputs.dirs }}
       # 選哪一把就只用那一把：那一把沒設定時是空的（下面會擋下來），不可以退回另一家的金鑰——那會把別家的金鑰送給不相干的伺服器
       JTLW_LLM_API_KEY: ${{ inputs.key == 'gemini' && secrets.LLM_BENCH_KEY_GEMINI || (inputs.key != 'gemini' && secrets.LLM_BENCH_KEY || '') }}
       PYTHONUTF8: "1"
@@ -59,6 +64,7 @@ jobs:
           args=()
           IFS=',' read -ra ms <<< "$IN_MODELS"
           for m in "${ms[@]}"; do m="$(echo "$m" | xargs)"; [ -n "$m" ] && args+=(--model "$m"); done
+          case "$IN_DIRS" in ''|*[!a-z0-9,]*) ;; *) args+=(--dirs "$IN_DIRS") ;; esac
           python -m group.bench_llm --url "$IN_URL" "${args[@]}" --only "${IN_ONLY:-think,translate,live,notes}" --pace "$IN_PACE" --out bench-llm
       - name: 結果寫進摘要
         if: always()
