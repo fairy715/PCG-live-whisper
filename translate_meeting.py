@@ -7148,7 +7148,7 @@ class _PcgReply:
             if req.get("kind") == "explain":             # r34：剛才那一段重新翻譯並解釋
                 _webui_send(self.explain(rid, req.get("text"), req.get("tgt")))
             elif req.get("kind") == "llm":               # r35：即時紀要——WebUI 組好提示，這裡只負責問大模型
-                _webui_send(self.llm(rid, req.get("text"), req.get("model")))
+                _webui_send(self.llm(rid, req.get("text"), req.get("model"), bool(req.get("sum"))))
             elif req.get("kind") == "fix_answer":        # r35：同仁回答「是不是 ○○」或按了「改回去」
                 try:
                     _pcg_livefix.answer(req.get("src"), req.get("tgt"), bool(req.get("ok")), req.get("line"))
@@ -7158,9 +7158,17 @@ class _PcgReply:
             else:
                 _webui_send(self.answer(rid, req.get("text"), req.get("src"), req.get("tgt")))
 
-    def llm(self, rid, text, model=None):
-        """r35：直接問正在用的那一台大模型（給即時紀要用）。model 沒給就用翻譯的那個模型"""
-        base = _pcg_llm_base()
+    def llm(self, rid, text, model=None, use_sum=False):
+        """r35：直接問正在用的那一台大模型（給即時紀要用）。model 沒給就用翻譯的那個模型。
+        use_sum（0.11.0）：IT 另外設了「會議紀錄用的大模型」時問那一台（model 是會議紀錄的模型）；
+        那一台連不上就照舊問主要那一台、用翻譯的模型（紀要不要因此停掉）"""
+        alt = _pcg_sum_kind() if use_sum and model else None
+        if alt and alt[2]:
+            base = _PcgLlmHandle(str(model), alt[0], alt[1], alt[2])
+        else:
+            base = _pcg_llm_base()
+            if alt:
+                model = None
         if base is None:
             return {"type": "pcg_reply", "id": rid, "ok": False, "code": "explain_local"}
         text = str(text or "").strip()
@@ -7433,7 +7441,7 @@ def _detect_llm_server(host, port):
     的 /api/generate 取不到 response 欄位而失敗。因此必須驗證回傳結構。
     """
     # 集團版：設成 Open WebUI 時直接走 OpenAI 相容（路徑由 _llm_url 換成 /api/models）；它彙整多個後端，回應較慢
-    owui = _llm_api_style() in ("openwebui", "openai")
+    owui = _pcg_ep_style(host, port) in ("openwebui", "openai")
     # 先嘗試 Ollama：回傳須為 {"models": [...]} 結構
     try:
         if owui:
@@ -21356,6 +21364,93 @@ def _parse_llm_host(text, default_port=None):
     return host, port, None
 
 
+# ══ 集團版 0.11.0：會議紀錄另外用一台大模型 ═══════════════════════════════════
+# 2026-12-12 實測：翻譯最快最準的是 Google 的 gemini-3.5-flash-lite，會議紀錄整理得最完整的是 Groq 上的 Qwen 27B，
+# 兩個不在同一家。IT 設定頁可以另外填一台「會議紀錄用的大模型」（config.json 的 sum_llm_url／sum_llm_api_style／sum_llm_api_key），
+# 會後的會議紀錄、逐字稿校正、即時紀要送到那一台；字幕翻譯、AI 解釋、改正聽錯的詞照舊用主要的那一台。
+# 兩台各用各的類型與金鑰：金鑰只會送到它自己的那一台（_pcg_ep_key 照網址的主機與連接埠對）。
+_PCG_SUM_EP = {}        # (host, port) → {"style", "key", "kind", "at"}
+
+
+def _pcg_sum_llm():
+    """IT 另外設定的「會議紀錄用的大模型」→ (host, port)；沒設、格式不對、跟主要那一台同一個位址 → None。
+    環境變數 JTLW_SUM_LLM_URL／JTLW_SUM_LLM_API_STYLE／JTLW_SUM_LLM_API_KEY 優先（實測工具用）"""
+    try:
+        cfg = load_config()
+    except Exception:  # noqa: BLE001
+        cfg = {}
+    raw = os.environ.get("JTLW_SUM_LLM_URL", "").strip() or str(cfg.get("sum_llm_url") or "").strip()
+    ps = cfg.get("pcg_simple")
+    if not raw or (isinstance(ps, dict) and ps.get("backend") != "server"):      # 本機模式沒有大模型，留著的設定不算
+        return None
+    had_ep, had_raw = dict(_LLM_EP), dict(_LLM_EP_RAW)
+    host, port, err = _parse_llm_host(raw)
+    if err:
+        return None
+    same = (str(cfg.get("llm_host") or ""), cfg.get("llm_port")) == (host, port)
+    if same or ((host, port) in had_ep and (host, port) not in _PCG_SUM_EP):
+        # 跟主要那一台同一個主機與連接埠：分不出哪個請求該帶哪一把金鑰，當作沒有設；主要那一台記的路徑要還原
+        _PCG_SUM_EP.pop((host, port), None)
+        if (host, port) in had_ep:
+            _LLM_EP[(host, port)], _LLM_EP_RAW[(host, port)] = had_ep[(host, port)], had_raw.get((host, port), "")
+        return None
+    ep = _PCG_SUM_EP.setdefault((host, port), {"kind": None, "at": 0.0})
+    ep["style"] = (os.environ.get("JTLW_SUM_LLM_API_STYLE", "").strip() or str(cfg.get("sum_llm_api_style") or "")).strip().lower()
+    ep["key"] = os.environ.get("JTLW_SUM_LLM_API_KEY", "").strip() or str(cfg.get("sum_llm_api_key") or "").strip()
+    return host, port
+
+
+def _pcg_ep_style(host, port):
+    """這一台大模型的類型（openwebui／openai／空白＝自動偵測）：會議紀錄那一台用它自己的，其他用主要的"""
+    ep = _PCG_SUM_EP.get((host, port))
+    return ep.get("style", "") if ep is not None else _llm_api_style()
+
+
+def _pcg_ep_key(url):
+    """這個網址該帶哪一把金鑰。會議紀錄那一台只帶它自己的金鑰（沒填就不帶），主要那一台的金鑰不會送過去，反過來也一樣"""
+    if _PCG_SUM_EP:
+        try:
+            u = urllib.parse.urlsplit(url)
+            port = u.port or (443 if u.scheme == "https" else 80)
+            name = u.hostname or ""
+        except ValueError:
+            return ""
+        for host in (name, f"[{name}]"):
+            ep = _PCG_SUM_EP.get((host, port))
+            if ep is None:                                    # 主機名稱不分大小寫
+                ep = next((v for (h, p), v in _PCG_SUM_EP.items() if p == port and h.lower() == host.lower()), None)
+            if ep is not None:
+                return ep.get("key", "")
+    return _llm_api_key()
+
+
+def _pcg_sum_kind(retry=60.0):
+    """會議紀錄那一台是哪一種伺服器 → (host, port, "ollama"／"openai")；沒設回 None，連不上回 (host, port, None)。
+    連不上時 retry 秒內不重問（即時紀要每一兩分鐘來一次，不要每次都卡在連線）"""
+    alt = _pcg_sum_llm()
+    if not alt:
+        return None
+    ep = _PCG_SUM_EP[alt]
+    if not ep.get("kind") and time.time() - (ep.get("at") or 0) >= retry:
+        ep["at"] = time.time()
+        ep["kind"] = _detect_llm_server(*alt)
+    return alt[0], alt[1], ep.get("kind")
+
+
+def _pcg_sum_target(host, port, server_type):
+    """會議紀錄、逐字稿校正送到哪一台 → (host, port, server_type, 有沒有另外設)。
+    IT 另外設了一台就用那一台（連不上時 server_type 是 None：這一次不做會議紀錄，不會改送主要那一台——
+    那一台多半沒有這個模型，硬送會被換成別的模型）；沒設就照舊"""
+    got = _pcg_sum_kind(retry=0)
+    if got is None:
+        return host, port, server_type, False
+    if not got[2]:
+        print(f"  {C_HIGHLIGHT}[警告] 會議紀錄用的大模型連不上（{_llm_display(got[0], got[1])}），這一次不做會議紀錄與逐字稿校正{RESET}")
+    else:
+        print(f"  {C_DIM}會議紀錄用的大模型：{_llm_display(got[0], got[1])}{RESET}")
+    return got[0], got[1], got[2], True
+
+
 # 集團版：config.json 的 llm_api_style（IT 設定頁的「伺服器類型」）決定 API 路徑，認證一律是 llm_api_key（Bearer）
 #   "openwebui"：集團 Open WebUI，/api/chat/completions、/api/models（沒有 /v1）
 #   "openai"   ：外部 AI 服務（OpenAI、DeepSeek、Gemini、OpenRouter…），網址填到 base URL 為止
@@ -21379,7 +21474,7 @@ def _llm_api_style():
 
 def _llm_url(host, port, path):
     """LLM 伺服器上某支 API 的完整網址（path 以 / 開頭，例如 /api/tags、/v1/chat/completions）"""
-    style = _llm_api_style() if path in _OPENWEBUI_PATHS else ""
+    style = _pcg_ep_style(host, port) if path in _OPENWEBUI_PATHS else ""      # 集團版 0.11.0：會議紀錄那一台用自己的類型
     scheme, prefix = _LLM_EP.get((host, port), ("http", ""))
     if style == "openwebui":
         path = _OPENWEBUI_PATHS[path]
@@ -21417,7 +21512,7 @@ def _llm_request(url, data=None, headers=None, method=None):
     # 集團版：一定要帶 User-Agent。Python 預設的「Python-urllib/3.x」會被 Cloudflare 擋掉
     # （Groq 回 HTTP 403「error code: 1010」，2026-12-10 用真的金鑰實測：翻譯、紀要、會議紀錄全部失敗）
     h.setdefault("User-Agent", "pcg-meeting-translator")
-    key = _llm_api_key()
+    key = _pcg_ep_key(url)                  # 集團版 0.11.0：會議紀錄那一台帶它自己的金鑰
     if key:
         h["Authorization"] = f"Bearer {key}"
     return urllib.request.Request(url, data=data, headers=h, method=method)
@@ -21927,6 +22022,11 @@ def main():
         _trans_dir = _BIDI_LB_DIR[mode] if mode in _BIDI_MODES else mode
         translator = None
         can_summarize = ollama_available
+        # 集團版 0.11.0：會議紀錄、逐字稿校正另外用一台大模型（沒設就是同一台）
+        s_host, s_port, s_srv, _s_alt = _pcg_sum_target(host, port, server_type)
+        if _s_alt:
+            can_summarize = bool(s_srv)
+            s_srv = s_srv or "ollama"
         if need_translate:
             if engine == "llm" and ollama_available:
                 translator = OllamaTranslator(ollama_model, host, port, direction=_trans_dir,
@@ -22093,8 +22193,8 @@ def main():
                     model_size=fw_model, remote_whisper_cfg=remote_whisper_cfg,
                     diarize=diarize, num_speakers=num_speakers,
                     correct_with_llm=_do_llm_correct,
-                    llm_model=summary_model, llm_host=host, llm_port=port,
-                    llm_server_type=server_type, meeting_topic=meeting_topic,
+                    llm_model=summary_model, llm_host=s_host, llm_port=s_port,
+                    llm_server_type=s_srv, meeting_topic=meeting_topic,
                     gen_srt=_gen_srt, gen_vtt=_gen_vtt)
                 if log_path:
                     log_paths.append((log_path, lb_path, session_dir))
@@ -22111,8 +22211,8 @@ def main():
                                                            diarize=diarize, num_speakers=num_speakers,
                                                            remote_whisper_cfg=remote_whisper_cfg,
                                                            correct_with_llm=_do_llm_correct,
-                                                           llm_model=summary_model, llm_host=host, llm_port=port,
-                                                           llm_server_type=server_type, meeting_topic=meeting_topic,
+                                                           llm_model=summary_model, llm_host=s_host, llm_port=s_port,
+                                                           llm_server_type=s_srv, meeting_topic=meeting_topic,
                                                            gen_srt=_gen_srt, gen_vtt=_gen_vtt)
                     if log_path:
                         log_paths.append((log_path, fpath, session_dir))
@@ -22131,8 +22231,9 @@ def main():
         if log_paths and can_summarize and summary_mode in ("both", "summary"):
             print(f"\n\n{C_TITLE}{BOLD}▎ 自動摘要{RESET}")
             print(f"{C_DIM}{'─' * 60}{RESET}")
-            print(f"  {C_DIM}摘要模型: {summary_model} ({host}:{port}){RESET}")
+            print(f"  {C_DIM}摘要模型: {summary_model} ({s_host}:{s_port}){RESET}")
             srv_label = "Ollama" if server_type == "ollama" else "OpenAI 相容"
+            _s_label = "Ollama" if s_srv == "ollama" else "OpenAI 相容"
 
             for lp, orig_fpath, sess_dir in log_paths:
                 print(f"\n  {C_DIM}摘要: {os.path.basename(lp)}{RESET}")
@@ -22153,7 +22254,7 @@ def main():
                     "input_format": os.path.splitext(orig_fpath)[1].lstrip(".").lower(),
                     "input_file": f"{os.path.basename(_bidi_pair[0])} + {os.path.basename(_bidi_pair[1])}" if _bidi_pair else os.path.basename(orig_fpath),
                     "summary_model": summary_model,
-                    "summary_server": f"{srv_label} @ {host}:{port}",
+                    "summary_server": f"{_s_label} @ {s_host}:{s_port}",
                     "meeting_topic": meeting_topic,
                 }
                 # 從逐字稿計算實際講者數
@@ -22171,8 +22272,8 @@ def main():
                         pass
                 try:
                     _sum_rounds = getattr(args, 'summary_rounds', 1) or 1
-                    out_path, _, html_path = summarize_log_file(lp, summary_model, host, port,
-                                                                  server_type=server_type,
+                    out_path, _, html_path = summarize_log_file(lp, summary_model, s_host, s_port,
+                                                                  server_type=s_srv,
                                                                   topic=meeting_topic,
                                                                   metadata=_meta,
                                                                   summary_mode=summary_mode,
@@ -22247,6 +22348,9 @@ def main():
                   file=sys.stderr)
             sys.exit(1)
         host, port = _resolve_ollama_host(args)
+        _alt = None if args.ollama_host else _pcg_sum_llm()     # 集團版 0.11.0：IT 另外設了「會議紀錄用的大模型」就用那一台
+        if _alt:
+            host, port = _alt
         model = args.summary_model
 
         print(f"\n\n{C_TITLE}{BOLD}▎ 批次摘要模式{RESET}")
