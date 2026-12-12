@@ -45,7 +45,8 @@ class Fake(BaseHTTPRequestHandler):
         finish = "length" if cut else "stop"
         if Fake.no_brace:
             prompt = body["messages"][-1]["content"]
-            text = ('{"summary":"決定膠水溫度固定在一百六十度。"' if '{"summary"' in prompt else
+            text = ('{"summary":"決定膠水溫度固定在一百六十度。" Br}' if '{"summary"' in prompt and len(Fake.seen) % 2 else
+                    '{"summary":"決定膠水溫度固定在一百六十度。"' if '{"summary"' in prompt else
                     '{"decisions":[{"text":"膠水溫度固定在一百六十度，每兩個小時量一次，記錄在表單上","segment_ids":[5]}],'
                     '"actions":[],"risks":[],"open_questions":[]}' if "decisions" in prompt else "{}")
         if body.get("stream"):
@@ -112,6 +113,10 @@ class Cut(unittest.TestCase):
         self.assertEqual(f('{"summary":"談了出貨。"'), '{"summary":"談了出貨。"}')
         self.assertEqual(f('{"items":[{"a":1}'), '{"items":[{"a":1}]}')
         self.assertEqual(f('{"summary":"談了出貨'), '{"summary":"談了出貨"}')
+        # 同一天第二次實測的樣子：引號後面多了不相干的字
+        self.assertEqual(f('{"summary":"談了出貨，Budi 說「好」。" Br}'), '{"summary":"談了出貨，Budi 說「好」。"}')
+        self.assertEqual(f('{"summary":"他說 \\"好\\"。" x'), '{"summary":"他說 \\"好\\"。"}')
+        self.assertEqual(f('{"summary":"好", "topics":[壞掉'), '{"summary":"好", "topics":[壞掉')     # 還有別的欄位：不動
         for same in ('{"summary":"好"}', "", "不是 JSON", '{"a":1} 後面還有字', '```json\n{"a":1}\n```', '{"a":[1,{"b":'):
             self.assertEqual(f(same), same)
         Fake.no_brace = True
@@ -124,6 +129,9 @@ class Cut(unittest.TestCase):
         md = t.meeting_summary_markdown(pub, segs, measured)
         self.assertNotIn('{"summary"', md)
         self.assertEqual(pub["llm_cut"], 0)
+        Fake.seen = [{"messages": [{"content": ""}]}]            # 請求數的奇偶換一下：另一種壞法也要讀得懂
+        pub2, _, _ = self._analyse()
+        self.assertEqual(pub2["summary"]["text"], "決定膠水溫度固定在一百六十度。")
 
     def test_old_results_without_the_count_still_render(self):
         pub, segs, measured = self._analyse()

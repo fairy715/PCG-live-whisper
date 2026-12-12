@@ -19487,6 +19487,16 @@ def _pcg_json_close(text):
             return s + tail
         except ValueError:
             continue
+    # 同一天第二次實測：{"summary":"…" Br}（引號後面多了幾個不相干的字）。只有一個「"名稱":"文字"」、
+    # 後面不是逗號（不是還有別的欄位）時，留下那一對、其餘丟掉
+    m = re.match(r'\{\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")(?!\s*,)', s, re.S)
+    if m:
+        fixed = "{" + m.group(1) + ":" + m.group(2) + "}"
+        try:
+            json.loads(fixed)
+            return fixed
+        except ValueError:
+            pass
     return text
 
 
