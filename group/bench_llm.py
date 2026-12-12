@@ -206,6 +206,12 @@ def spent(body):
     return bool(re.search(r"per[\s_-]?day|limit:\s*0\b|daily", low))
 
 
+def hide_ids(text):
+    """拒絕訊息裡的帳號代號遮掉再記（Groq 會寫出 organization `org_…`；2026-12-12 有一輪就這樣印進了公開的執行記錄）。
+    不是金鑰，但報表會放進公開的專案與執行記錄，不需要留著"""
+    return re.sub(r"\b(org|proj|project|user|acct|key)[_-][A-Za-z0-9]{8,}", r"\1_…", text or "")
+
+
 def urlopen(req, timeout=None, **kw):
     """記下每一次請求的時間與用量；被擋（429）就等伺服器說的時間再送（次數另外記）。
     一天的額度用完了就不等：記在 STATS["exhausted"]，後面的句子不再送"""
@@ -219,7 +225,7 @@ def urlopen(req, timeout=None, **kw):
             if e.code == 429:
                 body = e.read()
                 text = body.decode("utf-8", "replace")
-                flat = " ".join(text.split())[:1200]
+                flat = hide_ids(" ".join(text.split()))[:1200]
                 if flat not in STATS["blocked"] and len(STATS["blocked"]) < 4:
                     STATS["blocked"].append(flat)        # 伺服器擋下來時說的原文：上限是多少寫在裡面（Google 沒有公布）
                 if spent(text):
@@ -423,7 +429,7 @@ def run_think(t, model, host, port, log=print):
             row.update(ok=True, text=obj["choices"][0]["message"]["content"].strip()[:300], **_since(m))
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace")[:300]
-            row.update(ok=False, error=f"HTTP {e.code}：{body}")
+            row.update(ok=False, error=f"HTTP {e.code}：{hide_ids(body)}")
         except Exception as e:  # noqa: BLE001
             row.update(ok=False, error=f"{type(e).__name__}: {e}")
         log(f"  {label}：" + (f"{row['ms']} 毫秒、輸出 {row['tok_out']} token（其中思考 {row['think_tokens']}）"

@@ -128,6 +128,10 @@ class Bench(unittest.TestCase):
         self.assertTrue(b.spent("Rate limit reached on tokens per day (TPD): Limit 100000"))
         self.assertFalse(b.spent("Quota exceeded ... limit: 5, GenerateRequestsPerMinutePerProjectPerModel-FreeTier"))
         self.assertFalse(b.spent("rate limit"))
+        # 拒絕訊息裡的帳號代號不留（報表會放進公開的專案）
+        self.assertEqual(b.hide_ids("for model `qwen/qwen3.8-27b` in organization `org_01abcdefgh2345678` service tier"),
+                         "for model `qwen/qwen3.8-27b` in organization `org_…` service tier")
+        self.assertEqual(b.hide_ids("limit: 20, model: gemini-3.5-flash"), "limit: 20, model: gemini-3.5-flash")
         Fake.seen.clear()
         slept, old = [], b._OPTS["sleep"]
         b._OPTS["sleep"] = slept.append
