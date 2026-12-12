@@ -863,7 +863,7 @@ function plansPaint(){
   }
 }
 function planApply(p){
-  const was=k=>hostOf(String(k||'')),drop=(saved,now,set,field,box)=>{if(set&&!$(field).value.trim()&&was(saved)!==hostOf(now))$(box).checked=true};
+  const was=k=>hostOf(String(k||'')),drop=(saved,now,set,field,box)=>{if(set&&!$(field).value.trim())$(box).checked=was(saved)!==hostOf(now)};   // 換回原本那一家就把勾勾拿掉
   document.querySelector('input[name=backend][value=server]').checked=true;
   drop(state.llm_url,p.llm.url,state.llm_api_key_set,'llmKey','clearKey');
   $('llmStyle').value=p.llm.style;$('llmUrl').value=p.llm.url;$('llmModel').value=p.llm.model;$('sumModel').value=p.llm.sum;
