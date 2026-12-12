@@ -1,29 +1,29 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的版本號（0.9.0 起寫整個版本號，例如 0.9.0；r39 以前寫 rN），發布流程才會附上；每次發布前更新這個檔",
- "release": "0.10.0",
+ "release": "0.10.1",
  "zh": [
-  "IT 可以把語音辨識改接 Google 的轉錄服務：用公開的句子實測，中文、英文、印尼文、越南文、印地語都比這台電腦上最大的模型準。要 IT 開啟才會用；開了以後聲音會送到 Google",
-  "IT 可以看到哪幾台電腦裝了這個程式、各是哪一版，方便提醒還沒更新的電腦。只記電腦名稱、版本和最後打開的時間，不含帳號與會議內容；IT 開了才有",
+  "修正：公司的大模型接 Google Gemini 時，會議紀錄的「重點摘要」有時會變成一串程式符號；現在會正常顯示",
+  "給 IT：設定頁點「Google Gemini」會自動填好實測過的模型，測試連線也不再誤報模型不在清單裡",
   "你的操作方式和畫面都沒有變"
  ],
  "en": [
-  "IT can now send speech recognition to Google's transcription service: in tests it beat the largest model on this computer in Chinese, English, Indonesian, Vietnamese and Hindi. Only if IT turns it on; audio then goes to Google",
-  "IT can see which computers have the app and which version each runs, to remind those not yet updated. Only the computer name, version and last-opened time are recorded (no account, no meeting content), and only if IT turns it on",
+  "Fixed: when the company LLM is Google Gemini, the summary at the top of the minutes sometimes showed a string of code symbols; it now displays normally",
+  "For IT: clicking “Google Gemini” on the settings page now fills in the tested model, and the connection test no longer wrongly says the model is not in the list",
   "How you use the app and what the screens look like have not changed"
  ],
  "id": [
-  "IT kini bisa memakai layanan transkripsi Google: dalam uji, lebih akurat dari model terbesar di komputer ini untuk bahasa Mandarin, Inggris, Indonesia, Vietnam, dan Hindi. Hanya jika IT mengaktifkannya; suara lalu dikirim ke Google",
-  "IT bisa melihat komputer mana yang memasang aplikasi ini dan versinya, untuk mengingatkan yang belum diperbarui. Hanya nama komputer, versi, dan waktu terakhir dibuka yang dicatat (tanpa akun atau isi rapat), jika IT mengaktifkannya",
+  "Diperbaiki: saat LLM perusahaan memakai Google Gemini, ringkasan di bagian atas notulen kadang berubah menjadi deretan simbol kode; sekarang tampil normal",
+  "Untuk IT: tombol “Google Gemini” di halaman pengaturan kini langsung mengisi model yang sudah diuji, dan uji koneksi tidak lagi salah melaporkan model tidak ada di daftar",
   "Cara pakai dan tampilan layar tidak berubah"
  ],
  "vi": [
-  "IT nay có thể dùng dịch vụ chép lời của Google để nhận dạng giọng nói: khi thử, nó chính xác hơn mô hình lớn nhất trên máy này với tiếng Trung, Anh, Indonesia, Việt và Hindi. Chỉ dùng khi IT bật; khi đó âm thanh được gửi tới Google",
-  "IT có thể xem máy nào đã cài ứng dụng và đang dùng phiên bản nào, để nhắc các máy chưa cập nhật. Chỉ ghi tên máy, phiên bản và lần mở gần nhất (không có tài khoản hay nội dung cuộc họp), và chỉ khi IT bật",
+  "Đã sửa: khi mô hình lớn của công ty dùng Google Gemini, phần tóm tắt ở đầu biên bản đôi khi hiện ra một chuỗi ký hiệu mã; nay hiển thị bình thường",
+  "Dành cho IT: bấm “Google Gemini” ở trang cài đặt sẽ tự điền mô hình đã được thử, và phần kiểm tra kết nối không còn báo nhầm là mô hình không có trong danh sách",
   "Cách dùng và giao diện không thay đổi"
  ],
  "hi": [
-  "IT अब आवाज़ पहचान को Google की ट्रांसक्रिप्शन सेवा से जोड़ सकता है: जाँच में यह चीनी, अंग्रेज़ी, इंडोनेशियाई, वियतनामी और हिंदी में इस कंप्यूटर के सबसे बड़े मॉडल से ज़्यादा सटीक रही। IT चालू करे तभी; तब आवाज़ Google को जाती है",
-  "IT देख सकता है कि किन कंप्यूटरों पर यह ऐप है और कौन-सा संस्करण चल रहा है, ताकि बिना अपडेट वालों को याद दिला सके। केवल कंप्यूटर का नाम, संस्करण और आख़िरी बार खोलने का समय दर्ज होता है (खाता या मीटिंग की बातें नहीं), और तभी जब IT चालू करे",
+  "सुधार: जब कंपनी का बड़ा मॉडल Google Gemini हो, तब मीटिंग नोट्स के ऊपर का सार कभी-कभी कोड के चिह्नों की पंक्ति बन जाता था; अब ठीक दिखता है",
+  "IT के लिए: सेटिंग पेज पर “Google Gemini” दबाने से जाँचा हुआ मॉडल अपने आप भर जाता है, और कनेक्शन की जाँच अब गलती से यह नहीं कहती कि मॉडल सूची में नहीं है",
   "इस्तेमाल का तरीका और स्क्रीन नहीं बदली"
  ]
 }
