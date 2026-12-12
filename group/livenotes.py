@@ -125,6 +125,51 @@ def parse(text):
     return out
 
 
+# s2twp 會把本來就是繁體的這幾個詞轉錯（「干擾」→「幹擾」）：原文裡有的話轉完再換回來（和主程式的 _s2twp_safe 同一份）
+_S2TWP_PROTECT = ("干擾", "干涉", "干預", "干戈", "干支", "干係", "干犯", "若干", "相干", "干政", "干練", "干雲")
+_CC = []                    # [轉換器]；沒有 opencc 時是 [None]
+
+
+def _s2twp(text):
+    """一段文字：簡體 → 台灣繁體（含用語：内存→記憶體）。沒有 opencc、或本來就沒有要轉的字，原樣回傳"""
+    if not _CC:
+        try:
+            from opencc import OpenCC
+            _CC.append(OpenCC("s2twp"))
+        except Exception:  # noqa: BLE001
+            _CC.append(None)
+    if _CC[0] is None or not text:
+        return text
+    out = _CC[0].convert(text)
+    for w in _S2TWP_PROTECT:
+        if w in text:
+            wrong = _CC[0].convert(w)
+            if wrong != w:
+                out = out.replace(wrong, w)
+    return out
+
+
+def to_traditional(notes):
+    """中文的即時紀要：大模型寫的簡體字轉成台灣繁體（parse() 的結果進、同樣的格式出）。
+    2026-12-12 用真的金鑰實測 Groq 的 Qwen 3.8 27B：提示寫了「請用繁體中文寫」，回來的摘要後半段還是簡體
+    （「以应对八千双订单产能需求」）。會後的會議紀錄主程式本來就會轉，即時紀要以前沒有。
+    只在紀要的語言是中文時呼叫（simple_routes 的 notes_tick）；別的語言不動"""
+    if not notes:
+        return notes
+    out = dict(notes)
+    out["summary"] = _s2twp(notes.get("summary") or "")
+    for kind in KINDS:
+        rows = []
+        for x in notes.get(kind) or []:
+            x = dict(x)
+            for k in ("text", "who"):
+                if isinstance(x.get(k), str) and x[k]:
+                    x[k] = _s2twp(x[k])
+            rows.append(x)
+        out[kind] = rows
+    return out
+
+
 def merge(prev, new, upto, lang="zh", now=None, valid=None):
     """新的重點接在舊的後面（同樣的文字不重複），摘要換成新的。
     valid＝這次交給大模型的句子編號：at 不在裡面的（大模型亂填）拿掉編號，那一條還是留著"""

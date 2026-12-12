@@ -375,6 +375,8 @@ def run_live(t, model, host, port, log=print):
             except Exception as e:  # noqa: BLE001
                 text, err = "", f"{type(e).__name__}: {e}"
             got = livenotes.parse(text) if text else None
+            if got is not None and lang == "zh":
+                got = livenotes.to_traditional(got)        # 和產品一樣：中文的紀要簡體轉繁體
             use = _since(m)
             rounds.append({"ok": got is not None, "error": err, "raw": text[:2000],
                            "finish": "、".join(r["finish"] for r in _replies(m) if r["finish"]), **use})

@@ -484,7 +484,8 @@ class SimpleFlow(unittest.TestCase):
         self.assertIsNone(tick(now + 300))                                          # 沒有新的句子：不整理
         self.tr.on_event(json.dumps({"type": "transcription", "source": "main", "src_lang": "ID", "src_text": "Terima kasih",
                                      "dst_lang": "中", "dst_text": "謝謝", "timestamp": "14:31:00", "id": 6}))
-        self.llm_says = {"ok": True, "text": '{"summary":"談了六句。","topics":[],"decisions":[{"text":"星期五出貨","at":6}]}'}
+        # 大模型回簡體（2026-12-12 實測 Groq 的 Qwen）：中文的紀要轉成繁體再存、再送給字幕頁
+        self.llm_says = {"ok": True, "text": '{"summary":"谈了六句。","topics":[],"decisions":[{"text":"星期五出货","at":6}]}'}
         n = len(self.said)
         self.assertIsNone(tick(now + 50))                                           # 只多一句：再等一下
         out = tick(now + 200)                                                       # 很久沒整理：一句也整理
@@ -492,6 +493,8 @@ class SimpleFlow(unittest.TestCase):
         self.assertIn("談了五句。", self.said[-1][1])                               # 上一版的摘要交給大模型接著寫
         self.assertNotIn("第 5 句", self.said[-1][1])                               # 只給新的句子
         self.assertEqual((out["summary"], out["upto"]), ("談了六句。", 6))
+        self.assertEqual(out["decisions"], [{"text": "星期五出貨", "at": 6}])
+        self.assertEqual(self.sent[-1]["notes"]["summary"], "談了六句。")
         self.assertEqual([x["text"] for x in out["topics"]], ["開場"])               # 舊的重點留著
         # 分享出去的手機：要同仁密碼；有密碼就看得到
         self.local = False

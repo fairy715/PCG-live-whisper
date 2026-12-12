@@ -422,6 +422,27 @@ class Notes(unittest.TestCase):
         self.assertIsNone(ln.parse("[1,2]"))
         self.assertEqual(ln.merge({"summary": "留著"}, {"summary": ""}, 5)["summary"], "留著")
 
+    def test_simplified_chinese_in_the_notes_becomes_traditional(self):
+        """中文的即時紀要：大模型寫的簡體轉成台灣繁體（2026-12-12 實測 Groq 的 Qwen：摘要後半段是簡體）"""
+        got = ln.parse('{"summary":"於下週一起從夜班調兩人至包裝站以应对八千双订单产能需求，周六加班事宜留待下次会议决定。",'
+                       '"topics":[{"title":"仓库系统故障","at":3}],"decisions":[{"text":"从夜班调两个人到包装站","at":4}],'
+                       '"todos":[{"text":"统筹客户稽核准备并于下周会议报告","who":"小陈","at":5}]}')
+        out = ln.to_traditional(got)
+        self.assertEqual(out["summary"], "於下週一起從夜班調兩人至包裝站以應對八千雙訂單產能需求，週六加班事宜留待下次會議決定。")
+        self.assertEqual(out["topics"][0], {"text": "倉庫系統故障", "at": 3})
+        self.assertEqual(out["decisions"][0]["text"], "從夜班調兩個人到包裝站")
+        self.assertEqual(out["todos"][0], {"text": "統籌客戶稽核準備並於下週會議報告", "at": 5, "who": "小陳"})
+        self.assertEqual(got["todos"][0]["who"], "小陈")                    # 傳進來的那一份不動
+        # 本來就是繁體的不能被改壞（s2twp 會把「干擾」轉成「幹擾」）；英文、數字、料號照舊
+        same = {"summary": "膠水溫度太高會干擾良率，PO-12345 星期五出貨 500 雙。", "topics": [], "todos": [],
+                "decisions": [{"text": "若干訂單往後排", "at": None}]}
+        self.assertEqual(ln.to_traditional(same), same)
+        self.assertIsNone(ln.to_traditional(None))
+        # 只有中文的紀要才轉：設定頁的大模型回的是印尼文時不經過這裡
+        src = (ROOT / "group" / "simple_routes.py").read_text(encoding="utf-8")
+        self.assertIn('if got is not None and lang == "zh":', src)
+        self.assertIn("livenotes.to_traditional, got", src)
+
     def test_to_text_goes_at_the_end_of_the_transcript(self):
         text = ln.to_text({"summary": "訂單星期五出貨。", "lang": "zh", "todos": [{"text": "確認出貨", "who": "王小明"}],
                            "decisions": [], "topics": [{"text": "交期"}]})

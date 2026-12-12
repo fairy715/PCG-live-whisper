@@ -404,6 +404,9 @@ def live_fix_check():
     notes = livenotes.merge({}, got, 1, "zh", valid={1})
     if "#1 [10:00:00] 訂單星期五出貨" not in livenotes.prompt({}, lines, "zh") or "- 星期五出貨" not in livenotes.to_text(notes):
         raise RuntimeError("即時紀要的整理不對")
+    trad = livenotes.to_traditional({"summary": "仓库系统当机，会干擾出货。", "topics": [], "decisions": [], "todos": []})["summary"]
+    if trad != "倉庫系統當機，會干擾出貨。":           # 0.10.2：中文的即時紀要簡體轉繁體（安裝包裡要有 opencc）
+        raise RuntimeError(f"即時紀要的簡體沒有轉成繁體：{trad}")
     off = transcript.offset({"t": 1100.0, "lag": 2.0, "src": "訂單星期五出貨"}, 1000.0)
     if not 90 < off < 100:
         raise RuntimeError(f"錄音位置換算不對：{off}")

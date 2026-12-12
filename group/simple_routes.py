@@ -1351,6 +1351,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             _notes["busy"] = False
             _notes["since"] = now                         # 失敗也等一下再試，不要一直打大模型
         got = livenotes.parse(ev.get("text")) if ev.get("ok") else None
+        if got is not None and lang == "zh":
+            # 大模型（尤其是 Qwen 這一類）提示寫了繁體還是會回簡體：中文的紀要一律轉成台灣繁體（2026-12-12）
+            got = await asyncio.to_thread(livenotes.to_traditional, got)
         if transcript.sid != _notes["sid"]:
             return None
         if got is None:
