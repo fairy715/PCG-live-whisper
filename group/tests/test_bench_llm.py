@@ -160,6 +160,75 @@ class Bench(unittest.TestCase):
         self.assertIn("generate_content_free_tier_requests, limit: 20", md)
         b.STATS["exhausted"] = ""
 
+    def test_two_servers_each_gets_its_own_key(self):
+        """翻譯一台、會議紀錄另一台（0.11.0）：實測工具照產品的走法分開送，並檢查兩把金鑰沒有送錯台"""
+        class Second(BaseHTTPRequestHandler):
+            seen = []
+
+            def log_message(self, *a):
+                pass
+
+            def _send(self, obj):
+                data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                Second.seen.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": {}})
+                self._send({"object": "list", "data": [{"id": "big"}]})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                Second.seen.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": body})
+                self._send({"choices": [{"message": {"content": json.dumps(NOTES, ensure_ascii=False)}, "finish_reason": "stop"}],
+                            "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Second)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        url2 = f"http://127.0.0.1:{srv.server_address[1]}/v1"
+        Fake.seen.clear()
+        os.environ["JTLW_SUM_LLM_API_KEY"] = "second-key"
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(b.main(["--url", self.url, "--model", "m1", "--sum-model", "big", "--out", tmp]), 2)   # 要一起給
+                rc = b.main(["--url", self.url, "--model", "m1", "--sum-url", url2, "--sum-model", "big",
+                             "--only", "translate,live", "--dirs", "id2zh", "--out", tmp])
+                md = (Path(tmp) / "m1.md").read_text(encoding="utf-8")
+                res = json.loads((Path(tmp) / "m1.json").read_text(encoding="utf-8"))
+            self.assertEqual(rc, 0)
+            # 主要那一台：只有翻譯、只看到自己的金鑰
+            self.assertTrue(Fake.seen)
+            self.assertEqual({x["auth"] for x in Fake.seen}, {"Bearer test-key"})
+            self.assertEqual({x["body"].get("model") for x in Fake.seen}, {"m1"})
+            self.assertFalse([x for x in Fake.seen if "即時紀要" in x["body"]["messages"][-1]["content"]])
+            # 會議紀錄那一台：即時紀要四次，用的是它的模型與它的金鑰，路徑照它的網址
+            posts = [x for x in Second.seen if x["body"]]
+            self.assertEqual(len(posts), 4)
+            self.assertEqual({x["auth"] for x in Second.seen}, {"Bearer second-key"})
+            self.assertEqual({x["body"]["model"] for x in posts}, {"big"})
+            self.assertEqual({x["path"] for x in posts}, {"/v1/chat/completions"})
+            hosts = res["stats"]["hosts"]
+            self.assertEqual(len(hosts), 2)
+            self.assertTrue(all(r["other_key"] == 0 and r["no_key"] == 0 and r["own_key"] == r["calls"] for r in hosts.values()), hosts)
+            for want in ("兩台大模型：翻譯一台、會議紀錄另一台", "每個請求帶的都是那一台自己的金鑰", "模型 `big`", "即時紀要"):
+                self.assertIn(want, md)
+            self.assertNotIn("second-key", md)
+            self.assertNotIn("test-key", md)
+            # 帶錯金鑰看得出來：報表用粗體寫出來
+            res["stats"]["hosts"][next(iter(hosts))]["other_key"] = 2
+            self.assertIn("有請求帶了另一台的金鑰", b.report(res))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            for k in ("JTLW_SUM_LLM_API_KEY", "JTLW_SUM_LLM_URL", "JTLW_SUM_LLM_API_STYLE"):
+                os.environ.pop(k, None)
+            self.t._PCG_SUM_EP.clear()
+            b._OPTS.pop("keys", None)
+            b.STATS.pop("hosts", None)
+
     def test_translate_live_and_report(self):
         Fake.seen.clear()
         b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": "", "blocked": []})

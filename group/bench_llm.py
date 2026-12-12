@@ -24,6 +24,9 @@ group/livenotes.py 的即時紀要），所以測到的是「同仁實際會看�
   --dirs id2zh,zh2id                  只跑幾個翻譯方向
   --pace 5                            每一句之間停幾秒（模擬說話的速度；免費額度每分鐘有上限）
   --list                              只列出伺服器有哪些模型
+  --sum-url … --sum-model …           會議紀錄另外用一台大模型（0.11.0）：翻譯送 --url，即時紀要與會議紀錄送這一台；
+                                      那一台的金鑰放環境變數 JTLW_SUM_LLM_API_KEY。報表會列出兩台各收到幾次請求、
+                                      帶的是不是自己的金鑰（帶錯就回傳 3）
 會把句子送到 --url 那一台伺服器：測外部服務時不要放公司的資料（內建的句子都是編的）。
 """
 import argparse
@@ -35,6 +38,7 @@ import sys
 import time
 import types
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -212,16 +216,46 @@ def hide_ids(text):
     return re.sub(r"\b(org|proj|project|user|acct|key)[_-][A-Za-z0-9]{8,}", r"\1_…", text or "")
 
 
+def _hp(host, port):
+    """主機＋連接埠（標準的 443、80 不寫）：兩台大模型用這個分"""
+    host = str(host).strip("[]").lower()
+    return host if int(port) in (443, 80) else f"{host}:{port}"
+
+
+def _seen(req):
+    """這個請求送到哪一台、帶的是不是那一台自己的金鑰（只記對不對，不記金鑰）。
+    兩台大模型一起測的時候用：主要那一台的金鑰不可以出現在會議紀錄那一台，反過來也一樣"""
+    try:
+        u = urllib.parse.urlsplit(req.full_url)
+        host = _hp(u.hostname or "", u.port or (443 if u.scheme == "https" else 80))
+        auth = req.get_header("Authorization") or ""
+    except Exception:  # noqa: BLE001
+        return None
+    row = STATS.setdefault("hosts", {}).setdefault(host, {"calls": 0, "denied": 0, "own_key": 0, "other_key": 0, "no_key": 0})
+    row["calls"] += 1
+    own = _OPTS.get("keys", {}).get(host)
+    if not auth:
+        row["no_key"] += 1
+    elif own and auth == "Bearer " + own:
+        row["own_key"] += 1
+    elif any(auth == "Bearer " + k for h, k in _OPTS.get("keys", {}).items() if h != host and k):
+        row["other_key"] += 1
+    return row
+
+
 def urlopen(req, timeout=None, **kw):
     """記下每一次請求的時間與用量；被擋（429）就等伺服器說的時間再送（次數另外記）。
     一天的額度用完了就不等：記在 STATS["exhausted"]，後面的句子不再送"""
     tries = 0
+    who = _seen(req)
     while True:
         t0 = time.time()
         try:
             r = _REAL_URLOPEN(req, timeout=timeout, **kw)
         except urllib.error.HTTPError as e:
             _note_limits(e.headers)
+            if who and e.code in (401, 403):
+                who["denied"] += 1
             if e.code == 429:
                 body = e.read()
                 text = body.decode("utf-8", "replace")
@@ -465,6 +499,18 @@ def report(res):
     if st.get("limits"):
         L.append("- 伺服器回報的用量上限：" + "、".join(f"`{k}`={v}" for k, v in sorted(st["limits"].items())))
     L.append("")
+    if res.get("sum"):
+        x = res["sum"]
+        L += ["## 兩台大模型：翻譯一台、會議紀錄另一台", "",
+              f"字幕翻譯送到 {res['url']}（模型 `{res['model']}`）；會議紀錄與即時紀要送到 {x['url']}（模型 `{x['model']}`）。"
+              "和產品一樣由主程式決定每個請求送到哪一台、帶哪一把金鑰。", "",
+              "| 伺服器 | 請求 | 帶自己的金鑰 | 帶到另一台的金鑰 | 沒帶金鑰 | 被拒絕（401／403） |", "|---|---|---|---|---|---|"]
+        for h, r in sorted((st.get("hosts") or {}).items()):
+            L.append(f"| {h} | {r['calls']} | {r['own_key']} | {'**' + str(r['other_key']) + '**' if r['other_key'] else 0} | "
+                     f"{r['no_key']} | {r['denied']} |")
+        bad = sum(r["other_key"] for r in (st.get("hosts") or {}).values())
+        L += ["", ("**有請求帶了另一台的金鑰：這是錯的，不可以發布。**" if bad else
+                   "每個請求帶的都是那一台自己的金鑰，沒有送錯。"), ""]
     if res.get("think"):
         L += ["## 思考模式（同一句翻譯）", "", "| 參數 | 結果 | 時間 | 輸出 token | 其中思考 |", "|---|---|---|---|---|"]
         for r in res["think"]:
@@ -546,7 +592,13 @@ def main(argv=None):
     ap.add_argument("--only", default="think,translate,live,notes")
     ap.add_argument("--dirs", default=",".join(DIRECTIONS))
     ap.add_argument("--pace", type=float, default=0.0, help="每一句翻譯之間停幾秒")
+    ap.add_argument("--sum-url", default="", help="會議紀錄另外用一台大模型（0.11.0）：那一台的網址；"
+                                                   "金鑰放環境變數 JTLW_SUM_LLM_API_KEY")
+    ap.add_argument("--sum-model", default="", help="會議紀錄那一台用的模型（給了 --sum-url 就要給）")
     a = ap.parse_args(argv)
+    if bool(a.sum_url) != bool(a.sum_model):
+        print("[錯誤] --sum-url 和 --sum-model 要一起給", file=sys.stderr)
+        return 2
     if not os.environ.get("JTLW_LLM_API_KEY"):
         print("[提示] 沒有設定 JTLW_LLM_API_KEY：不帶金鑰送出（伺服器要金鑰的話會回 401）")
     os.environ["JTLW_LLM_API_STYLE"] = "openai"      # 照網址原樣接 /chat/completions（Groq 的網址是 …/openai/v1）
@@ -557,6 +609,16 @@ def main(argv=None):
         return 2
     if a.list or not a.model:
         return list_models(t, a.url)
+    s_host, s_port = host, port
+    if a.sum_url:
+        # 和產品一樣：第二台的網址、類型、金鑰交給主程式（環境變數優先於設定檔），送到哪一台由主程式的掛鉤決定
+        os.environ["JTLW_SUM_LLM_URL"], os.environ["JTLW_SUM_LLM_API_STYLE"] = a.sum_url, "openai"
+        s_host, s_port, s_srv, alt = t._pcg_sum_target(host, port, "openai")
+        if not alt or not s_srv:
+            print("[錯誤] 會議紀錄用的大模型連不上，或和主要那一台是同一個位址", file=sys.stderr)
+            return 2
+        _OPTS["keys"] = {_hp(host, port): os.environ.get("JTLW_LLM_API_KEY", ""),
+                         _hp(s_host, s_port): os.environ.get("JTLW_SUM_LLM_API_KEY", "")}
     only = {x.strip() for x in a.only.split(",") if x.strip()}
     dirs = [d for d in (x.strip() for x in a.dirs.split(",")) if d in DIRECTIONS]
     out = Path(a.out)
@@ -565,26 +627,33 @@ def main(argv=None):
         for k in ("429", "400", "errors"):
             STATS[k] = 0
         STATS["calls"], STATS["limits"], STATS["waited"], STATS["exhausted"], STATS["blocked"] = [], {}, 0.0, "", []
+        STATS["hosts"] = {}
         print(f"== {model} ==")
         res = {"model": model, "url": a.url, "date": time.strftime("%Y-%m-%d")}
         if "think" in only:
             res["think"] = run_think(t, model, host, port)
         if "translate" in only:
             res["translate"] = run_translate(t, model, host, port, dirs, a.pace)
+        s_model = a.sum_model or model
+        if a.sum_url:
+            res["sum"] = {"url": a.sum_url, "model": s_model}
         if "live" in only:
-            res["live"] = run_live(t, model, host, port)
+            res["live"] = run_live(t, s_model, s_host, s_port)
         if "notes" in only:
-            res["notes"] = run_notes(t, model, host, port)
+            res["notes"] = run_notes(t, s_model, s_host, s_port)
         calls = STATS["calls"]
         res["stats"] = {"calls": len(calls), "429": STATS["429"], "400": STATS["400"], "errors": STATS["errors"],
                         "waited": STATS["waited"], "limits": dict(STATS["limits"]), "exhausted": STATS["exhausted"],
-                        "blocked": list(STATS["blocked"]),
+                        "blocked": list(STATS["blocked"]), "hosts": dict(STATS.get("hosts") or {}),
                         "in": sum(c.get("in") or 0 for c in calls), "out": sum(c.get("out") or 0 for c in calls),
                         "think_tokens": sum(c.get("think_tokens") or 0 for c in calls)}
         name = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-")
         (out / f"{name}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         (out / f"{name}.md").write_text(report(res), encoding="utf-8")
         print(f"結果：{out / (name + '.md')}")
+        if any(r["other_key"] for r in res["stats"]["hosts"].values()):
+            print("[錯誤] 有請求帶了另一台的金鑰", file=sys.stderr)
+            return 3
     return 0
 
 
