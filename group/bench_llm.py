@@ -165,7 +165,7 @@ EXPECT = {
     "未決：要不要加開星期六的班": ["星期六", "週六", "加班"],
 }
 
-STATS = {"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""}
+STATS = {"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": "", "blocked": []}
 _REAL_URLOPEN = urllib.request.urlopen
 _OPTS = {"max_wait": 90.0, "tries": 8, "sleep": time.sleep}
 
@@ -219,9 +219,12 @@ def urlopen(req, timeout=None, **kw):
             if e.code == 429:
                 body = e.read()
                 text = body.decode("utf-8", "replace")
+                flat = " ".join(text.split())[:1200]
+                if flat not in STATS["blocked"] and len(STATS["blocked"]) < 4:
+                    STATS["blocked"].append(flat)        # 伺服器擋下來時說的原文：上限是多少寫在裡面（Google 沒有公布）
                 if spent(text):
                     STATS["429"] += 1
-                    STATS["exhausted"] = " ".join(text.split())[:300]
+                    STATS["exhausted"] = flat[:300]
                     raise urllib.error.HTTPError(e.url, e.code, e.msg, e.headers, io.BytesIO(body)) from None
                 e = urllib.error.HTTPError(e.url, e.code, e.msg, e.headers, io.BytesIO(body))
             if e.code == 429 and tries < _OPTS["tries"]:
@@ -446,6 +449,8 @@ def report(res):
         L.append(f"- HTTP 400 有 {st['400']} 次（伺服器不認得產品送的參數；產品會拿掉參數再送一次，所以那一次會慢一點）")
     if st.get("exhausted"):
         L.append(f"- **今天的額度用完了，後面的句子沒有送**（下面只有送出去的那幾句）：{_cell(st['exhausted'])}")
+    for i, msg in enumerate(st.get("blocked") or [], 1):
+        L.append(f"- 被擋時伺服器說的原文（第 {i} 種）：`{_cell(msg)}`")
     if st.get("limits"):
         L.append("- 伺服器回報的用量上限：" + "、".join(f"`{k}`={v}" for k, v in sorted(st["limits"].items())))
     L.append("")
@@ -544,7 +549,7 @@ def main(argv=None):
     for model in a.model:
         for k in ("429", "400", "errors"):
             STATS[k] = 0
-        STATS["calls"], STATS["limits"], STATS["waited"], STATS["exhausted"] = [], {}, 0.0, ""
+        STATS["calls"], STATS["limits"], STATS["waited"], STATS["exhausted"], STATS["blocked"] = [], {}, 0.0, "", []
         print(f"== {model} ==")
         res = {"model": model, "url": a.url, "date": time.strftime("%Y-%m-%d")}
         if "think" in only:
@@ -558,6 +563,7 @@ def main(argv=None):
         calls = STATS["calls"]
         res["stats"] = {"calls": len(calls), "429": STATS["429"], "400": STATS["400"], "errors": STATS["errors"],
                         "waited": STATS["waited"], "limits": dict(STATS["limits"]), "exhausted": STATS["exhausted"],
+                        "blocked": list(STATS["blocked"]),
                         "in": sum(c.get("in") or 0 for c in calls), "out": sum(c.get("out") or 0 for c in calls),
                         "think_tokens": sum(c.get("think_tokens") or 0 for c in calls)}
         name = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-")

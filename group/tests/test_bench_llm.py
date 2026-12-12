@@ -131,7 +131,7 @@ class Bench(unittest.TestCase):
         Fake.seen.clear()
         slept, old = [], b._OPTS["sleep"]
         b._OPTS["sleep"] = slept.append
-        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""})
+        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": "", "blocked": []})
         try:
             logs = []
             tr = b.run_translate(self.t, "spent", self.host, self.port, ["id2zh", "zh2en"], log=logs.append)
@@ -143,17 +143,22 @@ class Bench(unittest.TestCase):
         self.assertEqual(len(tr[0]["rows"]), 2)           # 第 1 次是 400（關閉思考的參數）、第 2、3 次各翻好一句
         self.assertTrue(all("fail" not in r for r in tr[0]["rows"]))
         self.assertIn("PerDay", b.STATS["exhausted"])
+        self.assertEqual(len(b.STATS["blocked"]), 1)      # 伺服器說的原文留一份：上限的數字在裡面
+        self.assertIn("limit: 20", b.STATS["blocked"][0])
         self.assertFalse([w for w in slept if w > 5])     # 沒有照 retry-after 去等 30 秒
         self.assertTrue(any("今天的額度用完" in x for x in logs))
         md = b.report({"model": "spent", "url": self.url, "date": "2026-12-12", "translate": tr,
                        "stats": {"calls": 2, "429": 1, "400": 1, "errors": 0, "waited": 0.0, "limits": {},
-                                 "exhausted": b.STATS["exhausted"], "in": 1, "out": 1, "think_tokens": 0}})
+                                 "exhausted": b.STATS["exhausted"], "blocked": list(b.STATS["blocked"]),
+                                 "in": 1, "out": 1, "think_tokens": 0}})
         self.assertIn("今天的額度用完了", md)
+        self.assertIn("被擋時伺服器說的原文（第 1 種）", md)
+        self.assertIn("generate_content_free_tier_requests, limit: 20", md)
         b.STATS["exhausted"] = ""
 
     def test_translate_live_and_report(self):
         Fake.seen.clear()
-        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": ""})
+        b.STATS.update({"calls": [], "429": 0, "400": 0, "errors": 0, "limits": {}, "waited": 0.0, "exhausted": "", "blocked": []})
         logs = []
         tr = b.run_translate(self.t, "m1", self.host, self.port, ["id2zh", "zh2en"], log=logs.append)
         self.assertEqual([d["direction"] for d in tr], ["id2zh", "zh2en"])
@@ -165,6 +170,7 @@ class Bench(unittest.TestCase):
         self.assertIsNone(self.t._pcg_tr_note.get("tr"))      # 沒有把測試用的翻譯器記成「主程式正在用的」
         self.assertEqual(Fake.seen[0]["path"], "/openai/v1/chat/completions")
         self.assertEqual(Fake.seen[0]["auth"], "Bearer test-key")
+        self.assertEqual(b.STATS["blocked"], ['{"error": {"message": "rate limit"}}'])      # 每分鐘的上限：原文也留著，同樣的只留一份
         self.assertGreater(b.STATS["429"], 0)            # 被擋過，而且等一下再送之後每一句都有譯文
         self.assertEqual(b.STATS["400"], 1)              # 第一句帶「關閉思考」被拒絕，之後產品就不再送
         live = b.run_live(self.t, "m1", self.host, self.port, log=logs.append)
