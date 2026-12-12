@@ -1,29 +1,34 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的版本號（0.9.0 起寫整個版本號，例如 0.9.0；r39 以前寫 rN），發布流程才會附上；每次發布前更新這個檔",
- "release": "0.10.1",
+ "release": "0.11.0",
  "zh": [
-  "修正：公司的大模型接 Google Gemini 時，會議紀錄的「重點摘要」有時會變成一串程式符號；現在會正常顯示",
-  "給 IT：設定頁點「Google Gemini」會自動填好實測過的模型，測試連線也不再誤報模型不在清單裡",
+  "中文的即時紀要不再夾雜簡體字：一律顯示台灣繁體",
+  "給 IT：設定頁多了「組合方案」，五種實測過的搭配按一下就填好網址和模型（金鑰要自己貼）",
+  "給 IT：會議紀錄可以另外用一台大模型，例如翻譯用 Google、會議紀錄用 Groq；兩台各用各的金鑰",
   "你的操作方式和畫面都沒有變"
  ],
  "en": [
-  "Fixed: when the company LLM is Google Gemini, the summary at the top of the minutes sometimes showed a string of code symbols; it now displays normally",
-  "For IT: clicking “Google Gemini” on the settings page now fills in the tested model, and the connection test no longer wrongly says the model is not in the list",
+  "Live notes in Chinese no longer mix in Simplified characters: they are always shown in Traditional Chinese",
+  "For IT: the settings page has a new “Setups” card; one click fills in the URLs and models of five measured combinations (paste the keys yourself)",
+  "For IT: minutes can use a separate LLM, for example Google for translation and Groq for minutes; each server uses its own key",
   "How you use the app and what the screens look like have not changed"
  ],
  "id": [
-  "Diperbaiki: saat LLM perusahaan memakai Google Gemini, ringkasan di bagian atas notulen kadang berubah menjadi deretan simbol kode; sekarang tampil normal",
-  "Untuk IT: tombol “Google Gemini” di halaman pengaturan kini langsung mengisi model yang sudah diuji, dan uji koneksi tidak lagi salah melaporkan model tidak ada di daftar",
+  "Catatan langsung berbahasa Mandarin tidak lagi bercampur aksara sederhana: selalu ditampilkan dalam aksara tradisional",
+  "Untuk IT: halaman pengaturan punya kartu baru “Paket pengaturan”; sekali klik mengisi URL dan model dari lima kombinasi yang sudah diuji (kunci ditempel sendiri)",
+  "Untuk IT: notulen bisa memakai LLM lain, misalnya Google untuk terjemahan dan Groq untuk notulen; tiap server memakai kuncinya sendiri",
   "Cara pakai dan tampilan layar tidak berubah"
  ],
  "vi": [
-  "Đã sửa: khi mô hình lớn của công ty dùng Google Gemini, phần tóm tắt ở đầu biên bản đôi khi hiện ra một chuỗi ký hiệu mã; nay hiển thị bình thường",
-  "Dành cho IT: bấm “Google Gemini” ở trang cài đặt sẽ tự điền mô hình đã được thử, và phần kiểm tra kết nối không còn báo nhầm là mô hình không có trong danh sách",
+  "Ghi chú trực tiếp bằng tiếng Trung không còn lẫn chữ giản thể: luôn hiển thị chữ phồn thể",
+  "Dành cho IT: trang cài đặt có thêm thẻ “Setups”; bấm một lần là điền sẵn URL và mô hình của năm cách kết hợp đã đo (khóa phải tự dán)",
+  "Dành cho IT: biên bản có thể dùng một LLM khác, ví dụ Google để dịch và Groq để làm biên bản; mỗi máy chủ dùng khóa riêng",
   "Cách dùng và giao diện không thay đổi"
  ],
  "hi": [
-  "सुधार: जब कंपनी का बड़ा मॉडल Google Gemini हो, तब मीटिंग नोट्स के ऊपर का सार कभी-कभी कोड के चिह्नों की पंक्ति बन जाता था; अब ठीक दिखता है",
-  "IT के लिए: सेटिंग पेज पर “Google Gemini” दबाने से जाँचा हुआ मॉडल अपने आप भर जाता है, और कनेक्शन की जाँच अब गलती से यह नहीं कहती कि मॉडल सूची में नहीं है",
+  "चीनी भाषा के लाइव नोट्स में अब सरलीकृत अक्षर नहीं मिलते: हमेशा पारंपरिक चीनी में दिखते हैं",
+  "IT के लिए: सेटिंग पेज पर नया “Setups” कार्ड है; एक क्लिक में जाँचे हुए पाँच संयोजनों के URL और मॉडल भर जाते हैं (कुंजी खुद चिपकानी होती है)",
+  "IT के लिए: मीटिंग नोट्स के लिए अलग बड़ा मॉडल इस्तेमाल किया जा सकता है, जैसे अनुवाद के लिए Google और नोट्स के लिए Groq; हर सर्वर अपनी ही कुंजी इस्तेमाल करता है",
   "इस्तेमाल का तरीका और स्क्रीन नहीं बदली"
  ]
 }
