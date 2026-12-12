@@ -151,6 +151,30 @@ def llm_scope(style, host, internal=False, gateway=False):
     return "internal"
 
 
+SCOPE_ORDER = ("local", "internal", "group", "external")
+
+
+def sum_llm(cfg):
+    """會議紀錄另外用的那一台大模型（0.11.0）→ {"url", "style", "gateway", "key_set", "scope"}；沒設、或不是伺服器模式 → None。
+    style：openwebui／openai／auto（跟主要那一台同樣的寫法）"""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    s = cfg.get("pcg_simple") if isinstance(cfg.get("pcg_simple"), dict) else {}
+    url = str(cfg.get("sum_llm_url") or "").strip()
+    if not url or s.get("backend") != "server":
+        return None
+    style = cfg.get("sum_llm_api_style") if cfg.get("sum_llm_api_style") in LLM_STYLES else "auto"
+    gateway = bool(s.get("sum_llm_gateway")) and style == "openai"
+    host = parse_llm(url, keep_v1=True)[1]
+    return {"url": url, "style": style, "gateway": gateway,
+            "key_set": bool(str(cfg.get("sum_llm_api_key") or "").strip()),
+            "scope": llm_scope(None if style == "auto" else style, host, False, gateway)}
+
+
+def worst_scope(*scopes):
+    """幾個「資料送到哪裡」裡最外面的那一個（同仁頁只顯示一個）"""
+    return max((x for x in scopes if x in SCOPE_ORDER), key=SCOPE_ORDER.index, default="local")
+
+
 def asr_api_on(s):
     """語音辨識 API（r24）：IT 開了而且填了網址"""
     a = (s or {}).get("asr_api")
@@ -769,7 +793,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             return "local"
         cfg = read_cfg()
         s = settings()
-        return llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), s.get("llm_internal"), s.get("llm_gateway"))
+        main = llm_scope(cfg.get("llm_api_style"), cfg.get("llm_host"), s.get("llm_internal"), s.get("llm_gateway"))
+        alt = sum_llm(cfg)                         # 0.11.0：會議紀錄另外用一台時，顯示兩台裡比較外面的那個
+        return worst_scope(main, alt["scope"]) if alt else main
 
     @app.get("/api/simple/jobs")
     async def simple_jobs(request: Request):
@@ -1343,10 +1369,13 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
         try:
             # 用翻譯的那個模型（已經載入）：換成別的模型，伺服器可能要先把翻譯的模型卸下來，字幕會卡住
             # 字幕翻譯留在這台電腦時（translate_engine = "local"）大模型沒有在翻譯，就用會議紀錄的那個模型
+            # 0.11.0：IT 另外設了「會議紀錄用的大模型」：即時紀要問那一台、用會議紀錄的模型（不會跟翻譯搶同一台）
             _s = settings()
-            _m = (_s.get("summary_model") or _s.get("llm_model") or "") if _s.get("translate_engine") == "local" else ""
+            _alt = sum_llm(read_cfg()) if _s.get("summary_model") else None
+            _m = (_s.get("summary_model") or _s.get("llm_model") or "") if (_alt or _s.get("translate_engine") == "local") else ""
+            _x = {"model": _m, **({"sum": True} if _alt else {})} if _m else None
             ev = await reply_bg.ask(livenotes.prompt(cur, new, lang, meeting_notes.load(base_dir)), "", "",
-                                    timeout=110, kind="llm", extra={"model": _m} if _m else None)
+                                    timeout=110, kind="llm", extra=_x)
         finally:
             _notes["busy"] = False
             _notes["since"] = now                         # 失敗也等一下再試，不要一直打大模型
@@ -1757,6 +1786,7 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                                        s.get("llm_gateway")),
                 "llm_api_key_set": bool(str(cfg.get("llm_api_key") or "").strip()),
                 "llm_model": s.get("llm_model", ""), "summary_model": s.get("summary_model", ""),
+                "sum_llm": sum_llm(dict(cfg, pcg_simple=dict(s, backend="server"))),     # 本機模式也把填過的帶回畫面
                 "translate_engine": "local" if s.get("translate_engine") == "local" else "llm",
                 "asr_model": s.get("asr_model", "large-v3-turbo"),
                 "local_file_model": s.get("local_file_model", "small"),
@@ -2068,7 +2098,14 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             if perr:
                 out["llm"] = {"ok": False, "detail": perr}
                 return out
-            key = str(body.get("llm_api_key") or "").strip() or str(read_cfg().get("llm_api_key") or "").strip()
+            # 0.11.0：測「會議紀錄用的大模型」（body.sum）時，沒填金鑰用的是它自己存著的那一把，不可以拿主要那台的去試
+            _c = read_cfg()
+            if body.get("sum"):                      # 存著的那一把只給原來那個主機用
+                _same = str(parse_llm(str(_c.get("sum_llm_url") or ""), keep_v1=True)[1] or "").lower() == str(_h or "").lower()
+                _stored = str(_c.get("sum_llm_api_key") or "").strip() if _same else ""
+            else:
+                _stored = str(_c.get("llm_api_key") or "").strip()
+            key = str(body.get("llm_api_key") or "").strip() or _stored
             hdr = {"Authorization": f"Bearer {key}"} if key else {}
             style = body.get("llm_api_style") if body.get("llm_api_style") in LLM_STYLES else "auto"
             if style == "openai":
@@ -2258,9 +2295,54 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             # Open WebUI 與外部 AI 服務一定要金鑰；內部 Ollama／RTX Spark 不用
             return JSONResponse({"ok": False, "code": "need_key",
                                  "error": "這種伺服器要填 API 金鑰"}, status_code=400)
+        # 0.11.0：會議紀錄另外用一台大模型
+        alt = None
+        if "sum_llm_on" in body and body.get("sum_llm_on") and backend == "server":
+            a_style = body.get("sum_llm_api_style") if body.get("sum_llm_api_style") in LLM_STYLES else ""
+            a_base, a_host, a_port, perr = parse_llm(str(body.get("sum_llm_url") or ""), keep_v1=(a_style == "openai"))
+            if perr:
+                return JSONResponse({"ok": False, "code": "sum_bad_host", "error": f"會議紀錄用的大模型：{perr}"},
+                                    status_code=400)
+            if llm and (a_host.lower(), a_port) == (llm[1].lower(), llm[2]):
+                return JSONResponse({"ok": False, "code": "sum_same",
+                                     "error": "會議紀錄用的大模型和上面那一台是同一個位址，不用另外填"}, status_code=400)
+            a_key = str(body.get("sum_llm_api_key") or "").strip()
+            if a_key and (len(a_key) > 512 or any(c.isspace() for c in a_key)):
+                return JSONResponse({"ok": False, "code": "bad_key", "error": "API 金鑰格式不正確"}, status_code=400)
+            # 存著的金鑰只留給原來那個主機：網址換到別的主機而沒有重新填金鑰時，舊的金鑰不可以跟著送過去
+            _old = read_cfg()
+            a_keep = (str(parse_llm(str(_old.get("sum_llm_url") or ""), keep_v1=True)[1] or "").lower() == a_host.lower()
+                      and bool(str(_old.get("sum_llm_api_key") or "").strip()) and not body.get("clear_sum_llm_api_key"))
+            a_has = bool(a_key) or a_keep
+            if a_style and not a_has:
+                return JSONResponse({"ok": False, "code": "sum_need_key",
+                                     "error": "會議紀錄用的大模型：這種伺服器要填 API 金鑰"}, status_code=400)
+            if not str(body.get("summary_model") or "").strip():
+                return JSONResponse({"ok": False, "code": "sum_need_model",
+                                     "error": "另外用一台做會議紀錄時，「會議紀錄模型」一定要填"}, status_code=400)
+            alt = {"url": a_base, "style": a_style, "key": a_key, "keep": a_keep, "gateway": bool(body.get("sum_llm_gateway")) and a_style == "openai"}
         cfg = read_cfg()
         s = cfg.setdefault("pcg_simple", {})
         s["backend"] = backend
+        if "sum_llm_on" in body:
+            if alt:
+                cfg["sum_llm_url"] = alt["url"]
+                if alt["style"]:
+                    cfg["sum_llm_api_style"] = alt["style"]
+                else:
+                    cfg.pop("sum_llm_api_style", None)
+                if alt["key"]:
+                    cfg["sum_llm_api_key"] = alt["key"]
+                elif not alt["keep"]:
+                    cfg.pop("sum_llm_api_key", None)
+                if alt["gateway"]:
+                    s["sum_llm_gateway"] = True
+                else:
+                    s.pop("sum_llm_gateway", None)
+            elif not body.get("sum_llm_on"):            # 取消勾選：網址、類型、金鑰都拿掉（金鑰不留在設定檔裡）
+                for k in ("sum_llm_url", "sum_llm_api_style", "sum_llm_api_key"):
+                    cfg.pop(k, None)
+                s.pop("sum_llm_gateway", None)
         if "translate_engine" in body:              # 字幕翻譯用大模型（預設）或留在這台電腦
             if body.get("translate_engine") == "local":
                 s["translate_engine"] = "local"

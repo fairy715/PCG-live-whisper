@@ -921,6 +921,26 @@ class SplitEngine(SimpleFlow):
         self.assertEqual(args[args.index("--summary-model") + 1], "oss-120b")
         self.assertIn("--summarize", args)
 
+    def test_a_second_llm_for_minutes_takes_the_live_notes(self):
+        """0.11.0：IT 另外設了「會議紀錄用的大模型」：即時紀要問那一台（帶 sum）、用會議紀錄的模型；同仁頁顯示兩台裡比較外面的去向"""
+        import asyncio
+        self.cfg.write_text(json.dumps({"llm_host": "10.1.2.3", "llm_port": 11434,
+                                        "sum_llm_url": "https://api.groq.com/openai/v1", "sum_llm_api_style": "openai",
+                                        "sum_llm_api_key": "gsk-x",
+                                        "pcg_simple": {"backend": "server", "llm_model": "luna",
+                                                       "summary_model": "qwen/qwen3.8-27b", "password_hash": "h:staff1"}}),
+                            encoding="utf-8")
+        self.args = ["python", "translate_meeting.py", "--webui", "--mode", "id2zh"]
+        self.running = True
+        self._session(*[(f"Kalimat {i}", f"第 {i} 句") for i in range(1, 6)])
+        asyncio.run(self.q.notes_tick(time.time() + 300))
+        self.assertEqual(self.said[-1][2], {"model": "qwen/qwen3.8-27b", "sum": True})
+        cfg = self.c.get("/api/simple/config", headers={**self.h, "X-Simple-Token": "staff1"}).json()
+        self.assertEqual(cfg["data_scope"], "external")                   # 主要那台在公司內部，會議紀錄送到外部 → 顯示外部
+        args = self.q._args({"path": "a.mp3", "mode": "id2zh"})
+        self.assertEqual(args[args.index("--summary-model") + 1], "qwen/qwen3.8-27b")
+        self.assertNotIn("gsk-x", " ".join(args))                        # 金鑰不放在命令列
+
     def test_normal_server_mode_keeps_using_the_translation_model_for_notes(self):
         import asyncio
         self.cfg.write_text(json.dumps({"pcg_simple": {"backend": "server", "llm_model": "luna",
@@ -1140,6 +1160,76 @@ class AdminPage(SimpleFlow):
         self.assertEqual(self.post("/api/simple/admin/save", {"backend": "server", "llm_url": "https://ai.example.com",
                                                                "llm_api_style": "openwebui"}, tok).json()["code"], "need_key")
 
+    def test_second_llm_for_minutes_is_saved_checked_and_removed(self):
+        """0.11.0：會議紀錄另外用一台大模型——存成主程式讀的欄位、金鑰不回給畫面、同一台不收、取消就整組拿掉"""
+        self.post("/api/simple/admin/password", {"new": "itpass1"})
+        tok = "itpass1"
+        main = {"backend": "server", "llm_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+                "llm_api_style": "openai", "llm_api_key": "g-key", "llm_model": "gemini-3.5-flash-lite"}
+        groq = {"sum_llm_on": True, "sum_llm_url": "https://api.groq.com/openai/v1", "sum_llm_api_style": "openai"}
+        read = lambda: json.loads(self.cfg.read_text(encoding="utf-8"))
+        save = lambda extra: self.post("/api/simple/admin/save", {**main, **extra}, tok).json()
+        self.assertEqual(save({**groq, "sum_llm_api_key": "gsk-1"})["code"], "sum_need_model")       # 會議紀錄模型一定要填
+        self.assertEqual(save({**groq, "summary_model": "qwen/qwen3.8-27b"})["code"], "sum_need_key")
+        self.assertEqual(save({**groq, "sum_llm_url": "ftp://x", "summary_model": "q"})["code"], "sum_bad_host")
+        self.assertEqual(save({**groq, "sum_llm_url": "https://GenerativeLanguage.googleapis.com/v1", "sum_llm_api_key": "k",
+                               "summary_model": "q"})["code"], "sum_same")                        # 跟主要那台同一個位址
+        self.assertNotIn("sum_llm_url", read())
+        r = save({**groq, "sum_llm_api_key": "gsk-1", "summary_model": "qwen/qwen3.8-27b"})
+        self.assertTrue(r["ok"], r)
+        cfg = read()
+        self.assertEqual((cfg["sum_llm_url"], cfg["sum_llm_api_style"], cfg["sum_llm_api_key"], cfg["llm_api_key"]),
+                         ("https://api.groq.com/openai/v1", "openai", "gsk-1", "g-key"))
+        self.assertEqual(r["state"]["sum_llm"], {"url": "https://api.groq.com/openai/v1", "style": "openai", "gateway": False,
+                                                 "key_set": True, "scope": "external"})
+        self.assertNotIn("gsk-1", json.dumps(r["state"]))                                          # 金鑰不回給畫面
+        self.assertTrue(save({**groq, "summary_model": "qwen/qwen3.8-27b"})["ok"])                 # 沒重填金鑰：照舊
+        self.assertEqual(read()["sum_llm_api_key"], "gsk-1")
+        self.assertTrue(save({"summary_model": "qwen/qwen3.8-27b"})["ok"])                         # 沒帶這一組（舊的頁面）：不動
+        self.assertEqual(read()["sum_llm_url"], "https://api.groq.com/openai/v1")
+        # 網址換到別的主機而沒有重填金鑰：舊的金鑰不可以跟著過去
+        self.assertEqual(save({**groq, "sum_llm_url": "https://api.deepseek.com/v1", "summary_model": "d"})["code"], "sum_need_key")
+        r = save({"sum_llm_on": True, "sum_llm_url": "192.168.1.60:11434", "sum_llm_api_style": "auto", "summary_model": "qwen3.8:27b"})
+        self.assertTrue(r["ok"], r)                                                               # 內部伺服器不用金鑰
+        cfg = read()
+        self.assertEqual(cfg["sum_llm_url"], "http://192.168.1.60:11434")
+        self.assertNotIn("sum_llm_api_key", cfg)
+        self.assertNotIn("sum_llm_api_style", cfg)
+        self.assertEqual(r["state"]["sum_llm"]["scope"], "internal")
+        r = save({"sum_llm_on": False})
+        self.assertTrue(r["ok"], r)
+        cfg = read()
+        self.assertFalse([k for k in cfg if k.startswith("sum_llm")])
+        self.assertIsNone(r["state"]["sum_llm"])
+        self.assertEqual(cfg["llm_api_key"], "g-key")
+        page = self.c.get("/simple/admin").text
+        for want in ('id="sumOn"', 'id="sumUrl"', 'id="sumKey"', 'id="testSum"', "sum_llm_on:"):
+            self.assertIn(want, page)
+
+    def test_setup_plans_fill_in_addresses_and_models_but_never_a_key(self):
+        """組合方案（0.11.0）：設定頁列出實測過的搭配，按「帶入」只填網址與模型——每個方案三種語言的
+        標題、說明、下一步都要有；方案裡不可以有金鑰；有第二台的方案，第二台不可以和主要那台同一個位址"""
+        import re
+        page = self.c.get("/simple/admin").text
+        self.assertIn('id="planList"', page)
+        block = page[page.index("const P_G="):page.index("function plansPaint")]
+        ids = re.findall(r"\{id:'(\w+)'", block)
+        self.assertEqual(ids, ["g_all", "g_groq", "local_asr", "own_gpu", "groq_free"])
+        self.assertNotRegex(block, r"(?i)key|sk-|gsk_|AIza")
+        cuts = [page.index(f"\n{x}:{{") for x in ("zh", "en", "id")] + [page.index("function plansPaint")]
+        for n, lang in enumerate(("zh", "en", "id")):
+            part = page[cuts[n]:cuts[n + 1]]
+            for i in ids:
+                for tail in ("t", "d", "k"):
+                    self.assertRegex(part, rf'plan_{i}_{tail}:"[^"]{{8,}}"', (lang, i, tail))
+        # Google＋Groq：兩台不同位址，會議紀錄模型是第二台的
+        self.assertIn("alt:{style:'openai',url:P_GQ}", block)
+        self.assertIn("P_GO=P_G+'/openai',P_GQ='https://api.groq.com/openai/v1'", block)
+        # 數字要和實測報告對得上（改了報告要一起改）
+        zh = page[cuts[0]:cuts[1]]
+        for num in ("4.6%", "2.2%", "4.0%", "120 句明顯錯誤 6 句", "事件 9 條、待辦 7 條", "48 句裡約 35 句"):
+            self.assertIn(num, zh)
+
     def test_openwebui_connection_test(self):
         """測試連線：帶 Bearer 金鑰查 /api/models，列出 luna、deepseek；金鑰錯時講清楚"""
         import threading
@@ -1185,6 +1275,19 @@ class AdminPage(SimpleFlow):
             r = self.post("/api/simple/admin/test", {"llm_url": url + "/google", "llm_api_style": "openai",
                                                       "llm_api_key": "sk-good"}, "itpass1").json()
             self.assertEqual(r["llm"]["models"], ["gemini-3.5-flash-lite", "aqa"])
+            # 0.11.0：測「會議紀錄用的大模型」時沒填金鑰，用的是它自己存著的那一把；主要那台存著的金鑰不會拿去試
+            cfg = json.loads(self.cfg.read_text(encoding="utf-8")) if self.cfg.exists() else {}
+            cfg.update(llm_api_key="sk-good", sum_llm_url=url + "/api", sum_llm_api_key="sk-other")
+            self.cfg.write_text(json.dumps(cfg), encoding="utf-8")
+            body = {"llm_url": url + "/api", "llm_api_style": "openai", "sum": True}
+            self.assertFalse(self.post("/api/simple/admin/test", body, "itpass1").json()["llm"]["ok"])      # sk-other 不對
+            cfg["sum_llm_api_key"] = "sk-good"
+            cfg["llm_api_key"] = "sk-main"
+            self.cfg.write_text(json.dumps(cfg), encoding="utf-8")
+            self.assertTrue(self.post("/api/simple/admin/test", body, "itpass1").json()["llm"]["ok"])
+            cfg["sum_llm_url"] = "https://api.groq.com/openai/v1"                                         # 存著的金鑰是給別的主機的
+            self.cfg.write_text(json.dumps(cfg), encoding="utf-8")
+            self.assertFalse(self.post("/api/simple/admin/test", body, "itpass1").json()["llm"]["ok"])
         finally:
             srv.shutdown()
 
