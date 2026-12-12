@@ -1,0 +1,55 @@
+# PCG 集團版：這台電腦的翻譯模型（M2M100、MADLAD-400）實測（group/bench_mt.py）。
+# 手動執行；句子是程式作者編的，不會用到公司的任何資料，也不會發布任何東西。結果在這次執行的摘要與附件（bench-mt/results.md）。
+name: 本機翻譯模型比較
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "要比的模型（逗號分隔）：m2m100,madlad"
+        default: "m2m100,madlad"
+        required: false
+      dirs:
+        description: "只跑這些方向（逗號分隔，空白＝10 個方向全部），例如 id2zh,zh2id"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      IN_MODELS: ${{ inputs.models }}   # 手動輸入的參數一律經環境變數傳進指令（不直接拼進 run，避免指令注入）
+      IN_DIRS: ${{ inputs.dirs }}
+      PYTHONUTF8: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝套件
+        run: python -m pip install --quiet ctranslate2 sentencepiece huggingface_hub opencc-python-reimplemented
+      - name: 實測
+        run: |
+          case "$IN_MODELS" in ''|*[!a-z0-9,]*) IN_MODELS="m2m100,madlad" ;; esac
+          case "$IN_DIRS" in *[!a-z0-9,]*) IN_DIRS="" ;; esac
+          python -m group.bench_mt --out bench-mt --models "$IN_MODELS" --dirs "$IN_DIRS"
+      - name: 結果寫進摘要
+        if: always()
+        run: |
+          if [ -f bench-mt/results.md ]; then cat bench-mt/results.md >> "$GITHUB_STEP_SUMMARY"; else echo "沒有產生結果" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mt-benchmark
+          path: |
+            bench-mt/results.md
+            bench-mt/results.json
+          if-no-files-found: ignore
+      - name: 結果
+        if: always()
+        run: cat bench-mt/results.md 2>/dev/null || echo "沒有產生結果"
