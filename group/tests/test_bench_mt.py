@@ -31,7 +31,7 @@ class BenchMt(unittest.TestCase):
         self.assertFalse(any("m2m100" in r["missing"] for r in zh2id))
         self.assertEqual(len(logs), 4)
         md = bench_mt.report({"date": "2026-12-12", "models": ["m2m100", "madlad"], "cpu": 4, "threads": [3, 1], "translate": got})
-        for want in ("### id2zh", "### zh2id", "4500123456）", "（沒有譯文）RuntimeError", "11/12", "毫秒"):
+        for want in ("### id2zh", "### zh2id", "（少了 SAP、4500123456、20）", "（沒有譯文）RuntimeError", "11/12", "毫秒"):
             self.assertIn(want, md)
 
 
