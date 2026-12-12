@@ -195,7 +195,9 @@ class Bench(unittest.TestCase):
                "stats": {"calls": len(calls), "429": b.STATS["429"], "400": b.STATS["400"], "errors": 0,
                          "waited": 0.0, "limits": dict(b.STATS["limits"]), "in": 1, "out": 2, "think_tokens": 3}}
         md = b.report(res)
-        for want in ("id2zh", "zh2en", "即時紀要", "x-ratelimit-limit-tokens", "少了 4500123456", "思考模式"):
+        self.assertFalse(any(r.get("s2t") for x in live for r in x["rounds"]))        # 假伺服器回的本來就是繁體
+        for want in ("id2zh", "zh2en", "即時紀要", "x-ratelimit-limit-tokens", "少了 4500123456", "思考模式",
+                     "這幾次模型自己就寫繁體"):
             self.assertIn(want, md)
         # 結果怪的時候要看得到模型原本回了什麼：格式壞掉的即時紀要、會議紀錄每一次的回答
         bad = {"lang": "zh", "text": "", "notes": None,

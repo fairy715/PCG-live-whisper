@@ -375,10 +375,13 @@ def run_live(t, model, host, port, log=print):
             except Exception as e:  # noqa: BLE001
                 text, err = "", f"{type(e).__name__}: {e}"
             got = livenotes.parse(text) if text else None
+            fixed = False
             if got is not None and lang == "zh":
+                was = got
                 got = livenotes.to_traditional(got)        # 和產品一樣：中文的紀要簡體轉繁體
+                fixed = got != was                         # 這一次模型有沒有寫簡體（有的話報表要說，才知道轉換有沒有派上用場）
             use = _since(m)
-            rounds.append({"ok": got is not None, "error": err, "raw": text[:2000],
+            rounds.append({"ok": got is not None, "error": err, "raw": text[:2000], "s2t": fixed,
                            "finish": "、".join(r["finish"] for r in _replies(m) if r["finish"]), **use})
             if got is not None:
                 notes = livenotes.merge(notes, got, part[-1]["id"], lang, valid={ln["id"] for ln in part})
@@ -490,6 +493,10 @@ def report(res):
             L += [f"### {LANG_NAME[x['lang']]}：{sum(r['ok'] for r in x['rounds'])}/{len(x['rounds'])} 次格式正確，"
                   f"每次 {'、'.join(str(round(r['ms'] / 1000, 1)) for r in x['rounds'])} 秒", "", "```",
                   x["text"] or "（沒有結果）", "```", ""]
+            if x["lang"] == "zh":
+                n = sum(bool(r.get("s2t")) for r in x["rounds"])
+                L += [(f"模型有 {n} 次寫了簡體字，上面是轉成繁體以後的樣子（產品也會轉）。" if n else
+                       "這幾次模型自己就寫繁體，簡體轉繁體沒有改到任何字。"), ""]
             for r in x["rounds"]:
                 if not r["ok"]:
                     L += ["格式不對或失敗的那一次"
