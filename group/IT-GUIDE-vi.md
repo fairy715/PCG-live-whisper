@@ -190,6 +190,93 @@ Nên giới hạn thêm IP nguồn (chỉ dải mạng công ty) trong "Cài đ�
 
 **URL cho nhân viên: `http://may-chu-ung-dung:19781/simple`** (WebUI đầy đủ ở `/`, dành cho IT)
 
+### Các phương án kết hợp: nhận dạng giọng nói, dịch và biên bản (0.11.0, chưa phát hành)
+
+Nhận dạng giọng nói, dịch phụ đề và biên bản là ba việc riêng, mỗi việc có thể dùng một dịch vụ khác nhau. Trang cài đặt IT có thêm thẻ “**Setups**” (bên dưới “One-click setup” của cổng AI tập đoàn) liệt kê năm cách kết hợp đã đo dưới đây; nút “**Fill in**” điền URL và tên mô hình vào trang.
+
+- **Khóa không bao giờ được điền sẵn**; hãy tự dán. Nếu chuyển sang dịch vụ khác (máy chủ khác) trong khi đang lưu một khóa, ô “Delete the saved API key” sẽ tự được đánh dấu: khóa cũ không bị gửi sang dịch vụ mới.
+- “Fill in” chỉ điền các ô: bấm từng nút kiểm tra một lần rồi bấm “Save” ở cuối trang. Tải lại trang để bỏ.
+- Cổng AI của tập đoàn không nằm trong thẻ này (dùng “One-click setup” ở phía trên): các mô hình của cổng chưa được đo bằng cùng bộ câu.
+- Gói miễn phí của Google và Groq có giới hạn theo phút và theo ngày, không đủ cho một cuộc họp thật; hãy dùng khóa trả phí (với gói miễn phí, Google có thể dùng nội dung để cải thiện sản phẩm).
+
+| Phương án | Nhận dạng giọng nói | Dịch phụ đề | Biên bản, sửa bản ghi lời, ghi chú trực tiếp | Dữ liệu đi đâu | Khóa | Khi nào chọn |
+|---|---|---|---|---|---|---|
+| **Tất cả dùng Google** | Google `gemini-3.5-transcribe-live` | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Âm thanh và văn bản đến Google | 1 | Không có hạn chế đặc biệt: nhận dạng chính xác nhất, đơn giản nhất |
+| **Google + Groq** | như trên | như trên | Groq `qwen/qwen3.8-27b` | Âm thanh đến Google; văn bản đến Google và Groq | 2 | Muốn biên bản đầy đủ nhất |
+| **Âm thanh không ra khỏi công ty** | Máy này, hoặc máy chủ GPU / máy chủ nhận dạng của công ty | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Chỉ văn bản đến Google | 1 | Âm thanh không được ra khỏi công ty |
+| **Tất cả trên máy chủ GPU của công ty** (cách của tác giả gốc) | Máy chủ GPU của công ty | Ollama `gemma4:26b` | Ollama `qwen3.8:27b` | Không có gì ra ngoài | không cần | Có máy chủ cỡ DGX Spark |
+| **Chỉ cần biên bản: Groq + dịch trên máy này** | Máy này | Máy này (M2M100) | Groq `qwen/qwen3.8-27b` | Chỉ văn bản đến Groq | 1 (khóa miễn phí dùng được) | Dùng thử, không có ngân sách; phụ đề chỉ hiểu đại ý |
+
+Phương án thứ hai dùng “**Use a separate LLM for minutes**”, mới có ở phiên bản này (mô tả bên dưới).
+
+#### Số liệu đo của từng phần
+
+Tất cả được đo bằng bộ dữ liệu công khai hoặc câu tự đặt, không dùng bản ghi âm của công ty; bản ghi sạch và câu tự đặt dễ hơn cuộc họp thật, nên chỉ dùng các con số để so sánh.
+
+**Nhận dạng giọng nói** (tỷ lệ lỗi, càng thấp càng tốt)
+
+| Mô hình | Tiếng Trung | Tiếng Indonesia | Tiếng Việt | Tiếng Hindi | Tiếng Anh | Trung-Anh xen kẽ | Số câu |
+|---|---|---|---|---|---|---|---|
+| Google `gemini-3.5-transcribe-live` | **4,6%** | **2,2%** | **4,0%** | **9,9%** | **3,1%** | **15,8%** | 40 câu mỗi loại |
+| Whisper large-v3-turbo (cùng 40 câu) | 5,6% | 6,6% | 9,3% | 30,7% | 4,5% | 22,7% | 40 câu mỗi loại |
+| Whisper large-v3-turbo (cần card đồ họa) | 5,9% | 6,0% | 9,0% | 31,5% | 4,8% | 18,2% | 200 câu mỗi loại |
+| Breeze ASR 25 (MediaTek, cần card đồ họa) | 5,6% | — | — | — | — | 15,2% | 200 câu mỗi loại |
+| Whisper small (có sẵn, không cần card đồ họa) | 9,8% | 14,9% | 20,9% | 57,1% | 6,2% | 25,7% | 200 câu mỗi loại |
+
+Nguồn: các mục “Kết quả đo: tỷ lệ lỗi của từng mô hình” và “Kết nối Google” ở phía dưới. Tác giả gốc cũng khuyên dùng large-v3-turbo.
+
+**Dịch phụ đề** (cùng 12 câu × 10 chiều = 120 câu; “lỗi rõ ràng” do tác giả chương trình tự đọc và đếm, không phải người bản ngữ)
+
+| Mô hình | Có bản dịch | Lỗi rõ ràng | Mỗi câu | Kết quả đầy đủ |
+|---|---|---|---|---|
+| Google `gemini-3.5-flash-lite` | 120/120 | 6 | 0,5–0,6 giây | [báo cáo](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 120/120 | 6 | 0,6–0,8 giây (gói miễn phí hay bị chặn) | [báo cáo](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| Groq `qwen/qwen3.8-27b` | 24/24 (chỉ đo Indonesia↔Trung) | 4 | 0,3–0,4 giây | [báo cáo](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| `gemma4:26b` trên máy chủ riêng (tác giả gốc) | chúng tôi chưa đo (không có máy) | chưa đo | trung vị 0,8 giây (tác giả gốc đo trên DGX Spark) | `CHANGELOG.md` của tác giả gốc |
+| `gemma-4-26b-a4b-it` qua API của Google | **0/120 dùng được** | — | phần lớn HTTP 503 hoặc hết thời gian chờ | [báo cáo](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| M2M100 trên máy này (có sẵn) | 117/120 | khoảng 35 trong 48 câu Indonesia/Việt↔Trung | 0,8–1,4 giây (không có card đồ họa) | [báo cáo](docs/bench/mt-local-m2m100-madlad-2026-12-12.md) |
+| MADLAD-400 3B trên máy này (gói mô hình) | 113/120 | khoảng 26 trong 48 câu đó, trong đó khoảng 10 câu tự thêm nội dung không có trong bản gốc | 2,6–4,4 giây | như trên |
+
+**Biên bản sau cuộc họp** (cùng một bản ghi lời 7 phút, 36 đoạn, cài sẵn 9 việc cần bắt được)
+
+| Mô hình | Bắt được | Liệt kê được bao nhiêu | Thời gian | Kết quả đầy đủ |
+|---|---|---|---|---|
+| Groq `qwen/qwen3.8-27b` | 9/9 | 9 sự việc, 7 việc cần làm (đầy đủ nhất) | 132 giây (gói miễn phí bị chặn 8 lần) | [báo cáo](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| Google `gemini-3.5-flash-lite` | 9/9 (cả 5 lần chạy) | 2–5 sự việc, 5–6 việc cần làm | 5–6 giây | [báo cáo](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 9/9 | — | 135 giây (gói miễn phí bị chặn 7 lần) | [báo cáo](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| `gemma-4-26b-a4b-it` qua API của Google | 9/9 | 7 sự việc, 6 việc cần làm | 87 giây | [báo cáo](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| Groq `openai/gpt-oss-20b` | **2/9** | quyết định và việc cần làm để trống | — | [báo cáo](docs/bench/llm-groq-gpt-oss-20b-2026-12-10.md) |
+| `qwen3.8:27b` trên máy chủ riêng (tác giả gốc) | chúng tôi chưa đo | mặc định của tác giả gốc: sau khi sửa bản ghi lời 342 đoạn, tỷ lệ lỗi ký tự tiếng Anh giảm từ 9,67% xuống 9,48% | — | `BENCHMARKS.md` của tác giả gốc |
+
+**Ghi chú trực tiếp** (tiếng Trung và tiếng Indonesia, mỗi thứ 2 lượt): `gemini-3.5-flash-lite` 4/4 đúng định dạng, mỗi lượt 1,0–1,4 giây; Groq `qwen/qwen3.8-27b` 4/4, 1,6–4,4 giây (đôi khi viết chữ Hán giản thể; chương trình chuyển sang phồn thể); Groq `openai/gpt-oss-120b` 4/4, 3,4–4,1 giây; Gemma 26B qua API của Google thất bại cả 4 lượt.
+
+**Nhìn vào số liệu thấy gì**
+
+- **Nhận dạng**: `gemini-3.5-transcribe-live` của Google chính xác hơn Whisper large-v3-turbo ở cả sáu ngôn ngữ, rõ nhất là tiếng Indonesia, tiếng Việt và tiếng Hindi. Nếu âm thanh phải ở lại trong công ty: máy có card đồ họa dùng Breeze ASR 25 cho tiếng Trung và large-v3-turbo cho các ngôn ngữ khác; máy không có card chỉ có mô hình small có sẵn, sai nhiều ngoài tiếng Trung và tiếng Anh.
+- **Dịch**: hãy dùng LLM. `gemini-3.5-flash-lite` nhanh và không lần nào bị chặn; các mô hình dịch trên máy này chỉ cho biết đại ý (MADLAD-400 còn tự bịa nội dung).
+- **Biên bản**: Qwen 27B liệt kê đầy đủ nhất; Flash-Lite nhanh hơn nhiều nhưng ngắn gọn hơn. Muốn cả hai thì dùng “Google + Groq”.
+- **Không nên dùng**: Gemma 26B qua API của Google để dịch (không câu nào dùng được); GPT OSS 20B để làm biên bản (chỉ bắt được 2 trong 9 việc).
+- **Giữ tất cả trong công ty** thì cần một máy chủ: `gemma4:26b` cần khoảng 17 GB và `qwen3.8:27b` khoảng 18 GB bộ nhớ; card đồ họa của laptop (thường 4–8 GB) không chạy nổi. Chúng tôi không có máy như vậy nên số liệu ở hàng đó là của tác giả gốc.
+
+#### Use a separate LLM for minutes (dùng một LLM khác cho biên bản)
+
+Trong khối “Servers” của trang cài đặt IT, bên dưới “Minutes (summary) model”, có thêm ô đánh dấu “**Use a separate LLM for minutes**”. Đánh dấu, điền loại, URL và khóa của máy chủ đó, bấm “Test this server” (danh sách chọn của “Minutes (summary) model” sẽ hiện các mô hình của máy chủ đó) rồi bấm “Save”.
+
+| Việc | Gửi đến | Mô hình |
+|---|---|---|
+| Dịch phụ đề và bản ghi lời | máy chủ chính | Translation model |
+| AI dịch lại và giải thích, sửa từ nghe nhầm | máy chủ chính | Translation model |
+| Ghi chú trực tiếp | máy chủ thứ hai | Minutes (summary) model |
+| Biên bản sau cuộc họp, sửa bản ghi lời của tệp ghi âm | máy chủ thứ hai | Minutes (summary) model |
+
+- **Mỗi máy chủ dùng khóa riêng**: khóa của máy chủ chính không bao giờ bị gửi sang máy chủ thứ hai và ngược lại. Nếu đổi URL của máy chủ thứ hai (máy chủ khác) thì phải dán lại khóa; khóa đã lưu không được dùng lại.
+- **Khi không kết nối được máy chủ thứ hai**: biên bản và việc sửa bản ghi lời lần đó bị bỏ qua (không gửi sang máy chủ chính, vì máy đó nhiều khả năng không có mô hình này); ghi chú trực tiếp quay về máy chủ chính với mô hình dịch.
+- **Không có tác dụng** ở chế độ cục bộ, hoặc khi máy chủ thứ hai trùng máy chủ và cổng với máy chủ chính (không cho lưu; hãy bỏ đánh dấu và chỉ cần điền mô hình khác vào “Minutes (summary) model”).
+- Mục “Where data goes” liệt kê cả hai máy chủ; chỉ cần một máy ở ngoài công ty là được ghi là gửi ra ngoài.
+- “One-click setup” của cổng AI tập đoàn sẽ bỏ đánh dấu ô này (một cổng là đủ).
+- Trường cấu hình (để gỡ lỗi): `sum_llm_url`, `sum_llm_api_style`, `sum_llm_api_key`, `pcg_simple.sum_llm_gateway`.
+- **Đã kiểm chứng đến đâu** (2026-12-12): thử với hai máy chủ giả lập để xem từng yêu cầu được gửi đến máy nào, kèm khóa nào; trang cài đặt IT được bấm thử trực tiếp trên trình duyệt (tiếng Trung, tiếng Anh, tiếng Indonesia, cả chiều rộng điện thoại); đã chạy với khóa thật theo kiểu “Google dịch + Groq làm biên bản”: cả 36 yêu cầu đều mang khóa của đúng máy chủ đó, 24/24 câu có bản dịch, ghi chú trực tiếp đúng 4/4 lượt, biên bản bắt được cả 9 việc cài sẵn ([kết quả đầy đủ](docs/bench/llm-two-servers-google-groq-2026-12-12.md)). **Chưa thử trên máy Windows thật trong một cuộc họp thật.**
+
 ## Cài đặt ngoại tuyến trên máy nhân viên (không cần internet hay máy chủ GPU)
 
 **Xem [windows/README.md](windows/README.md)**: bộ cài đơn, mặc định chế độ cục bộ (CPU);

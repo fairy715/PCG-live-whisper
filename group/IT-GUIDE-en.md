@@ -188,6 +188,93 @@ We also recommend limiting source IPs (company subnets only) under "Security set
 
 **Staff URL: `http://app-server:19781/simple`** (the full WebUI is at `/`, for IT)
 
+### Setups: how to combine speech recognition, translation and minutes (0.11.0, not released yet)
+
+Speech recognition, subtitle translation and minutes are three separate jobs and can each use a different service. The IT settings page has a new “**Setups**” card (below the group AI gateway “One-click setup”) listing the five measured combinations below; “**Fill in**” puts the URLs and model names into the page.
+
+- **Keys are never filled in**; paste them yourself. If you switch to another service (a different host) while a key is stored, “Delete the saved API key” is ticked automatically: the old key is not sent to the new service.
+- “Fill in” only fills the fields: run each test once, then press “Save” at the bottom. Reload the page to discard.
+- The group AI gateway is not on this card (use “One-click setup” above it): its models have not been measured with the same sentences yet.
+- The free plans of Google and Groq have per-minute and per-day limits and cannot carry a real meeting; use paid keys for real use (on the free plan Google may use the content to improve its products).
+
+| Setup | Speech recognition | Subtitle translation | Minutes, transcript correction, live notes | Where data goes | Keys | When to choose |
+|---|---|---|---|---|---|---|
+| **Everything on Google** | Google `gemini-3.5-transcribe-live` | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Audio and text to Google | 1 | No special restriction: best recognition, simplest |
+| **Google + Groq** | same | same | Groq `qwen/qwen3.8-27b` | Audio to Google; text to Google and Groq | 2 | You want the most complete minutes |
+| **Audio stays in the company** | This computer, or the company GPU server / recognition server | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Only text to Google | 1 | Audio must not leave the company |
+| **Everything on the company's own GPU server** (the upstream author's setup) | Company GPU server | Ollama `gemma4:26b` | Ollama `qwen3.8:27b` | Nothing leaves | none | You have a DGX Spark class server |
+| **Minutes only: Groq + translation on this computer** | This computer | This computer (M2M100) | Groq `qwen/qwen3.8-27b` | Only text to Groq | 1 (a free key works) | Trial, no budget; subtitles give only the gist |
+
+The second setup uses “**Use a separate LLM for minutes**”, new in this version (described below).
+
+#### Measured numbers for each part
+
+All measured with public datasets or made-up sentences, never company recordings; clean recordings and made-up sentences are easier than real meetings, so use the numbers only to compare.
+
+**Speech recognition** (error rate, lower is better)
+
+| Model | Chinese | Indonesian | Vietnamese | Hindi | English | Chinese-English mixed | Sentences |
+|---|---|---|---|---|---|---|---|
+| Google `gemini-3.5-transcribe-live` | **4.6%** | **2.2%** | **4.0%** | **9.9%** | **3.1%** | **15.8%** | 40 each |
+| Whisper large-v3-turbo (same 40 sentences) | 5.6% | 6.6% | 9.3% | 30.7% | 4.5% | 22.7% | 40 each |
+| Whisper large-v3-turbo (needs a graphics card) | 5.9% | 6.0% | 9.0% | 31.5% | 4.8% | 18.2% | 200 each |
+| Breeze ASR 25 (MediaTek, needs a graphics card) | 5.6% | — | — | — | — | 15.2% | 200 each |
+| Whisper small (built in, no graphics card) | 9.8% | 14.9% | 20.9% | 57.1% | 6.2% | 25.7% | 200 each |
+
+Source: the sections “Measured: error rate of each model” and “Connecting Google” further down. The upstream author also recommends large-v3-turbo.
+
+**Subtitle translation** (the same 12 sentences × 10 directions = 120; “clear errors” were counted by the program's author reading the output, not by native speakers)
+
+| Model | Translated | Clear errors | Per sentence | Full result |
+|---|---|---|---|---|
+| Google `gemini-3.5-flash-lite` | 120/120 | 6 | 0.5–0.6 s | [report](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 120/120 | 6 | 0.6–0.8 s (often throttled on the free plan) | [report](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| Groq `qwen/qwen3.8-27b` | 24/24 (Indonesian↔Chinese only) | 4 | 0.3–0.4 s | [report](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| `gemma4:26b` on your own server (upstream author) | not measured by us (no such machine) | not measured | median 0.8 s (measured by the author on a DGX Spark) | upstream `CHANGELOG.md` |
+| `gemma-4-26b-a4b-it` through Google's API | **0/120 usable** | — | mostly HTTP 503 or timeouts | [report](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| M2M100 on this computer (built in) | 117/120 | about 35 of the 48 Indonesian/Vietnamese↔Chinese sentences | 0.8–1.4 s (no graphics card) | [report](docs/bench/mt-local-m2m100-madlad-2026-12-12.md) |
+| MADLAD-400 3B on this computer (model pack) | 113/120 | about 26 of the same 48, of which about 10 add content that is not in the original | 2.6–4.4 s | same |
+
+**Post-meeting minutes** (the same 7-minute, 36-segment transcript with 9 planted items)
+
+| Model | Items found | How much it listed | Time | Full result |
+|---|---|---|---|---|
+| Groq `qwen/qwen3.8-27b` | 9/9 | 9 events, 7 to-dos (most complete) | 132 s (throttled 8 times on the free plan) | [report](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| Google `gemini-3.5-flash-lite` | 9/9 (in all 5 runs) | 2–5 events, 5–6 to-dos | 5–6 s | [report](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 9/9 | — | 135 s (throttled 7 times on the free plan) | [report](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| `gemma-4-26b-a4b-it` through Google's API | 9/9 | 7 events, 6 to-dos | 87 s | [report](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| Groq `openai/gpt-oss-20b` | **2/9** | decisions and to-dos empty | — | [report](docs/bench/llm-groq-gpt-oss-20b-2026-12-10.md) |
+| `qwen3.8:27b` on your own server (upstream author) | not measured by us | the author's default: after correcting a 342-segment transcript the English character error rate went from 9.67% to 9.48% | — | upstream `BENCHMARKS.md` |
+
+**Live notes** (Chinese and Indonesian, 2 rounds each): `gemini-3.5-flash-lite` 4/4 correct format, 1.0–1.4 s each; Groq `qwen/qwen3.8-27b` 4/4, 1.6–4.4 s (it sometimes writes Simplified Chinese; the program converts it to Traditional); Groq `openai/gpt-oss-120b` 4/4, 3.4–4.1 s; Gemma 26B through Google's API failed all 4.
+
+**What the numbers say**
+
+- **Recognition**: Google's `gemini-3.5-transcribe-live` beats Whisper large-v3-turbo in all six languages, most of all for Indonesian, Vietnamese and Hindi. If audio must stay inside: on computers with a graphics card use Breeze ASR 25 for Chinese and large-v3-turbo for the rest; without one only the built-in small model is available, which makes many errors outside Chinese and English.
+- **Translation**: use an LLM. `gemini-3.5-flash-lite` is fast and was never throttled; the translation models on this computer only give the gist (MADLAD-400 also invents content).
+- **Minutes**: Qwen 27B lists the most; Flash-Lite is much faster but shorter. To get both, use “Google + Groq”.
+- **Not recommended**: Gemma 26B through Google's API for translation (not one usable sentence); GPT OSS 20B for minutes (2 of 9 items).
+- **Keeping everything inside** needs a server: `gemma4:26b` takes about 17 GB and `qwen3.8:27b` about 18 GB of memory; laptop graphics cards (mostly 4–8 GB) cannot run them. We do not have such a machine, so the numbers in that row are the upstream author's.
+
+#### Use a separate LLM for minutes
+
+In the “Servers” block of the IT settings page, below “Minutes (summary) model”, there is a new checkbox “**Use a separate LLM for minutes**”. Tick it, fill in that server's type, URL and key, press “Test this server” (the drop-down list of “Minutes (summary) model” then shows that server's models) and press “Save”.
+
+| Job | Goes to | Model |
+|---|---|---|
+| Translation of subtitles and transcripts | the main server | Translation model |
+| AI re-translate and explain, fixing misheard words | the main server | Translation model |
+| Live notes | the second server | Minutes (summary) model |
+| Post-meeting minutes, transcript correction for recordings | the second server | Minutes (summary) model |
+
+- **Each server uses its own key**: the main server's key is never sent to the second server, or the other way round. If you change the second server's URL (a different host) you must paste its key again; the stored one is not reused.
+- **If the second server cannot be reached**: minutes and transcript correction are skipped that time (they are not sent to the main server, which most likely does not have that model); live notes go back to the main server with the translation model.
+- **It has no effect** in local mode, or when the second server has the same host and port as the main one (saving is refused; untick the box and just put another model in “Minutes (summary) model”).
+- “Where data goes” lists both servers; if either is outside the company it is shown as leaving the company.
+- The group AI gateway “One-click setup” unticks this box (one gateway is enough).
+- Config fields (for debugging): `sum_llm_url`, `sum_llm_api_style`, `sum_llm_api_key`, `pcg_simple.sum_llm_gateway`.
+- **How far it is verified** (2026-12-12): tested with two simulated servers for which request goes where and with which key; the IT settings page was clicked through in a browser (Chinese, English, Indonesian, including phone width); run with real keys as “Google translation + Groq minutes”: all 36 requests carried the key of their own server, 24 of 24 sentences translated, live notes correct 4 of 4 times, all 9 planted items found in the minutes ([full result](docs/bench/llm-two-servers-google-groq-2026-12-12.md)). **Not yet tried on a real Windows computer in a real meeting.**
+
 ## Offline installation on staff computers (works without internet or a GPU server)
 
 **See [windows/README.md](windows/README.md)**: the single installer, local mode (CPU) by default;

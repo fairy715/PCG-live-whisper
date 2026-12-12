@@ -188,6 +188,93 @@ Disarankan juga membatasi IP sumber (hanya subnet perusahaan) di "Pengaturan kea
 
 **URL untuk karyawan: `http://server-aplikasi:19781/simple`** (WebUI lengkap ada di `/`, untuk IT)
 
+### Paket pengaturan: cara memadukan pengenalan suara, terjemahan, dan notulen (0.11.0, belum dirilis)
+
+Pengenalan suara, terjemahan subtitle, dan notulen adalah tiga pekerjaan terpisah dan masing-masing bisa memakai layanan yang berbeda. Halaman pengaturan IT punya kartu baru “**Paket pengaturan**” (di bawah “Pengaturan sekali klik” gateway AI grup) yang memuat lima kombinasi yang sudah diuji di bawah ini; “**Isi**” memasukkan URL dan nama model ke halaman.
+
+- **Kunci tidak pernah diisikan**; tempel sendiri. Jika Anda pindah ke layanan lain (host berbeda) sementara ada kunci yang tersimpan, “Hapus kunci API yang tersimpan” dicentang otomatis: kunci lama tidak dikirim ke layanan baru.
+- “Isi” hanya mengisi kolom: jalankan tiap uji sekali, lalu tekan “Simpan” di bawah. Muat ulang halaman untuk membatalkan.
+- Gateway AI grup tidak ada di kartu ini (pakai “Pengaturan sekali klik” di atasnya): modelnya belum diuji dengan kalimat yang sama.
+- Paket gratis Google dan Groq dibatasi per menit dan per hari sehingga tidak cukup untuk rapat sebenarnya; pakai kunci berbayar (di paket gratis Google boleh memakai isi untuk memperbaiki produknya).
+
+| Paket | Pengenalan suara | Terjemahan subtitle | Notulen, koreksi transkrip, catatan langsung | Data dikirim ke | Kunci | Kapan dipilih |
+|---|---|---|---|---|---|---|
+| **Semua di Google** | Google `gemini-3.5-transcribe-live` | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Suara dan teks ke Google | 1 | Tidak ada batasan khusus: pengenalan paling akurat, paling sederhana |
+| **Google + Groq** | sama | sama | Groq `qwen/qwen3.8-27b` | Suara ke Google; teks ke Google dan Groq | 2 | Ingin notulen paling lengkap |
+| **Suara tidak keluar perusahaan** | Komputer ini, atau server GPU / server pengenalan perusahaan | Google `gemini-3.5-flash-lite` | Google `gemini-3.5-flash-lite` | Hanya teks ke Google | 1 | Suara tidak boleh keluar perusahaan |
+| **Semua di server GPU milik perusahaan** (susunan penulis asli) | Server GPU perusahaan | Ollama `gemma4:26b` | Ollama `qwen3.8:27b` | Tidak ada yang keluar | tidak perlu | Punya server sekelas DGX Spark |
+| **Hanya notulen: Groq + terjemahan di komputer ini** | Komputer ini | Komputer ini (M2M100) | Groq `qwen/qwen3.8-27b` | Hanya teks ke Groq | 1 (kunci gratis bisa) | Uji coba, tanpa anggaran; subtitle hanya garis besar |
+
+Paket kedua memakai “**Pakai LLM lain untuk notulen**”, baru di versi ini (dijelaskan di bawah).
+
+#### Angka hasil uji tiap bagian
+
+Semua diuji dengan dataset publik atau kalimat karangan, tidak pernah dengan rekaman perusahaan; rekaman bersih dan kalimat karangan lebih mudah daripada rapat sebenarnya, jadi angka ini hanya untuk membandingkan.
+
+**Pengenalan suara** (tingkat kesalahan, makin rendah makin baik)
+
+| Model | Mandarin | Indonesia | Vietnam | Hindi | Inggris | Campuran Mandarin-Inggris | Kalimat |
+|---|---|---|---|---|---|---|---|
+| Google `gemini-3.5-transcribe-live` | **4,6%** | **2,2%** | **4,0%** | **9,9%** | **3,1%** | **15,8%** | 40 per bahasa |
+| Whisper large-v3-turbo (40 kalimat yang sama) | 5,6% | 6,6% | 9,3% | 30,7% | 4,5% | 22,7% | 40 per bahasa |
+| Whisper large-v3-turbo (perlu kartu grafis) | 5,9% | 6,0% | 9,0% | 31,5% | 4,8% | 18,2% | 200 per bahasa |
+| Breeze ASR 25 (MediaTek, perlu kartu grafis) | 5,6% | — | — | — | — | 15,2% | 200 per bahasa |
+| Whisper small (bawaan, tanpa kartu grafis) | 9,8% | 14,9% | 20,9% | 57,1% | 6,2% | 25,7% | 200 per bahasa |
+
+Sumber: bagian “Hasil uji: tingkat kesalahan tiap model” dan “Menghubungkan Google” di bawah. Penulis asli juga menyarankan large-v3-turbo.
+
+**Terjemahan subtitle** (12 kalimat yang sama × 10 arah = 120; “kesalahan jelas” dihitung oleh penulis program dengan membaca hasilnya, bukan oleh penutur asli)
+
+| Model | Diterjemahkan | Kesalahan jelas | Per kalimat | Hasil lengkap |
+|---|---|---|---|---|
+| Google `gemini-3.5-flash-lite` | 120/120 | 6 | 0,5–0,6 dtk | [laporan](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 120/120 | 6 | 0,6–0,8 dtk (sering dibatasi di paket gratis) | [laporan](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| Groq `qwen/qwen3.8-27b` | 24/24 (hanya Indonesia↔Mandarin) | 4 | 0,3–0,4 dtk | [laporan](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| `gemma4:26b` di server sendiri (penulis asli) | tidak kami uji (tidak punya mesinnya) | tidak diuji | median 0,8 dtk (diukur penulis asli di DGX Spark) | `CHANGELOG.md` penulis asli |
+| `gemma-4-26b-a4b-it` lewat API Google | **0/120 bisa dipakai** | — | kebanyakan HTTP 503 atau timeout | [laporan](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| M2M100 di komputer ini (bawaan) | 117/120 | sekitar 35 dari 48 kalimat Indonesia/Vietnam↔Mandarin | 0,8–1,4 dtk (tanpa kartu grafis) | [laporan](docs/bench/mt-local-m2m100-madlad-2026-12-12.md) |
+| MADLAD-400 3B di komputer ini (paket model) | 113/120 | sekitar 26 dari 48 yang sama, sekitar 10 di antaranya menambah isi yang tidak ada di aslinya | 2,6–4,4 dtk | sama |
+
+**Notulen setelah rapat** (transkrip yang sama: 7 menit, 36 segmen, 9 hal disisipkan)
+
+| Model | Hal ditemukan | Seberapa banyak yang dicatat | Waktu | Hasil lengkap |
+|---|---|---|---|---|
+| Groq `qwen/qwen3.8-27b` | 9/9 | 9 kejadian, 7 tugas (paling lengkap) | 132 dtk (dibatasi 8 kali di paket gratis) | [laporan](docs/bench/llm-groq-qwen3.8-27b-2026-12-12.md) |
+| Google `gemini-3.5-flash-lite` | 9/9 (di kelima percobaan) | 2–5 kejadian, 5–6 tugas | 5–6 dtk | [laporan](docs/bench/llm-gemini-3.5-flash-lite-2026-12-12.md) |
+| Groq `openai/gpt-oss-120b` | 9/9 | — | 135 dtk (dibatasi 7 kali di paket gratis) | [laporan](docs/bench/llm-groq-gpt-oss-120b-2026-12-10.md) |
+| `gemma-4-26b-a4b-it` lewat API Google | 9/9 | 7 kejadian, 6 tugas | 87 dtk | [laporan](docs/bench/llm-gemma-4-26b-google-2026-12-12.md) |
+| Groq `openai/gpt-oss-20b` | **2/9** | keputusan dan tugas kosong | — | [laporan](docs/bench/llm-groq-gpt-oss-20b-2026-12-10.md) |
+| `qwen3.8:27b` di server sendiri (penulis asli) | tidak kami uji | bawaan penulis asli: setelah koreksi transkrip 342 segmen, tingkat kesalahan karakter bahasa Inggris turun dari 9,67% ke 9,48% | — | `BENCHMARKS.md` penulis asli |
+
+**Catatan langsung** (Mandarin dan Indonesia, masing-masing 2 putaran): `gemini-3.5-flash-lite` 4/4 format benar, 1,0–1,4 dtk; Groq `qwen/qwen3.8-27b` 4/4, 1,6–4,4 dtk (kadang menulis aksara Mandarin sederhana; program mengubahnya ke tradisional); Groq `openai/gpt-oss-120b` 4/4, 3,4–4,1 dtk; Gemma 26B lewat API Google gagal keempatnya.
+
+**Yang terlihat dari angka**
+
+- **Pengenalan**: `gemini-3.5-transcribe-live` milik Google lebih akurat daripada Whisper large-v3-turbo di keenam bahasa, terutama Indonesia, Vietnam, dan Hindi. Jika suara tidak boleh keluar: di komputer dengan kartu grafis pakai Breeze ASR 25 untuk Mandarin dan large-v3-turbo untuk lainnya; tanpa kartu grafis hanya ada model small bawaan, yang banyak salah di luar Mandarin dan Inggris.
+- **Terjemahan**: pakai LLM. `gemini-3.5-flash-lite` cepat dan tidak pernah dibatasi; model terjemahan di komputer ini hanya memberi garis besar (MADLAD-400 juga mengarang isi).
+- **Notulen**: Qwen 27B paling lengkap; Flash-Lite jauh lebih cepat tetapi lebih ringkas. Untuk mendapat keduanya pakai “Google + Groq”.
+- **Tidak disarankan**: Gemma 26B lewat API Google untuk terjemahan (tidak ada satu kalimat pun yang bisa dipakai); GPT OSS 20B untuk notulen (2 dari 9 hal).
+- **Semua tetap di dalam** memerlukan server: `gemma4:26b` butuh sekitar 17 GB dan `qwen3.8:27b` sekitar 18 GB memori; kartu grafis laptop (kebanyakan 4–8 GB) tidak sanggup. Kami tidak punya mesin seperti itu, jadi angka pada baris itu adalah hasil ukur penulis asli.
+
+#### Pakai LLM lain untuk notulen
+
+Di blok “Server” halaman pengaturan IT, di bawah “Model notulen (ringkasan)”, ada kotak centang baru “**Pakai LLM lain untuk notulen**”. Centang, isi jenis, URL, dan kunci server itu, tekan “Uji server ini” (daftar pilihan “Model notulen (ringkasan)” lalu menampilkan model server itu), kemudian tekan “Simpan”.
+
+| Pekerjaan | Dikirim ke | Model |
+|---|---|---|
+| Terjemahan subtitle dan transkrip | server utama | Model terjemahan |
+| Terjemahkan ulang dan jelaskan dengan AI, perbaikan kata yang salah dengar | server utama | Model terjemahan |
+| Catatan langsung | server kedua | Model notulen (ringkasan) |
+| Notulen setelah rapat, koreksi transkrip rekaman | server kedua | Model notulen (ringkasan) |
+
+- **Tiap server memakai kuncinya sendiri**: kunci server utama tidak pernah dikirim ke server kedua, begitu juga sebaliknya. Jika URL server kedua diganti (host berbeda), kuncinya harus ditempel lagi; yang tersimpan tidak dipakai ulang.
+- **Jika server kedua tidak bisa dihubungi**: notulen dan koreksi transkrip kali itu dilewati (tidak dikirim ke server utama, yang kemungkinan besar tidak punya model itu); catatan langsung kembali ke server utama dengan model terjemahan.
+- **Tidak berlaku** di mode lokal, atau jika server kedua punya host dan port yang sama dengan server utama (penyimpanan ditolak; hapus centangnya dan cukup isi model lain di “Model notulen (ringkasan)”).
+- “Data dikirim ke mana” mencantumkan kedua server; jika salah satunya di luar perusahaan, ditandai keluar perusahaan.
+- “Pengaturan sekali klik” gateway AI grup menghapus centang ini (satu gateway sudah cukup).
+- Kolom konfigurasi (untuk debug): `sum_llm_url`, `sum_llm_api_style`, `sum_llm_api_key`, `pcg_simple.sum_llm_gateway`.
+- **Sejauh mana sudah diverifikasi** (2026-12-12): diuji dengan dua server simulasi untuk memastikan tiap permintaan dikirim ke server yang benar dengan kunci yang benar; halaman pengaturan IT diklik langsung di browser (Mandarin, Inggris, Indonesia, termasuk lebar ponsel); dijalankan dengan kunci asli sebagai “terjemahan Google + notulen Groq”: 36 permintaan semuanya membawa kunci servernya sendiri, 24 dari 24 kalimat diterjemahkan, catatan langsung benar 4 dari 4 kali, 9 hal yang disisipkan semuanya ditemukan di notulen ([hasil lengkap](docs/bench/llm-two-servers-google-groq-2026-12-12.md)). **Belum dicoba di komputer Windows sungguhan dalam rapat sebenarnya.**
+
 ## Instalasi offline di komputer karyawan (bisa tanpa internet atau server GPU)
 
 **Lihat [windows/README.md](windows/README.md)**: penginstal tunggal, secara bawaan mode lokal (CPU);
