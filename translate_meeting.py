@@ -7486,8 +7486,10 @@ def _llm_list_models(host, port, server_type):
             req = _llm_request(_llm_url(host, port, "/v1/models"))
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = json.loads(resp.read())
-                return [m["id"] for m in data.get("data", [])
-                        if m.get("owned_by") != "remote"]
+                # 集團版：Google Gemini 回的名稱前面帶 models/（models/gemini-3.5-flash-lite），設定裡填的沒有；
+                # 不拿掉的話「伺服器沒有這個模型」會成立，會議紀錄就被換成清單的第一個模型
+                return [m["id"][7:] if str(m["id"]).startswith("models/") else m["id"]
+                        for m in data.get("data", []) if m.get("owned_by") != "remote"]
     except Exception:
         pass
     return []
@@ -19467,6 +19469,27 @@ def _meeting_language_ok(segments):
     return True, ""
 
 
+def _pcg_json_close(text):
+    """集團版：模型回的 JSON 少了結尾的括號就補上；本來就讀得懂、或補了也讀不懂的，原樣回傳。
+    2026-12-12 用真的金鑰實測 Gemini 3.5 Flash-Lite：寫摘要那一次回 {"summary":"…" 就停了（少一個 }），
+    會議分析讀不懂，「重點摘要」就整段印出 {"summary":"…，還提醒「summary 在逐字稿裡找不到依據」"""
+    s = (text or "").strip()
+    if not s.startswith("{"):
+        return text
+    try:
+        json.loads(s)
+        return text
+    except ValueError:
+        pass
+    for tail in ("}", "]}", '"}'):
+        try:
+            json.loads(s + tail)
+            return s + tail
+        except ValueError:
+            continue
+    return text
+
+
 def _meeting_ask(model, host, port, server_type="ollama", timeout=_MEETING_TIMEOUT, cancelled=None):
     """回傳 ask(prompt) → 模型回覆文字（會議分析每一次呼叫模型都經過這裡）"""
     url = _llm_url(host, port, "/v1/chat/completions")
@@ -19503,7 +19526,7 @@ def _meeting_ask(model, host, port, server_type="ollama", timeout=_MEETING_TIMEO
         out = (res.get("choices") or [{}])[0].get("message", {}).get("content") or ""
         out = re.sub(r"<think>[\s\S]*?</think>", "", out)
         out = re.sub(r"<think>[\s\S]*", "", out)
-        return out.strip()
+        return _pcg_json_close(out.strip())         # 集團版：JSON 少了結尾的括號就補上
     ask.cut = 0
     return ask
 

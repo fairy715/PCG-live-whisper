@@ -31,6 +31,7 @@ class Fake(BaseHTTPRequestHandler):
     """cut_first=True：第一次請求回空答案、finish_reason=length（實測 GPT OSS 20B 的樣子），之後正常"""
     cut_first = False
     always_cut = False
+    no_brace = False          # 回答少了結尾的 }（2026-12-12 實測 Gemini 3.5 Flash-Lite 寫摘要時的樣子）
     seen = []
 
     def log_message(self, *a):
@@ -42,6 +43,11 @@ class Fake(BaseHTTPRequestHandler):
         cut = Fake.always_cut or (Fake.cut_first and len(Fake.seen) == 1)
         text = "" if cut else '{"summary":"談了出貨。","topics":[],"decisions":[],"todos":[]}'
         finish = "length" if cut else "stop"
+        if Fake.no_brace:
+            prompt = body["messages"][-1]["content"]
+            text = ('{"summary":"決定膠水溫度固定在一百六十度。"' if '{"summary"' in prompt else
+                    '{"decisions":[{"text":"膠水溫度固定在一百六十度，每兩個小時量一次，記錄在表單上","segment_ids":[5]}],'
+                    '"actions":[],"risks":[],"open_questions":[]}' if "decisions" in prompt else "{}")
         if body.get("stream"):
             chunks = [{"choices": [{"delta": {"content": text}, "finish_reason": None}]}] if text else []
             chunks.append({"choices": [{"delta": {}, "finish_reason": finish}]})
@@ -74,7 +80,7 @@ class Cut(unittest.TestCase):
         os.environ.pop("JTLW_LLM_API_STYLE", None)
 
     def setUp(self):
-        Fake.cut_first = Fake.always_cut = False
+        Fake.cut_first = Fake.always_cut = Fake.no_brace = False
         Fake.seen = []
 
     def _analyse(self):
@@ -99,6 +105,25 @@ class Cut(unittest.TestCase):
         self.assertEqual(pub["llm_cut"], 0)
         self.assertNotIn("可能不完整", t.meeting_summary_markdown(pub, segs, measured))
         self.assertNotIn("可能不完整", t._meeting_html_body(pub, segs, measured))
+
+    def test_json_missing_its_closing_brace_is_still_read(self):
+        """模型的 JSON 少了結尾的括號：補上再讀，不要把 {"summary":"… 原樣印在重點摘要裡"""
+        f = t._pcg_json_close
+        self.assertEqual(f('{"summary":"談了出貨。"'), '{"summary":"談了出貨。"}')
+        self.assertEqual(f('{"items":[{"a":1}'), '{"items":[{"a":1}]}')
+        self.assertEqual(f('{"summary":"談了出貨'), '{"summary":"談了出貨"}')
+        for same in ('{"summary":"好"}', "", "不是 JSON", '{"a":1} 後面還有字', '```json\n{"a":1}\n```', '{"a":[1,{"b":'):
+            self.assertEqual(f(same), same)
+        Fake.no_brace = True
+        pub, segs, measured = self._analyse()
+        asked = [b for b in Fake.seen if '{"summary"' in b["messages"][-1]["content"]]
+        if not asked:                                   # 這份假答案沒有讓分析走到寫摘要那一步：測試本身要修
+            self.fail("沒有送出寫摘要的請求：" + json.dumps(pub.get("items"), ensure_ascii=False)[:300])
+        self.assertEqual(pub["summary"]["text"], "決定膠水溫度固定在一百六十度。")
+        self.assertNotIn("summary", pub["summary"].get("unsupported") or [])
+        md = t.meeting_summary_markdown(pub, segs, measured)
+        self.assertNotIn('{"summary"', md)
+        self.assertEqual(pub["llm_cut"], 0)
 
     def test_old_results_without_the_count_still_render(self):
         pub, segs, measured = self._analyse()

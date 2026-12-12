@@ -2072,7 +2072,9 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 base = parse_llm(raw, keep_v1=True)[0]
 
             def ids(d):
-                return [m.get("id") for m in (d.get("data") or []) if isinstance(m, dict) and m.get("id")]
+                # Google Gemini 的名稱前面帶 models/：拿掉，和設定裡填的、主程式查到的寫法一致（2026-12-12）
+                got = [str(m.get("id")) for m in (d.get("data") or []) if isinstance(m, dict) and m.get("id")]
+                return [x[len("models/"):] if x.startswith("models/") else x for x in got]
             tries = ([("Open WebUI", "/api/models")] if style == "openwebui" else
                      [("公司內部的 AI 閘道" if body.get("llm_gateway") else "外部 AI 服務", "/models")] if style == "openai" else
                      [("Ollama", "/api/tags"), ("OpenAI 相容", "/v1/models"), ("Open WebUI", "/api/models")])

@@ -242,5 +242,33 @@ class Product(unittest.TestCase):
             t._pcg_tr_note["tr"], t._detect_llm_server = keep[2], keep[3]
 
 
+
+class GoogleModelNames(unittest.TestCase):
+    """Google Gemini 回的模型名稱前面帶 models/：主程式查清單時拿掉（2026-12-12）。
+    不拿掉的話，設定裡的 gemini-3.5-flash-lite 會被當成「伺服器沒有」，會議紀錄就換成清單的第一個模型"""
+
+    def test_listed_without_prefix_and_summary_model_is_kept(self):
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = json.dumps({"data": [{"id": "models/antigravity-preview-05-2026"},
+                                            {"id": "models/gemini-3.5-flash-lite"}, {"id": "openai/gpt-oss-120b"}]}).encode()
+                self.send_response(200 if self.path.endswith("/models") else 404)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            names = t._llm_list_models("127.0.0.1", srv.server_address[1], "openai")
+            self.assertEqual(names, ["antigravity-preview-05-2026", "gemini-3.5-flash-lite", "openai/gpt-oss-120b"])
+            self.assertEqual(t._resolve_summary_model("gemini-3.5-flash-lite", "127.0.0.1", srv.server_address[1], "openai"),
+                             "gemini-3.5-flash-lite")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 if __name__ == "__main__":
     unittest.main()

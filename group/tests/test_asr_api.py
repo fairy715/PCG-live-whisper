@@ -474,6 +474,11 @@ class Routes(unittest.TestCase):
                     "https://generativelanguage.googleapis.com/v1beta/openai", "https://openrouter.ai/api/v1",
                     "https://api.groq.com/openai/v1"):
             self.assertEqual(box.count(f'data-u="{url}"'), 1, url)
+        # Google Gemini 順便帶入實測過的模型（使用者 2026-12-12 交代）；別家沒有實測過的不帶
+        self.assertEqual(box.count("data-model="), 1)
+        self.assertIn('data-u="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-3.5-flash-lite"', box)
+        self.assertIn("$('llmModel').value=b.dataset.model||'';$('sumModel').value=b.dataset.model||''", admin)
+        self.assertTrue((ROOT / "group" / "docs" / "bench" / "llm-gemini-3.5-flash-lite-2026-12-12.md").is_file())
 
     def test_connection_test_lists_the_servers_models_so_it_can_pick_one(self):
         """r36：測試連線順便回伺服器上的模型；模型沒填、預設名稱這台也沒有時，不亂試，請 IT 先選一個"""

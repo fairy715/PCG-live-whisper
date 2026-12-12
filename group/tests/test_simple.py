@@ -1146,6 +1146,8 @@ class AdminPage(SimpleFlow):
             def do_GET(self):
                 if str(self.headers.get("User-Agent") or "").startswith("Python-urllib"):
                     body, code = b"error code: 1010", 403            # Cloudflare 擋 Python 預設的 User-Agent（Groq 就是這樣）
+                elif self.path == "/google/models":                  # Google Gemini：名稱前面帶 models/
+                    body, code = json.dumps({"data": [{"id": "models/gemini-3.5-flash-lite"}, {"id": "models/aqa"}]}).encode(), 200
                 elif self.path != "/api/models":
                     body, code = b"<html>Open WebUI</html>", 200     # 前端頁面（SPA）
                 elif self.headers.get("Authorization") != "Bearer sk-good":
@@ -1176,6 +1178,10 @@ class AdminPage(SimpleFlow):
             r = self.post("/api/simple/admin/test", {"llm_url": url + "/api", "llm_api_style": "openai",
                                                       "llm_api_key": "sk-good"}, "itpass1").json()
             self.assertEqual((r["llm"]["ok"], r["llm"]["style"], r["llm"]["models"]), (True, "openai", ["luna", "deepseek-pro"]))
+            # Google Gemini 的 models/ 前綴拿掉：設定頁帶入的 gemini-3.5-flash-lite 才不會被說「不在清單裡」
+            r = self.post("/api/simple/admin/test", {"llm_url": url + "/google", "llm_api_style": "openai",
+                                                      "llm_api_key": "sk-good"}, "itpass1").json()
+            self.assertEqual(r["llm"]["models"], ["gemini-3.5-flash-lite", "aqa"])
         finally:
             srv.shutdown()
 

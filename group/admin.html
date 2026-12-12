@@ -142,7 +142,7 @@ h3.sub{font-size:14px;margin:18px 0 6px;color:var(--dim);font-weight:600}h3.sub:
       <div class="presets" id="presets" hidden>
         <button type="button" class="chip" data-u="https://api.openai.com/v1">OpenAI</button>
         <button type="button" class="chip" data-u="https://api.deepseek.com/v1">DeepSeek</button>
-        <button type="button" class="chip" data-u="https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini</button>
+        <button type="button" class="chip" data-u="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-3.5-flash-lite">Google Gemini</button>
         <button type="button" class="chip" data-u="https://openrouter.ai/api/v1">OpenRouter</button>
         <button type="button" class="chip" data-u="https://api.groq.com/openai/v1">Groq</button>
       </div>
@@ -783,7 +783,8 @@ async function gwApply(){
   say(okL&&okA?'ok':'err',okL&&okA?t('gw_ok'):t('gw_part',{a:t(okL?'gw_pass':'gw_bad'),b:t(okA?'gw_pass':'gw_bad')}));
 }
 $('gwGo').onclick=gwApply;$('gwKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gwApply()}});
-document.querySelectorAll('#presets .chip').forEach(b=>b.onclick=()=>{$('llmUrl').value=b.dataset.u;$('llmModel').value='';$('sumModel').value=''});
+/* 有實測過的那一家順便帶入模型（Google Gemini：2026-12-12 實測 gemini-3.5-flash-lite，見 docs/bench）；會議紀錄模型也要填，留空的話主程式會去找這台伺服器沒有的預設模型 */
+document.querySelectorAll('#presets .chip').forEach(b=>b.onclick=()=>{$('llmUrl').value=b.dataset.u;$('llmModel').value=b.dataset.model||'';$('sumModel').value=b.dataset.model||''});
 function modeVis(){
   const server=document.querySelector('input[name=backend]:checked')?.value==='server';
   const gpu=!!$('gpuHost').value.trim();
