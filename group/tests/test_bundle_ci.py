@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "group" / "windows"))
 
 import bundle_ci  # noqa: E402
+import hf_dedup  # noqa: E402
 
 LATEST = bundle_ci.bb.FFMPEG_URL
 
@@ -207,6 +208,70 @@ class OneCopyOfTheSpeechModel(unittest.TestCase):
             os.environ.pop("HF_HUB_DISABLE_SHARED_BLOBS", None)
             if env is not None:
                 os.environ["HF_HUB_DISABLE_SHARED_BLOBS"] = env
+
+    def test_kept_when_the_model_has_no_other_copy(self):
+        """已安裝的電腦上：blobs 裡的檔案在別處找不到一樣大小的，就不是「多的一份」，不能刪"""
+        with tempfile.TemporaryDirectory() as d:
+            c = self.cache(d)
+            bundle_ci.bb.materialize_hf_cache(c)
+            (c / "blobs" / "42" / ("ab" * 32)).write_bytes(b"x" * 999)
+            self.assertEqual(self.quiet(hf_dedup.drop_shared_blobs, c), 0)
+            self.assertTrue((c / "blobs" / "42" / "429f").is_file())
+
+    def test_real_names_on_an_installed_pc(self):
+        """0.11.0 裝好的樣子（robocopy 複製過去，都是實體檔案）：小更新包跑完只剩 snapshots 那一份"""
+        with tempfile.TemporaryDirectory() as d:
+            c = Path(d) / "hf_cache"
+            snap = c / "models--Systran--faster-whisper-small" / "snapshots" / "536b0662"
+            snap.mkdir(parents=True)
+            (snap / "model.bin").write_bytes(b"m" * 5000)
+            (snap / "config.json").write_text("{}")
+            (c / "blobs" / "42").mkdir(parents=True)
+            blob = "429ffc84492c1122da005d7274fc397bf142fe12066eb7e4612dc25c579db2ea"
+            (c / "blobs" / "42" / blob).write_bytes(b"m" * 5000)
+            (c / "blobs" / "42" / (blob + ".refs")).write_text("models--Systran--faster-whisper-small/blobs/x")
+            (c / "blobs" / ".huggingface-shared-blobs").write_text("1")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(hf_dedup.main([str(c)]), 0)
+                self.assertEqual(hf_dedup.main([str(c)]), 0)        # 再跑一次（下一版的小更新包）也沒事
+                self.assertEqual(hf_dedup.main([str(Path(d) / "nope")]), 0)
+            self.assertIn("已刪除", out.getvalue())
+            self.assertFalse((c / "blobs").exists())
+            self.assertEqual((snap / "model.bin").read_bytes(), b"m" * 5000)
+
+    def test_a_failure_never_stops_the_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = self.cache(d)
+            bundle_ci.bb.materialize_hf_cache(c)
+            keep = hf_dedup.shutil.rmtree
+            hf_dedup.shutil.rmtree = lambda p: (_ for _ in ()).throw(PermissionError("檔案使用中"))
+            try:
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(hf_dedup.main([str(c)]), 0)
+            finally:
+                hf_dedup.shutil.rmtree = keep
+            self.assertIn("刪不掉", out.getvalue())
+            self.assertEqual((c / self.SNAP / "model.bin").read_bytes(), b"m" * 4096)
+
+    def test_the_update_and_the_installer_clean_up_before_the_self_check(self):
+        win = ROOT / "group" / "windows"
+        for name in ("pcg-update.ps1", "pcg-install.ps1"):
+            raw = (win / name).read_bytes()
+            self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), name)      # PowerShell 5.1 沒有 BOM 會把中文讀壞
+            src = raw.decode("utf-8-sig")
+            self.assertEqual(src.count("hf_dedup.py"), 2 if name == "pcg-update.ps1" else 1, name)
+            call = src.index('group\\windows\\hf_dedup.py")')
+            self.assertLess(call, src.index('group\\windows\\selftest.py")'), name)
+            self.assertLess(src.index("PYTHONUTF8"), call, name)
+        up = (win / "pcg-update.ps1").read_bytes()
+        self.assertEqual(up.count(b"\n"), up.count(b"\r\n"))              # 原本就是 CRLF，不要混用
+        # hf_dedup.py 要跟著程式一起裝進去（安裝檔的 Excludes 沒有排除它）
+        ex = [ln for ln in (win / "PCG-Setup.iss").read_text(encoding="utf-8-sig").splitlines()
+              if ln.startswith('Source: "..\\..\\*"')][0]
+        self.assertNotIn("hf_dedup", ex)
+        self.assertNotIn("\\group\\windows\\*", ex)
 
     def test_build_bundle_itself_is_not_changed(self):
         """改了 build_bundle.py，已安裝的電腦就不能用小更新包：這次的修正只能在 bundle_ci.py"""

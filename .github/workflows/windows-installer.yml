@@ -119,6 +119,34 @@ jobs:
           & "$env:APP\python\python.exe" "$env:APP\group\windows\selftest.py"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: 小更新包的整理（模擬 0.11.0 以前裝的電腦：語音模型多一份，更新後要刪掉、模型還能用）
+        shell: pwsh
+        run: |
+          $cache = "$env:APP\hf_cache"
+          if (Test-Path "$cache\blobs") { throw "新做的資源包還有 hf_cache\blobs：語音模型又是兩份（看 group/windows/bundle_ci.py 開頭）" }
+          $model = Get-ChildItem "$cache\models--Systran--faster-whisper-small\snapshots" -Recurse -Filter model.bin | Select-Object -First 1
+          if (-not $model) { throw "找不到語音模型 model.bin" }
+          $size = $model.Length
+          # 照 0.11.0 裝好的樣子放回多的那一份
+          $blob = "429ffc84492c1122da005d7274fc397bf142fe12066eb7e4612dc25c579db2ea"
+          New-Item -ItemType Directory -Force "$cache\blobs\42" | Out-Null
+          Copy-Item $model.FullName "$cache\blobs\42\$blob"
+          Set-Content "$cache\blobs\42\$blob.refs" "models--Systran--faster-whisper-small/blobs/x"
+          Set-Content "$cache\blobs\.huggingface-shared-blobs" "1"
+          # 跟小更新包一樣用 Windows 內建的 PowerShell 5.1 跑
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:APP\group\windows\pcg-update.ps1" -AppDir "$env:APP"
+          $rc = $LASTEXITCODE
+          $log = "$env:APP\group_data\update.log"
+          Get-Content $log -Encoding utf8 | Select-Object -Last 15
+          if ($rc -ne 0) { throw "pcg-update.ps1 結束代碼 $rc" }
+          if (Test-Path "$cache\blobs") { throw "多的一份語音模型沒有刪掉" }
+          if (-not (Select-String -Path $log -Pattern '已刪除' -Encoding utf8 -Quiet)) { throw "update.log 沒有記到已刪除" }
+          if (-not (Select-String -Path $log -Pattern '更新完成' -Encoding utf8 -Quiet)) { throw "刪掉之後自我檢查沒有通過" }
+          $after = Get-Item $model.FullName
+          if ($after.Length -ne $size) { throw "程式用的那一份語音模型被動到了" }
+          Write-Host "多的一份（$([math]::Round($size / 1MB)) MB）已刪除，程式用的那一份還在，自我檢查通過"
+          $global:LASTEXITCODE = 0
+
       - name: 語音端到端（Windows 語音合成 → 辨識 → 翻成印尼文）
         timeout-minutes: 15
         shell: pwsh

@@ -3,7 +3,8 @@
     PCG 集團版：小更新包裝完後的整理與自我檢查（由 PCG-Update-*.exe 呼叫）
 .DESCRIPTION
     小更新包只換程式檔；執行環境（python）、模型（models、hf_cache）、ffmpeg（tools）沿用完整安裝時裝好的。
-    這支只清掉舊版的編譯快取，再跑一次自我檢查，結果寫在 group_data\update.log。不連網、不需要系統管理員。
+    這支只清掉舊版的編譯快取、刪掉 0.11.0 以前多裝的一份語音辨識模型（hf_cache\blobs，約 460 MB），
+    再跑一次自我檢查，結果寫在 group_data\update.log。不連網、不需要系統管理員。
 #>
 param([Parameter(Mandatory = $true)][string]$AppDir)
 $ErrorActionPreference = "Stop"
@@ -36,6 +37,15 @@ $env:HF_HUB_CACHE = Join-Path $AppDir "hf_cache"
 $env:HF_HUB_OFFLINE = "1"
 $env:PYTHONUTF8 = "1"
 $env:PATH = (Join-Path $AppDir "tools\ffmpeg\bin") + ";" + $env:PATH
+
+# 0.11.0 以前的完整安裝檔把語音辨識模型裝了兩份；程式只讀 snapshots 裡那一份，多的（hf_cache\blobs）刪掉。
+# 條件不符或刪不掉都只記一行、不算錯誤（hf_dedup.py）；刪完才跑自我檢查，模型讀不到會在下面被擋下來
+Log "整理語音辨識模型..."
+$old = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& $py (Join-Path $AppDir "group\windows\hf_dedup.py") (Join-Path $AppDir "hf_cache") 2>&1 | ForEach-Object { "$_" } | Out-File -Append -Encoding UTF8 $log
+$global:LASTEXITCODE = 0
+$ErrorActionPreference = $old
 
 Log "自我檢查..."
 $old = $ErrorActionPreference

@@ -16,13 +16,13 @@
 build_bundle.py 把 snapshots 裡的捷徑換成實體檔案之後，只會刪舊位置 models--*/blobs，共用的那一份留著。
 這裡：
   4. 下載前設 HF_HUB_DISABLE_SHARED_BLOBS=1（用回舊的放法，build_bundle.py 本來就會清乾淨）
-  5. 寫 manifest.json 之前再檢查一次：hf_cache/blobs 還在、而且已經沒有捷徑指向它，就刪掉
+  5. 寫 manifest.json 之前再檢查一次：hf_cache/blobs 還在、而且已經沒有捷徑指向它，就刪掉（hf_dedup.py；
+     小更新包與完整安裝也用同一支，把已安裝電腦上多的那一份刪掉）
 程式載入模型只看 refs 與 snapshots（跟以前一樣），不受影響。
 """
 import json
 import os
 import re
-import shutil
 import sys
 import time
 import urllib.error
@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_bundle as bb  # noqa: E402
+from hf_dedup import drop_shared_blobs  # noqa: E402
 
 BTBN_API = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=10"
 REPO = os.environ.get("GITHUB_REPOSITORY") or "fairy715/PCG-live-whisper"
@@ -126,23 +127,6 @@ def download(url, dest, sleep=time.sleep, fallbacks=ffmpeg_fallbacks, mirror_has
             urls += more[:3]
         i += 1
     raise last
-
-
-def drop_shared_blobs(cache):
-    """hf_cache/blobs（huggingface_hub 的共用 blobs）沒有人用了就刪掉，回傳省下的位元組數。
-    models--* 底下還有捷徑（symlink）時不刪：那代表 snapshots 還靠它，刪了模型會讀不到"""
-    cache = Path(cache)
-    store = cache / "blobs"
-    if not store.is_dir():
-        return 0
-    for p in cache.glob("models--*/**/*"):
-        if p.is_symlink():
-            print(f"   [注意] {p.relative_to(cache)} 還是捷徑，hf_cache/blobs 先留著", flush=True)
-            return 0
-    size = sum(f.stat().st_size for f in store.rglob("*") if f.is_file())
-    shutil.rmtree(store)
-    print(f"   hf_cache/blobs 是多的一份（{size / 1048576:.0f} MB），已刪除", flush=True)
-    return size
 
 
 def write_manifest(out, models):

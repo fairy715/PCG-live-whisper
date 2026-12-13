@@ -154,6 +154,8 @@ Log "複製模型與工具..."
 Set-Progress 3
 Copy-Tree (Join-Path $Bundle "models") (Join-Path $AppDir "models")
 Copy-Tree (Join-Path $Bundle "hf_cache") (Join-Path $AppDir "hf_cache")
+# 蓋掉 0.11.0 以前的版本時，舊版多裝的一份語音辨識模型（hf_cache\blobs）還在：刪掉（刪不掉不算錯誤）
+$null = Invoke-Py @((Join-Path $AppDir "group\windows\hf_dedup.py"), (Join-Path $AppDir "hf_cache"))
 Copy-Tree (Join-Path $Bundle "tools") (Join-Path $AppDir "tools")
 
 # 5. 設定檔：沒有才建立；已經有的（重新安裝、更新）保留 IT 的設定
