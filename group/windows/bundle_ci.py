@@ -10,10 +10,19 @@
   3. BtbN 的「latest」也不能用時，用 GitHub API 找 BtbN 最近幾次自動建置裡同一種檔案
      （master、win64、LGPL、shared），一樣是 LGPL 版
 不直接改 build_bundle.py：它的內容（指紋）決定已裝的電腦能不能用小更新包，改了就要全部重裝完整安裝檔。
+
+2026-12-13：語音辨識模型在資源包裡有兩份（hf_cache 925 MB，應該是一半），完整安裝檔離 GitHub 的 2 GB
+上限只剩 36 MB。原因：新版 huggingface_hub 把大檔案另外放在整個快取共用的 hf_cache/blobs/（「shared blobs」），
+build_bundle.py 把 snapshots 裡的捷徑換成實體檔案之後，只會刪舊位置 models--*/blobs，共用的那一份留著。
+這裡：
+  4. 下載前設 HF_HUB_DISABLE_SHARED_BLOBS=1（用回舊的放法，build_bundle.py 本來就會清乾淨）
+  5. 寫 manifest.json 之前再檢查一次：hf_cache/blobs 還在、而且已經沒有捷徑指向它，就刪掉
+程式載入模型只看 refs 與 snapshots（跟以前一樣），不受影響。
 """
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.error
@@ -29,6 +38,7 @@ MIRROR = f"https://github.com/{REPO}/releases/download/deps-ffmpeg/ffmpeg-master
 FFMPEG_ASSET = re.compile(r"^ffmpeg-(?:master-latest|N-[\w.-]+)-win64-lgpl-shared\.zip$")
 WAITS = (15, 45)
 _orig_download = bb.download
+_orig_manifest = bb.write_manifest
 
 
 def _api_json(url):
@@ -118,8 +128,32 @@ def download(url, dest, sleep=time.sleep, fallbacks=ffmpeg_fallbacks, mirror_has
     raise last
 
 
+def drop_shared_blobs(cache):
+    """hf_cache/blobs（huggingface_hub 的共用 blobs）沒有人用了就刪掉，回傳省下的位元組數。
+    models--* 底下還有捷徑（symlink）時不刪：那代表 snapshots 還靠它，刪了模型會讀不到"""
+    cache = Path(cache)
+    store = cache / "blobs"
+    if not store.is_dir():
+        return 0
+    for p in cache.glob("models--*/**/*"):
+        if p.is_symlink():
+            print(f"   [注意] {p.relative_to(cache)} 還是捷徑，hf_cache/blobs 先留著", flush=True)
+            return 0
+    size = sum(f.stat().st_size for f in store.rglob("*") if f.is_file())
+    shutil.rmtree(store)
+    print(f"   hf_cache/blobs 是多的一份（{size / 1048576:.0f} MB），已刪除", flush=True)
+    return size
+
+
+def write_manifest(out, models):
+    drop_shared_blobs(Path(out) / "hf_cache")
+    return _orig_manifest(out, models)
+
+
 def main(argv=None):
+    os.environ["HF_HUB_DISABLE_SHARED_BLOBS"] = "1"
     bb.download = download
+    bb.write_manifest = write_manifest
     sys.argv = ["build_bundle.py"] + list(sys.argv[1:] if argv is None else argv)
     bb.main()
 

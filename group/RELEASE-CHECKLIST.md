@@ -32,5 +32,5 @@
 - 觸發 `release.yml`（`version=<這次的版本號>`、`models=small`）。版本號要等於 whats-new.json 的 `release`；流程一開始會檢查寫法、有沒有發布過、有沒有比上一版新，不對就停
 - 發布說明範本 `group/windows/release-notes.md` 裡「還在用 r38 或更舊版本的電腦」那一段要留著：那些電腦認不得新的版本號，看不到更新提示
 - 發布後確認：發布頁有完整安裝檔、小更新包、`.sha256`、`whats-new.json`；記錄裡自我檢查全部通過、小更新包與共用資料夾一鍵更新「全部完成」
-- 看記錄裡「離 2 GB 上限還有 N MB」（GitHub 單檔上限 2 GB，超過會發布失敗）：少於 25 MB 會出現警告，要告訴使用者並先減少安裝檔的內容。`group/docs`（宣傳影片、截圖）已經不放進安裝檔（`PCG-Setup.iss` 的 Excludes）；新增只給 GitHub 看的大檔案也要放在被排除的資料夾
+- 看記錄裡「離 2 GB 上限還有 N MB」（GitHub 單檔上限 2 GB，超過會發布失敗）：少於 25 MB 會出現警告，要告訴使用者並先減少安裝檔的內容。`group/docs`（宣傳影片、截圖）已經不放進安裝檔（`PCG-Setup.iss` 的 Excludes）；新增只給 GitHub 看的大檔案也要放在被排除的資料夾。同一段記錄裡資源包各資料夾的大小也看一下：`hf_cache`（語音辨識模型 small）應該是 460 MB 左右，變成 925 MB 就是模型又被放了兩份（2026-12-13 查到的原因與處理寫在 `group/windows/bundle_ci.py` 開頭）
 - 告訴使用者：這版內容、CI 驗證到哪裡、哪些要在實機測

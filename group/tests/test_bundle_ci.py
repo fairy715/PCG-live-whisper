@@ -1,9 +1,14 @@
-"""集團版：CI 製作資源包時的下載重試與 ffmpeg 備援（group/windows/bundle_ci.py）。
+"""集團版：CI 製作資源包時的下載重試、ffmpeg 備援、語音模型只留一份（group/windows/bundle_ci.py）。
 
 執行（在專案根目錄）：
     python3 -m unittest group/tests/test_bundle_ci.py -v
 """
+import contextlib
+import io
+import json
+import os
 import sys
+import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
@@ -125,6 +130,91 @@ class Fallbacks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneCopyOfTheSpeechModel(unittest.TestCase):
+    """2026-12-13：新版 huggingface_hub 的共用 blobs（hf_cache/blobs）讓語音模型在安裝檔裡變兩份（多約 460 MB）"""
+    SNAP = "models--Systran--faster-whisper-small/snapshots/536b"
+
+    def cache(self, root, shared=True):
+        """照 huggingface_hub 2.7 在支援捷徑的電腦上的放法：snapshots → models--*/blobs → hf_cache/blobs"""
+        c = Path(root) / "hf_cache"
+        repo = c / "models--Systran--faster-whisper-small"
+        (repo / "snapshots" / "536b").mkdir(parents=True)
+        (repo / "blobs").mkdir()
+        (repo / "refs").mkdir()
+        (repo / "refs" / "main").write_text("536b")
+        if shared:
+            (c / "blobs" / "42").mkdir(parents=True)
+            (c / "blobs" / ".huggingface-shared-blobs").write_text("1")
+            real = c / "blobs" / "42" / "429f"
+            (c / "blobs" / "42" / "429f.refs").write_text("x")
+            real.write_bytes(b"m" * 4096)
+            os.symlink(os.path.relpath(real, repo / "blobs"), repo / "blobs" / "etag")
+        else:
+            (repo / "blobs" / "etag").write_bytes(b"m" * 4096)
+        os.symlink("../../blobs/etag", repo / "snapshots" / "536b" / "model.bin")
+        return c
+
+    def quiet(self, fn, *a):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return fn(*a)
+
+    def test_the_extra_copy_is_removed_and_the_model_stays(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = self.cache(d)
+            bundle_ci.bb.materialize_hf_cache(c)        # build_bundle.py 做完：模型兩份
+            self.assertTrue((c / "blobs" / "42" / "429f").is_file())
+            freed = self.quiet(bundle_ci.drop_shared_blobs, c)
+            self.assertGreaterEqual(freed, 4096)
+            self.assertFalse((c / "blobs").exists())
+            model = c / self.SNAP / "model.bin"
+            self.assertFalse(model.is_symlink())
+            self.assertEqual(model.read_bytes(), b"m" * 4096)
+            self.assertEqual((c / "models--Systran--faster-whisper-small" / "refs" / "main").read_text(), "536b")
+
+    def test_kept_while_something_still_points_at_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = self.cache(d)                           # 還沒換成實體檔案：刪了模型就讀不到
+            self.assertEqual(self.quiet(bundle_ci.drop_shared_blobs, c), 0)
+            self.assertEqual((c / self.SNAP / "model.bin").read_bytes(), b"m" * 4096)
+
+    def test_nothing_to_do_with_the_old_layout_or_without_a_cache(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(bundle_ci.drop_shared_blobs(Path(d) / "hf_cache"), 0)
+            c = self.cache(d, shared=False)
+            bundle_ci.bb.materialize_hf_cache(c)
+            self.assertEqual(bundle_ci.drop_shared_blobs(c), 0)
+            self.assertEqual((c / self.SNAP / "model.bin").read_bytes(), b"m" * 4096)
+
+    def test_the_bundle_list_has_one_copy_and_downloads_use_the_old_layout(self):
+        keep = {k: getattr(bundle_ci.bb, k) for k in ("download", "write_manifest")}
+        env = os.environ.pop("HF_HUB_DISABLE_SHARED_BLOBS", None)
+        argv = sys.argv
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                c = self.cache(d)
+                bundle_ci.bb.materialize_hf_cache(c)
+                self.quiet(bundle_ci.main, ["--out", d, "--skip", "python,wheels,whisper,m2m,moonshine,ffmpeg"])
+                self.assertEqual(os.environ.get("HF_HUB_DISABLE_SHARED_BLOBS"), "1")
+                files = json.loads((Path(d) / "manifest.json").read_text(encoding="utf-8"))["files"]
+                self.assertIn("hf_cache/" + self.SNAP + "/model.bin", files)
+                self.assertEqual([f for f in files if f.startswith("hf_cache/blobs/")], [])
+        finally:
+            sys.argv = argv
+            for k, v in keep.items():
+                setattr(bundle_ci.bb, k, v)
+            os.environ.pop("HF_HUB_DISABLE_SHARED_BLOBS", None)
+            if env is not None:
+                os.environ["HF_HUB_DISABLE_SHARED_BLOBS"] = env
+
+    def test_build_bundle_itself_is_not_changed(self):
+        """改了 build_bundle.py，已安裝的電腦就不能用小更新包：這次的修正只能在 bundle_ci.py"""
+        src = (ROOT / "group" / "windows" / "build_bundle.py").read_text(encoding="utf-8")
+        self.assertNotIn("SHARED_BLOBS", src)
+        for wf in ("release.yml", "windows-installer.yml"):
+            self.assertIn("python group/windows/bundle_ci.py --out dist/PCG-offline",
+                          (ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8"))
 
 
 class WizardLanguages(unittest.TestCase):
