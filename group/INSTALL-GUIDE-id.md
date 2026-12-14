@@ -13,7 +13,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 ## 1. Unduh
 
 1. Buka halaman rilis: https://github.com/fairy715/PCG-live-whisper/releases/latest
-2. Di bagian "Assets" di bawah halaman, klik `PCG-Meeting-Translator-Setup-<versi>.exe` (sekitar 1,8 GB).
+2. Di bagian "Assets" di bawah halaman, klik `PCG-Meeting-Translator-Setup-<versi>.exe` (sekitar 1,6 GB).
    * Jika browser memperingatkan bahwa file ini "tidak umum diunduh", pilih "Simpan" / "Keep" (Edge: klik "…" → "Simpan").
    * Filenya besar: IT juga bisa menaruhnya di folder bersama atau Google Drive untuk Anda.
 

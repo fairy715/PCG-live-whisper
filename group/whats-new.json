@@ -1,34 +1,29 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的版本號（0.9.0 起寫整個版本號，例如 0.9.0；r39 以前寫 rN），發布流程才會附上；每次發布前更新這個檔",
- "release": "0.11.0",
+ "release": "0.11.1",
  "zh": [
-  "中文的即時紀要不再夾雜簡體字：一律顯示台灣繁體",
-  "給 IT：設定頁多了「組合方案」，五種實測過的搭配按一下就填好網址和模型（金鑰要自己貼）",
-  "給 IT：會議紀錄可以另外用一台大模型，例如翻譯用 Google、會議紀錄用 Groq；兩台各用各的金鑰",
-  "你的操作方式和畫面都沒有變"
+  "這一版只整理安裝內容，沒有新功能：操作方式和畫面都沒有變",
+  "更新時會刪掉以前多裝的一份語音辨識模型，這台電腦會多出約 460 MB 的硬碟空間",
+  "給 IT：完整安裝檔小了約 400 MB（同一個語音辨識模型以前放了兩份）"
  ],
  "en": [
-  "Live notes in Chinese no longer mix in Simplified characters: they are always shown in Traditional Chinese",
-  "For IT: the settings page has a new “Setups” card; one click fills in the URLs and models of five measured combinations (paste the keys yourself)",
-  "For IT: minutes can use a separate LLM, for example Google for translation and Groq for minutes; each server uses its own key",
-  "How you use the app and what the screens look like have not changed"
+  "This version only tidies up what is installed; there are no new features, and how you use the app and what the screens look like have not changed",
+  "The update removes an extra copy of the speech recognition model that earlier versions installed, freeing about 460 MB of disk space on this computer",
+  "For IT: the full installer is about 400 MB smaller (the same speech recognition model used to be included twice)"
  ],
  "id": [
-  "Catatan langsung berbahasa Mandarin tidak lagi bercampur aksara sederhana: selalu ditampilkan dalam aksara tradisional",
-  "Untuk IT: halaman pengaturan punya kartu baru “Paket pengaturan”; sekali klik mengisi URL dan model dari lima kombinasi yang sudah diuji (kunci ditempel sendiri)",
-  "Untuk IT: notulen bisa memakai LLM lain, misalnya Google untuk terjemahan dan Groq untuk notulen; tiap server memakai kuncinya sendiri",
-  "Cara pakai dan tampilan layar tidak berubah"
+  "Versi ini hanya merapikan isi instalasi; tidak ada fitur baru, cara pakai dan tampilan layar tidak berubah",
+  "Pembaruan menghapus salinan ganda model pengenalan suara yang dipasang versi sebelumnya, sehingga komputer ini mendapat sekitar 460 MB ruang disk",
+  "Untuk IT: pemasang lengkap lebih kecil sekitar 400 MB (model pengenalan suara yang sama dulu disertakan dua kali)"
  ],
  "vi": [
-  "Ghi chú trực tiếp bằng tiếng Trung không còn lẫn chữ giản thể: luôn hiển thị chữ phồn thể",
-  "Dành cho IT: trang cài đặt có thêm thẻ “Setups”; bấm một lần là điền sẵn URL và mô hình của năm cách kết hợp đã đo (khóa phải tự dán)",
-  "Dành cho IT: biên bản có thể dùng một LLM khác, ví dụ Google để dịch và Groq để làm biên bản; mỗi máy chủ dùng khóa riêng",
-  "Cách dùng và giao diện không thay đổi"
+  "Phiên bản này chỉ dọn lại nội dung cài đặt; không có tính năng mới, cách dùng và giao diện không thay đổi",
+  "Khi cập nhật, bản sao thừa của mô hình nhận dạng giọng nói do các phiên bản trước cài sẽ bị xóa, máy này có thêm khoảng 460 MB dung lượng đĩa",
+  "Dành cho IT: bộ cài đầy đủ nhỏ hơn khoảng 400 MB (trước đây cùng một mô hình nhận dạng giọng nói được đưa vào hai lần)"
  ],
  "hi": [
-  "चीनी भाषा के लाइव नोट्स में अब सरलीकृत अक्षर नहीं मिलते: हमेशा पारंपरिक चीनी में दिखते हैं",
-  "IT के लिए: सेटिंग पेज पर नया “Setups” कार्ड है; एक क्लिक में जाँचे हुए पाँच संयोजनों के URL और मॉडल भर जाते हैं (कुंजी खुद चिपकानी होती है)",
-  "IT के लिए: मीटिंग नोट्स के लिए अलग बड़ा मॉडल इस्तेमाल किया जा सकता है, जैसे अनुवाद के लिए Google और नोट्स के लिए Groq; हर सर्वर अपनी ही कुंजी इस्तेमाल करता है",
-  "इस्तेमाल का तरीका और स्क्रीन नहीं बदली"
+  "इस संस्करण में केवल इंस्टॉल की गई सामग्री को व्यवस्थित किया गया है; कोई नई सुविधा नहीं है, इस्तेमाल का तरीका और स्क्रीन नहीं बदली",
+  "अपडेट के समय पिछले संस्करणों द्वारा इंस्टॉल की गई स्पीच रिकग्निशन मॉडल की अतिरिक्त प्रति हटा दी जाती है, जिससे इस कंप्यूटर में लगभग 460 MB डिस्क जगह खाली होती है",
+  "IT के लिए: पूरा इंस्टॉलर लगभग 400 MB छोटा है (पहले एक ही स्पीच रिकग्निशन मॉडल दो बार शामिल था)"
  ]
 }

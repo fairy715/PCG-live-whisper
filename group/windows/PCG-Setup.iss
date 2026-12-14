@@ -2,7 +2,7 @@
 ; 產生：GitHub Actions（.github/workflows/windows-installer.yml）；本機：ISCC.exe /DAppVersion=1.0.0 group\windows\PCG-Setup.iss
 ; 安裝時需要旁邊有離線資源包 PCG-offline（group/windows/build_bundle.py 產生），全程不連網、不需要系統管理員
 ; 三種產出：
-;   /DEmbedBundle=資源包路徑 → 單一完整安裝檔（約 1.8 GB）
+;   /DEmbedBundle=資源包路徑 → 單一完整安裝檔（約 1.6 GB）
 ;   /DPatchOnly /DReqSha=… /DBundleSha=… → 小更新包（約 10 MB，只換程式；執行環境與模型沿用已安裝的）
 ;   都不帶 → Setup.exe（旁邊要放 PCG-offline 資料夾）
 #ifndef AppVersion

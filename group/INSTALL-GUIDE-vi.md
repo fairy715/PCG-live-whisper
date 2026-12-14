@@ -13,7 +13,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 ## 1. Tải về
 
 1. Mở trang phát hành: https://github.com/fairy715/PCG-live-whisper/releases/latest
-2. Ở mục "Assets" cuối trang, bấm `PCG-Meeting-Translator-Setup-<phiên bản>.exe` (khoảng 1,8 GB).
+2. Ở mục "Assets" cuối trang, bấm `PCG-Meeting-Translator-Setup-<phiên bản>.exe` (khoảng 1,6 GB).
    * Nếu trình duyệt cảnh báo tệp này "không thường được tải xuống", chọn "Giữ lại" / "Keep" (Edge: bấm "…" → "Giữ lại").
    * Tệp khá lớn: IT cũng có thể đặt tệp vào thư mục dùng chung hoặc Google Drive cho bạn.
 

@@ -13,7 +13,7 @@ How to use it for online meetings, classes and minutes: see [use cases](USE-CASE
 ## 1. Download
 
 1. Open the release page: https://github.com/fairy715/PCG-live-whisper/releases/latest
-2. Under "Assets" at the bottom of the page, click `PCG-Meeting-Translator-Setup-<version>.exe` (about 1.8 GB).
+2. Under "Assets" at the bottom of the page, click `PCG-Meeting-Translator-Setup-<version>.exe` (about 1.6 GB).
    * If the browser warns that the file "isn't commonly downloaded", choose "Keep" (Edge: click "…" → "Keep").
    * The file is large: IT can also put it on a shared folder or Google Drive for you.
 
