@@ -189,6 +189,49 @@ We also recommend limiting source IPs (company subnets only) under "Security set
 
 **Staff URL: `http://app-server:19781/simple`** (the full WebUI is at `/`, for IT)
 
+### Getting external API keys (Google, Groq)
+
+Setups such as "Everything on Google" and "Google + Groq" (next section) need keys. Keys should be requested by IT or a person the company appoints, with a **company account**, not a personal one (usage and billing are recorded under the account owner; if that person leaves, the key goes with them). Illustrated guide in Indonesian: [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md).
+
+**Check first**
+
+- **What leaves the company**: with Google's speech recognition API, the meeting **audio** goes to Google; the LLM receives subtitle text, transcripts and the content of the minutes. "Where data goes" at the top of the IT settings page lists it, and the staff page shows an orange notice.
+- **Whether the company's data rules allow it**. For confidential meetings use the group Open WebUI, the company's own GPU server, or turn the external API off.
+- **Free vs paid**:
+  - Free-plan limits are very low and cannot carry a meeting; they are for trials only. Measured in 2026-12: Google `gemini-3.5-flash-lite` 15 requests per minute; `gemini-3.5-transcribe` 3 per minute and 25 per day; Groq 1,000 requests per day and 1,000 output tokens per minute.
+  - Content sent on Google's free plan may be used by Google to improve its products; use a paid key for real meetings.
+  - How Groq handles the data sent to it: read Groq's terms of service and privacy policy before applying (this guide has not checked them).
+- **Who pays and the monthly limit**: both services can have a monthly spending limit (steps below).
+
+**Google (Gemini API)**
+
+1. Sign in to Google AI Studio with the company Google account: <https://aistudio.google.com/apikey>
+2. Click "**Create API key**", give it a name and choose a Google Cloud project. If there is no project, create one from the same drop-down. On first use, AI Studio may already have created a project and key automatically.
+3. Copy the key (it starts with `AIza`).
+4. **Switch to paid**: on the API keys or Projects page, click "**Set up billing**" next to the project, then link or create a Cloud Billing account and add a payment method. Once linked, the upgrade is automatic and usually takes effect immediately. If you are asked to add a prepaid balance, follow the on-screen steps.
+5. **Monthly limit**: the "**Spend**" page in AI Studio → "**Monthly spend cap**" → "**Edit spend cap**". You need the editor, owner or admin role on the project. Google marks this feature as experimental, and billing lags by about 10 minutes, so the cap can be slightly exceeded; set it a little below the budget.
+6. As the setup's hint says, paste the same key in two places: the LLM "API key" and the speech recognition API key.
+
+**Groq**
+
+1. Sign in to <https://console.groq.com> with a company account.
+2. Choose "**API Keys**" → "**Create API Key**" → name it, and **copy it right away** (it starts with `gsk_`; the full key may not be shown again, and you would have to create a new one).
+3. **Switch to paid (Developer)**: Settings → **Billing**, add a payment method.
+4. **Monthly limit**: Settings → Billing → **Limits**, enter an amount per month (paid accounts only). Usage is recorded with a delay of about 10–15 minutes, so the limit can be slightly exceeded. Once it is reached Groq rejects further requests: minutes are not produced, and speech recognition falls back to this computer.
+5. Current limits: <https://console.groq.com/settings/limits>
+6. "Google + Groq": paste the Groq key under "Use a separate LLM for minutes"; "Minutes only: Groq": paste it in the LLM "API key".
+
+The button names above were written on 2026-12-15 from Google's billing documentation ([Billing](https://aistudio.google.com/docs/billing)) and third-party summaries for Groq; the steps have not been tried end to end. Both services change their screens often; the official documentation takes precedence.
+
+**Keeping keys safe**
+
+- Do not send keys by email, chat apps or Teams, and do not write them in shared documents or GitHub. IT pastes them directly into each computer's settings page.
+- The key is stored in that computer's `config.json`. The settings page only shows "API key: set", staff cannot see it, and the "Report a problem" diagnostic file masks it.
+- Keys cannot be built into the installer (the installer is public), so IT pastes them once on each computer.
+- If one key is used on many computers, usage and limits are counted together for the whole account. To keep them separate, get one key per factory.
+- **Key leaked or the owner leaves**: delete that key in AI Studio or Groq, create a new one, and paste it again on every computer.
+- When you switch to another service (a different host), the settings page ticks "Delete the saved API key" automatically, so the old key is not sent to the new service.
+
 ### Setups: how to combine speech recognition, translation and minutes (0.11.0)
 
 Speech recognition, subtitle translation and minutes are three separate jobs and can each use a different service. The IT settings page has a new “**Setups**” card (below the group AI gateway “One-click setup”) listing the five measured combinations below; “**Fill in**” puts the URLs and model names into the page.

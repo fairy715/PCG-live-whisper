@@ -18,7 +18,7 @@
 
 **安裝說明**：[中文](group/安裝說明.md) · [English](group/INSTALL-GUIDE-en.md) · [Bahasa Indonesia](group/INSTALL-GUIDE-id.md) · [Tiếng Việt](group/INSTALL-GUIDE-vi.md) ·
 **怎麼用**：[使用情境](group/使用情境.md)（[English](group/USE-CASES-en.md) · [Bahasa Indonesia](group/USE-CASES-id.md) · [Tiếng Việt](group/USE-CASES-vi.md)）：線上課雙向翻譯、同一間會議室、手機看字幕、會後會議紀錄 ·
-**印尼文圖解版**（安裝＋使用，每一步都有印尼文畫面截圖）：[Panduan bergambar](group/PANDUAN-BERGAMBAR-id.md)（[PDF](group/docs/guide/PANDUAN-BERGAMBAR-id.pdf)） ·
+**印尼文圖解版**（安裝＋使用，每一步都有印尼文畫面截圖）：[Panduan bergambar](group/PANDUAN-BERGAMBAR-id.md)（[PDF](group/docs/guide/PANDUAN-BERGAMBAR-id.pdf)）；給 IT 的（設定頁、組合方案、**申請 Google／Groq 金鑰**）：[Panduan IT](group/PANDUAN-IT-BERGAMBAR-id.md)（[PDF](group/docs/guide/PANDUAN-IT-BERGAMBAR-id.pdf)） ·
 **IT 必讀**：架構與設定、模型包、GPU 加速包（[中文](group/INSTALL.md) · [English](group/IT-GUIDE-en.md) · [Bahasa Indonesia](group/IT-GUIDE-id.md) · [Tiếng Việt](group/IT-GUIDE-vi.md)） ·
 **姊妹工具**：[PCG 文件工具](https://github.com/fairy715/PCG-doc-tools)（PDF／Office 文件處理）
 

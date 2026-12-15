@@ -10,7 +10,7 @@ Setiap halaman rilis berisi petunjuk yang sama dan menjelaskan apakah pembaruan 
 
 Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](USE-CASES-id.md).
 
-**Panduan bergambar** (instalasi dan pemakaian, setiap langkah dengan gambar layar): [PANDUAN-BERGAMBAR-id.md](PANDUAN-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-BERGAMBAR-id.pdf)
+**Panduan bergambar** (instalasi dan pemakaian, setiap langkah dengan gambar layar): [PANDUAN-BERGAMBAR-id.md](PANDUAN-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-BERGAMBAR-id.pdf) · untuk IT: [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-IT-BERGAMBAR-id.pdf)
 
 ## 1. Unduh
 

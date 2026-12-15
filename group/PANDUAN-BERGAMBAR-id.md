@@ -4,6 +4,7 @@ Panduan langkah demi langkah dengan gambar layar, untuk karyawan yang memakai Pe
 
 - Versi PDF (untuk dicetak atau dikirim lewat WhatsApp/email): [PANDUAN-BERGAMBAR-id.pdf](docs/guide/PANDUAN-BERGAMBAR-id.pdf)
 - Versi teks: [panduan instalasi](INSTALL-GUIDE-id.md) · [contoh penggunaan](USE-CASES-id.md) (lebih banyak jenis rapat) · [panduan IT](IT-GUIDE-id.md)
+- Untuk IT (halaman Pengaturan IT, paket, mengajukan kunci Google dan Groq): [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md)
 - Gambar diambil dari versi 0.11.1. Di versi lain, tampilannya bisa sedikit berbeda. Kotak merah di gambar menunjukkan tombol yang perlu diklik.
 
 **Isi**

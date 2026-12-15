@@ -191,6 +191,49 @@ Nên giới hạn thêm IP nguồn (chỉ dải mạng công ty) trong "Cài đ�
 
 **URL cho nhân viên: `http://may-chu-ung-dung:19781/simple`** (WebUI đầy đủ ở `/`, dành cho IT)
 
+### Đăng ký khóa API bên ngoài (Google, Groq)
+
+Các phương án như "Everything on Google" và "Google + Groq" (mục tiếp theo) cần có khóa. Khóa nên do IT hoặc người được công ty chỉ định đăng ký bằng **tài khoản công ty**, không dùng tài khoản cá nhân (lượng dùng và hóa đơn ghi dưới tên chủ tài khoản; người đó nghỉ việc thì khóa cũng mất theo). Hướng dẫn có hình bằng tiếng Indonesia: [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md).
+
+**Kiểm tra trước khi đăng ký**
+
+- **Dữ liệu nào ra khỏi công ty**: khi dùng API nhận dạng giọng nói của Google, **âm thanh** cuộc họp được gửi tới Google; LLM nhận văn bản phụ đề, bản ghi và nội dung biên bản. Ô "Where data goes" ở đầu trang cài đặt IT liệt kê điều này, và trang nhân viên hiện thông báo màu cam.
+- **Quy định dữ liệu của công ty có cho phép không**. Cuộc họp bảo mật hãy dùng Open WebUI của tập đoàn, máy chủ GPU của công ty, hoặc tắt API bên ngoài.
+- **Miễn phí và trả phí**:
+  - Giới hạn gói miễn phí rất thấp, không đủ cho một cuộc họp, chỉ để dùng thử. Đo vào 2026-12: Google `gemini-3.5-flash-lite` 15 yêu cầu mỗi phút; `gemini-3.5-transcribe` 3 mỗi phút và 25 mỗi ngày; Groq 1.000 yêu cầu mỗi ngày và 1.000 token đầu ra mỗi phút.
+  - Nội dung gửi qua gói miễn phí của Google có thể được Google dùng để cải thiện sản phẩm; họp thật hãy dùng khóa trả phí.
+  - Groq xử lý dữ liệu được gửi tới như thế nào: hãy đọc điều khoản dịch vụ và chính sách quyền riêng tư của Groq trước khi đăng ký (tài liệu này chưa kiểm tra).
+- **Ai trả tiền và hạn mức hằng tháng**: cả hai dịch vụ đều đặt được hạn mức chi tiêu hằng tháng (cách làm ở dưới).
+
+**Google (Gemini API)**
+
+1. Đăng nhập Google AI Studio bằng tài khoản Google của công ty: <https://aistudio.google.com/apikey>
+2. Bấm "**Create API key**", đặt tên và chọn một dự án Google Cloud. Nếu chưa có dự án, tạo ngay trong danh sách chọn đó. Lần đầu dùng, AI Studio có thể đã tự tạo sẵn một dự án và khóa.
+3. Sao chép khóa (bắt đầu bằng `AIza`).
+4. **Chuyển sang trả phí**: ở trang API keys hoặc Projects, bấm "**Set up billing**" cạnh dự án, rồi liên kết hoặc tạo tài khoản Cloud Billing và thêm phương thức thanh toán. Sau khi liên kết, việc nâng cấp diễn ra tự động và thường có hiệu lực ngay. Nếu được yêu cầu nạp tiền trước, làm theo hướng dẫn trên màn hình.
+5. **Hạn mức hằng tháng**: trang "**Spend**" trong AI Studio → "**Monthly spend cap**" → "**Edit spend cap**". Cần vai trò editor, owner hoặc admin của dự án. Google ghi đây là tính năng thử nghiệm, và hóa đơn trễ khoảng 10 phút nên có thể vượt hạn mức một chút; hãy đặt thấp hơn ngân sách một ít.
+6. Theo gợi ý của phương án, dán cùng một khóa vào hai chỗ: "API key" của LLM và khóa API nhận dạng giọng nói.
+
+**Groq**
+
+1. Đăng nhập <https://console.groq.com> bằng tài khoản công ty.
+2. Chọn "**API Keys**" → "**Create API Key**" → đặt tên, và **sao chép ngay** (bắt đầu bằng `gsk_`; có thể không xem lại được khóa đầy đủ, phải tạo khóa mới).
+3. **Chuyển sang trả phí (Developer)**: Settings → **Billing**, thêm phương thức thanh toán.
+4. **Hạn mức hằng tháng**: Settings → Billing → **Limits**, nhập số tiền mỗi tháng (chỉ tài khoản trả phí). Lượng dùng được ghi trễ khoảng 10–15 phút nên có thể vượt một chút. Khi chạm hạn mức Groq từ chối các yêu cầu tiếp theo: không tạo được biên bản, và nhận dạng giọng nói quay về máy này.
+5. Giới hạn hiện tại: <https://console.groq.com/settings/limits>
+6. "Google + Groq": dán khóa Groq ở "Use a separate LLM for minutes"; "Minutes only: Groq": dán vào "API key" của LLM.
+
+Tên các nút ở trên được viết vào 2026-12-15 theo tài liệu hóa đơn của Google ([Billing](https://aistudio.google.com/docs/billing)) và bản tóm tắt của bên thứ ba cho Groq; chưa làm thử từ đầu đến cuối. Cả hai dịch vụ thường đổi giao diện; tài liệu chính thức là chuẩn.
+
+**Giữ khóa an toàn**
+
+- Đừng gửi khóa qua email, ứng dụng chat hay Teams, cũng đừng ghi vào tài liệu dùng chung hoặc GitHub. IT dán trực tiếp vào trang cài đặt của từng máy.
+- Khóa được lưu trong `config.json` của máy đó. Trang cài đặt chỉ hiện "API key: set", nhân viên không xem được, và tệp chẩn đoán "Report a problem" che khóa đi.
+- Không thể đưa khóa vào bộ cài (bộ cài là công khai), nên IT dán một lần trên mỗi máy.
+- Nếu một khóa dùng cho nhiều máy, lượng dùng và giới hạn được tính chung cho cả tài khoản. Muốn tách riêng, đăng ký mỗi nhà máy một khóa.
+- **Khóa bị lộ hoặc người phụ trách nghỉ việc**: xóa khóa đó trong AI Studio hoặc Groq, tạo khóa mới và dán lại trên từng máy.
+- Khi chuyển sang dịch vụ khác (host khác), trang cài đặt tự đánh dấu "Delete the saved API key", nên khóa cũ không bị gửi tới dịch vụ mới.
+
 ### Các phương án kết hợp: nhận dạng giọng nói, dịch và biên bản (0.11.0)
 
 Nhận dạng giọng nói, dịch phụ đề và biên bản là ba việc riêng, mỗi việc có thể dùng một dịch vụ khác nhau. Trang cài đặt IT có thêm thẻ “**Setups**” (bên dưới “One-click setup” của cổng AI tập đoàn) liệt kê năm cách kết hợp đã đo dưới đây; nút “**Fill in**” điền URL và tên mô hình vào trang.

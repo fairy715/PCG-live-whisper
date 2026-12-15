@@ -2,6 +2,8 @@
 
 [中文](INSTALL.md) · [English](IT-GUIDE-en.md) · [Bahasa Indonesia](IT-GUIDE-id.md) · [Tiếng Việt](IT-GUIDE-vi.md)
 
+**Panduan bergambar untuk IT** (halaman Pengaturan IT, paket, mengajukan kunci Google dan Groq, langkah demi langkah dengan gambar layar): [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-IT-BERGAMBAR-id.pdf)
+
 <!-- Jika panduan ini diubah, perbarui keempat bahasa (INSTALL.md, IT-GUIDE-en.md, IT-GUIDE-id.md, IT-GUIDE-vi.md). -->
 
 ## Arsitektur
@@ -188,6 +190,49 @@ Kolom konfigurasi (untuk pemecahan masalah): `llm_url`, `llm_api_key`, `llm_api_
 Disarankan juga membatasi IP sumber (hanya subnet perusahaan) di "Pengaturan keamanan" pada WebUI lengkap.
 
 **URL untuk karyawan: `http://server-aplikasi:19781/simple`** (WebUI lengkap ada di `/`, untuk IT)
+
+### Mengajukan kunci API eksternal (Google, Groq)
+
+Paket seperti "Semua di Google" dan "Google + Groq" (bagian berikutnya) memerlukan kunci. Kunci diajukan oleh IT atau penanggung jawab yang ditunjuk perusahaan dengan **akun perusahaan**, bukan akun pribadi (pemakaian dan tagihan tercatat atas nama pemilik akun; jika orangnya keluar, kuncinya ikut hilang). Panduan bergambar: [PANDUAN-IT-BERGAMBAR-id.md](PANDUAN-IT-BERGAMBAR-id.md).
+
+**Periksa dulu sebelum mengajukan**
+
+- **Data apa yang keluar dari perusahaan**: dengan API pengenalan suara Google, **suara** rapat dikirim ke Google; LLM menerima teks subtitle, transkrip, dan isi notulen. Kotak "Ke mana data dikirim" di bagian atas halaman Pengaturan IT menampilkannya, dan halaman karyawan menampilkan peringatan oranye.
+- **Apakah aturan data perusahaan mengizinkannya**. Untuk rapat rahasia pakai Open WebUI grup, server GPU milik perusahaan, atau matikan API eksternal.
+- **Beda gratis dan berbayar**:
+  - Batas paket gratis sangat rendah, tidak cukup untuk satu rapat, hanya untuk uji coba. Hasil uji 2026-12: Google `gemini-3.5-flash-lite` 15 permintaan per menit; `gemini-3.5-transcribe` 3 per menit dan 25 per hari; Groq 1.000 permintaan per hari dan 1.000 token keluaran per menit.
+  - Isi yang dikirim lewat paket gratis Google boleh dipakai Google untuk memperbaiki produknya; untuk rapat sungguhan pakai kunci berbayar.
+  - Cara Groq memperlakukan data yang dikirim: baca syarat layanan dan kebijakan privasi Groq sebelum mengajukan (dokumen ini tidak memeriksanya).
+- **Siapa yang membayar dan berapa batas bulanannya**: keduanya bisa diberi batas pengeluaran bulanan (caranya di bawah).
+
+**Google (Gemini API)**
+
+1. Masuk ke Google AI Studio dengan akun Google perusahaan: <https://aistudio.google.com/apikey>
+2. Klik "**Create API key**", beri nama, lalu pilih proyek Google Cloud. Jika belum ada proyek, buat di daftar pilihan yang sama. Saat pertama kali dipakai, AI Studio mungkin sudah membuat satu proyek dan kunci secara otomatis.
+3. Salin kuncinya (diawali `AIza`).
+4. **Beralih ke berbayar**: di halaman API keys atau Projects, klik "**Set up billing**" di samping proyek, lalu tautkan atau buat akun Cloud Billing dan tambahkan cara pembayaran. Setelah tertaut, peningkatan terjadi otomatis dan biasanya langsung berlaku. Jika diminta mengisi saldo terlebih dahulu, ikuti petunjuk di layar.
+5. **Batas bulanan**: halaman "**Spend**" di AI Studio → "**Monthly spend cap**" → "**Edit spend cap**". Perlu peran editor, owner, atau admin di proyek itu. Google menyebut fitur ini eksperimental, dan tagihan tertunda sekitar 10 menit sehingga bisa sedikit terlampaui; atur sedikit di bawah anggaran.
+6. Sesuai petunjuk paket, tempel kunci yang sama di dua tempat: "Kunci API" LLM dan kunci API pengenalan suara.
+
+**Groq**
+
+1. Masuk ke <https://console.groq.com> dengan akun perusahaan.
+2. Pilih "**API Keys**" → "**Create API Key**" → beri nama, lalu **langsung salin** (diawali `gsk_`; kunci lengkap mungkin tidak bisa dilihat lagi, harus dibuat ulang).
+3. **Beralih ke berbayar (Developer)**: Settings → **Billing**, tambahkan cara pembayaran.
+4. **Batas bulanan**: Settings → Billing → **Limits**, isi jumlah per bulan (hanya akun berbayar). Pemakaian tercatat dengan jeda sekitar 10–15 menit sehingga bisa sedikit terlampaui. Setelah batas tercapai Groq menolak permintaan berikutnya: notulen tidak dibuat, dan pengenalan suara kembali ke komputer ini.
+5. Batas yang berlaku sekarang: <https://console.groq.com/settings/limits>
+6. Paket "Google + Groq": tempel kunci Groq di "Pakai LLM lain untuk notulen"; paket "Hanya notulen: Groq": tempel di "Kunci API" LLM.
+
+Nama tombol di atas ditulis pada 2026-12-15 berdasarkan penjelasan tagihan Google ([Billing](https://aistudio.google.com/docs/billing)) dan ringkasan pihak ketiga untuk Groq; langkahnya belum dicoba langsung. Kedua layanan sering mengubah tampilan; yang berlaku adalah penjelasan resminya.
+
+**Menyimpan kunci dengan aman**
+
+- Jangan mengirim kunci lewat email, aplikasi chat, atau Teams, dan jangan menulisnya di dokumen bersama atau GitHub. IT menempelkannya langsung di halaman pengaturan tiap komputer.
+- Kunci disimpan di `config.json` komputer itu. Halaman pengaturan hanya menampilkan "sudah diatur", karyawan tidak bisa melihatnya, dan file diagnostik "Laporkan masalah" menyamarkannya.
+- Kunci tidak bisa disertakan di dalam penginstal (penginstal bersifat publik), jadi IT menempelkannya sekali di tiap komputer.
+- Jika satu kunci dipakai di banyak komputer, pemakaian dan batasnya dihitung bersama untuk seluruh akun. Agar terpisah, ajukan satu kunci per pabrik.
+- **Kunci bocor atau penanggung jawab keluar**: hapus kunci itu di AI Studio atau Groq, buat yang baru, lalu tempel ulang di setiap komputer.
+- Jika berpindah layanan (host berbeda), halaman pengaturan otomatis mencentang "Hapus kunci API yang tersimpan" sehingga kunci lama tidak dikirim ke layanan baru.
 
 ### Paket pengaturan: cara memadukan pengenalan suara, terjemahan, dan notulen (0.11.0)
 
