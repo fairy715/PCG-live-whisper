@@ -10,6 +10,8 @@ Setiap halaman rilis berisi petunjuk yang sama dan menjelaskan apakah pembaruan 
 
 Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](USE-CASES-id.md).
 
+**Panduan bergambar** (instalasi dan pemakaian, setiap langkah dengan gambar layar): [PANDUAN-BERGAMBAR-id.md](PANDUAN-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-BERGAMBAR-id.pdf)
+
 ## 1. Unduh
 
 1. Buka halaman rilis: https://github.com/fairy715/PCG-live-whisper/releases/latest

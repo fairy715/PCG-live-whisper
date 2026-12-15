@@ -2,6 +2,8 @@
 
 [中文](使用情境.md) · [English](USE-CASES-en.md) · [Bahasa Indonesia](USE-CASES-id.md) · [Tiếng Việt](USE-CASES-vi.md)
 
+**Panduan bergambar** (instalasi dan pemakaian, setiap langkah dengan gambar layar): [PANDUAN-BERGAMBAR-id.md](PANDUAN-BERGAMBAR-id.md) · [PDF](docs/guide/PANDUAN-BERGAMBAR-id.pdf)
+
 Subtitle langsung membedakan bahasa **dari sumber suara**:
 
 - **Suara yang diputar komputer** (lawan bicara di Teams/Zoom, video) = bahasa lawan bicara
