@@ -274,6 +274,21 @@ class SimpleFlow(unittest.TestCase):
         self.assertIn('id="rvWarn"', admin)
         self.assertNotIn("存檔後立即生效", admin)
 
+    def test_test_result_kind_is_translated(self):
+        """2026-12-15：測試大模型時，伺服器回的類型和失敗原因（中文）在英文、印尼文畫面換成那一語言"""
+        import re
+        admin = (ROOT / "group" / "admin.html").read_text(encoding="utf-8")
+        routes = (ROOT / "group" / "simple_routes.py").read_text(encoding="utf-8")
+        self.assertIn("type:kindName(j.llm.type)", admin)
+        block = admin[admin.index("const KIND_NAMES="):admin.index("const kindName=")]
+        self.assertIn("kindName(j.llm.detail)", admin)
+        for kind in ("外部 AI 服務", "公司內部的 AI 閘道", "OpenAI 相容", "API 金鑰不正確、沒有權限或額度用完",
+                     "API 金鑰不正確或沒有權限（Open WebUI：設定 → 帳號 → API 金鑰）", "連不上"):
+            self.assertIn(f'"{kind}"', routes)                       # 伺服器真的會回這幾個名稱
+            for lang in ("en", "id"):
+                part = re.search(lang + r":\{([^}]*)\}", block).group(1)
+                self.assertIn(f"'{kind}':", part)
+
     def test_pages_keep_the_r30_guards(self):
         """r30 的幾個保證：不再用瀏覽器內建的 confirm／prompt 做重要的事；字幕進行中也回得了首頁"""
         live = (ROOT / "group" / "live.html").read_text(encoding="utf-8")
