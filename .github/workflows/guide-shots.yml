@@ -32,7 +32,9 @@ jobs:
           Get-ChildItem dist | ForEach-Object { "{0}：{1} MB" -f $_.Name, [math]::Round($_.Length / 1MB) }
 
       - name: 跑安裝精靈並拍每一頁
-        shell: powershell
+        # 用 pwsh：Windows PowerShell 5.1 會把沒有 BOM 的中文腳本讀成亂碼，
+        # 亂碼裡的彎引號會吃掉後面的指令（第一次就只拍到第一頁）
+        shell: pwsh
         env:
           LANG_ID: ${{ inputs.lang }}
         run: |
@@ -64,7 +66,7 @@ jobs:
             $wiz = Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -like "*Setup*" } | Select-Object -First 1
           }
           if (-not $wiz) { Shot "timeout"; throw "等不到安裝精靈" }
-          Write-Host "精靈視窗：$($wiz.ProcessName) — $($wiz.MainWindowTitle)"
+          Write-Host "精靈視窗：$($wiz.ProcessName) / $($wiz.MainWindowTitle)"
           Start-Sleep -Seconds 3; Front $wiz; Start-Sleep -Seconds 1
           Shot "01-dir"
           $sh.SendKeys("{ENTER}"); Start-Sleep -Seconds 3
