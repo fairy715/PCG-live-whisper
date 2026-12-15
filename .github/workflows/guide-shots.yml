@@ -1,0 +1,91 @@
+name: 說明圖片：安裝畫面截圖
+
+# 圖解版教學（group/PANDUAN-BERGAMBAR-id.md 等）要用的安裝畫面：在乾淨的 Windows 上用指定語言跑一次完整安裝檔，
+# 每一頁拍一張全螢幕截圖。圖片用 base64 印在記錄裡（一張一段，開頭 ===SHOT 名稱===，結尾 ===END===），
+# 再從記錄還原成 PNG。不用金鑰、不改任何東西，只有手動觸發。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "要拍的版本（發布頁的版本號，例如 0.11.1）"
+        required: true
+      lang:
+        description: "安裝畫面的語言（Inno Setup 的語言代號：id、en、vi、hi、zh）"
+        default: "id"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: 下載完整安裝檔
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version }}
+        run: |
+          if ($env:VER -notmatch '^[0-9A-Za-z.]+$') { throw "版本號只能有英數字和點" }
+          gh release download "v$env:VER" --repo "${{ github.repository }}" --pattern "PCG-Meeting-Translator-Setup-*.exe" --dir dist
+          Get-ChildItem dist | ForEach-Object { "{0}：{1} MB" -f $_.Name, [math]::Round($_.Length / 1MB) }
+
+      - name: 跑安裝精靈並拍每一頁
+        shell: powershell
+        env:
+          LANG_ID: ${{ inputs.lang }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:LANG_ID -notmatch '^[a-z]{2}$') { throw "語言代號不對" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $sh = New-Object -ComObject WScript.Shell
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host ("螢幕：{0} x {1}" -f $b.Width, $b.Height)
+          function Shot([string]$name) {
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $ms = New-Object System.IO.MemoryStream
+            $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+            $s = [Convert]::ToBase64String($ms.ToArray())
+            Write-Host "===SHOT $name==="
+            for ($i = 0; $i -lt $s.Length; $i += 2000) { Write-Host $s.Substring($i, [math]::Min(2000, $s.Length - $i)) }
+            Write-Host "===END==="
+            $g.Dispose(); $bmp.Dispose()
+          }
+          function Front($p) { for ($i = 0; $i -lt 10; $i++) { if ($sh.AppActivate($p.Id)) { return }; Start-Sleep -Milliseconds 500 } }
+          $exe = Get-ChildItem dist -Filter "PCG-Meeting-Translator-Setup-*.exe" | Select-Object -First 1
+          $p = Start-Process $exe.FullName -ArgumentList "/LANG=$env:LANG_ID" -PassThru
+          # 安裝程式先解壓到暫存資料夾、再開精靈（1.6 GB 的檔案要一點時間）
+          $wiz = $null
+          for ($i = 0; $i -lt 120 -and -not $wiz; $i++) {
+            Start-Sleep -Seconds 2
+            $wiz = Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -like "*Setup*" } | Select-Object -First 1
+          }
+          if (-not $wiz) { Shot "timeout"; throw "等不到安裝精靈" }
+          Write-Host "精靈視窗：$($wiz.ProcessName) — $($wiz.MainWindowTitle)"
+          Start-Sleep -Seconds 3; Front $wiz; Start-Sleep -Seconds 1
+          Shot "01-dir"
+          $sh.SendKeys("{ENTER}"); Start-Sleep -Seconds 3
+          Shot "02-ready"
+          $sh.SendKeys("{ENTER}"); Start-Sleep -Seconds 15
+          Shot "03-copy"
+          # 安裝中：每 25 秒拍一張，直到紀錄出現「安裝完成」或「錯誤」（最多 30 分鐘）
+          $log = "D:\PCG-live-whisper\group_data\install.log"
+          $n = 0
+          for ($i = 0; $i -lt 72; $i++) {
+            Start-Sleep -Seconds 25
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern '安裝完成|\[錯誤\]' -Encoding utf8 -Quiet)) { break }
+            $n++; if ($n % 2 -eq 1) { Front $wiz; Shot ("04-step-{0:D2}" -f $n) }
+          }
+          Start-Sleep -Seconds 8; Front $wiz; Start-Sleep -Seconds 1
+          Shot "05-finish"
+          if (Test-Path $log) { Get-Content $log -Encoding utf8 | Select-Object -Last 8 }
+          # 只要畫面：不按「完成」（按了會開啟程式），直接關掉精靈；捷徑已經建好了
+          Get-Process | Where-Object { $_.ProcessName -like "*Setup*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          # 桌面上的捷徑
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Seconds 3
+          Shot "06-desktop"
+          Get-ChildItem ([Environment]::GetFolderPath("Desktop")) -Filter *.lnk | ForEach-Object { "桌面捷徑：$($_.Name)" }
