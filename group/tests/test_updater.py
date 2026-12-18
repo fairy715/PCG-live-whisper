@@ -39,7 +39,9 @@ class Updater(unittest.TestCase):
         iss = (Path(ROOT) / "group" / "windows" / "PCG-Setup.iss").read_text(encoding="utf-8-sig")
         # 重跑時用的參數跟 PATCH_ARGS 一樣；只在一鍵更新（/RELAUNCH=1）而且不是 /VERYSILENT 時重跑
         self.assertIn("if WantRelaunch() and not HasParam('/VERYSILENT') then", iss)
-        self.assertIn("Exec(ExpandConstant('{srcexe}'), '" + " ".join(updater.PATCH_ARGS) + "'", iss)
+        # 不能直接 Exec {srcexe}（Inno Setup 在安裝開始前擋掉，回 ERROR_ACCESS_DENIED）：經過 cmd 的 start
+        self.assertIn("'/c start \"\" \"' + ExpandConstant('{srcexe}') + '\" " + " ".join(updater.PATCH_ARGS) + "'", iss)
+        self.assertNotIn("Exec(ExpandConstant('{srcexe}')", iss)
         # 重跑要放在小更新包的檢查之後（檢查沒過照樣跳訊息），在 #ifdef PatchOnly 裡面
         init = iss[iss.index("function InitializeSetup"):]
         init = init[:init.index("#endif")]

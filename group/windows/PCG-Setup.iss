@@ -383,11 +383,15 @@ begin
   if WantRelaunch() and not HasParam('/VERYSILENT') then
   begin
     LogUpdate(PrevDir, '改在背景安裝（不顯示安裝視窗）');
-    if Exec(ExpandConstant('{srcexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1', '', SW_HIDE, ewNoWait, RC) then
+    { Inno Setup 不讓安裝程式在安裝開始前直接 Exec 自己（{srcexe} 會回 ERROR_ACCESS_DENIED），所以經過 cmd 的 start；
+      重跑的那一份帶 /VERYSILENT，不會再重跑 }
+    if Exec(ExpandConstant('{cmd}'), '/c start "" "' + ExpandConstant('{srcexe}') + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1',
+            '', SW_HIDE, ewWaitUntilTerminated, RC) and (RC = 0) then
     begin
       Result := False;
       exit;
     end;
+    LogUpdate(PrevDir, '無法改在背景安裝（' + SysErrorMessage(RC) + '），照原本的方式安裝');
   end;
   Result := True;
   exit;

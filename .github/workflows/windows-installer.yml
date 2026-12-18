@@ -276,7 +276,8 @@ jobs:
           $w = Watch-Install { (& $noInstaller) -and ((Get-Current) -eq $pv) }
           $tail = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($log)[$pos..((Get-Item $log).Length - 1)])
           Write-Host "===== update.log（這次寫的）====="; Write-Host $tail
-          Write-Host "===== 安裝程式的記錄（舊版叫法，第一個）====="; Get-Content "$env:RUNNER_TEMP\old-call.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Write-Host "===== 安裝程式的記錄（舊版叫法，第一個）====="; Get-Content "$env:RUNNER_TEMP\old-call.log" -ErrorAction SilentlyContinue | Select-Object -First 30
+          Select-String -Path "$env:RUNNER_TEMP\old-call.log" -Pattern 'InitializeSetup|Exec|abort|Starting the installation|Log closed' -ErrorAction SilentlyContinue | ForEach-Object { $_.Line }
           if (-not $w.ok) { throw "舊版的叫法：5 分鐘內沒有更新完、重新開啟（目前 $(Get-Current)）" }
           if ($w.titles) { throw "舊版的叫法：出現了安裝視窗 $($w.titles -join ' | ')" }
           $res = (Invoke-RestMethod "$($u)?since=$pos").result
