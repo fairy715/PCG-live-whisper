@@ -236,6 +236,7 @@ Setelah dikirim, halaman boleh ditutup. Rapat satu jam perlu sekitar **10–30 m
 **Tidak perlu** menghapus versi lama; pengaturan, rekaman, dan transkrip tetap ada.
 
 - **Pembaruan sekali klik**: jika ada versi baru, halaman menampilkan jendela **Versi baru** dengan daftar yang baru. Klik **Perbarui sekarang**; sekitar 1 menit, aplikasi tertutup sebentar lalu halaman dimuat ulang sendiri. Klik **Nanti saja** untuk memperbarui lain kali.
+- Mulai 0.12.0 pembaruan dipasang di latar belakang: tidak ada jendela penginstal. Jika pembaruan tidak berhasil, halaman langsung menampilkan penyebabnya; klik **Laporkan masalah** di bagian bawah halaman dan berikan filenya ke IT.
 - Pembaruan tidak bisa dilakukan saat subtitle berjalan atau rekaman sedang diproses.
 
 ![Jendela versi baru](docs/images/id/pembaruan-jendela.png)

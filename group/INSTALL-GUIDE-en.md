@@ -42,7 +42,7 @@ How to use it for online meetings, classes and minutes: see [use cases](USE-CASE
 
 You do **not** need to uninstall first. Settings, recordings and transcripts are kept.
 
-* **One-click update (easiest)**: on computers with internet, or where IT has set a shared folder, a "new version" notice appears at the top of the app page. Click "Update now"; the page reloads by itself after 1–2 minutes.
+* **One-click update (easiest)**: on computers with internet, or where IT has set a shared folder, a "new version" notice appears at the top of the app page. Click "Update now"; the page reloads by itself after 1–2 minutes. From 0.12.0 it installs in the background with no installer window; if it does not succeed, the page tells you why, and you click "Report a problem" and give the file to IT.
   * **r38 or older** (the bottom of the page shows `v2026.12.8.r38` or earlier): the page does not offer 0.9.0 or later, because older versions do not understand the new version numbers. Update to [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) first, or update once by hand with the small update below; after that updates are offered automatically.
 
 * **Small update** (`PCG-Update-….exe`, about 10 MB): close Lingu Meeting Translator → double-click the update → if the blue window appears, "More info" → "Run anyway" → done in about 1 minute.

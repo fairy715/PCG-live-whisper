@@ -775,7 +775,7 @@ async function updRun(){
   const end=Date.now()+4*60*1000,since=Number.isInteger(j.log_pos)?'?since='+j.log_pos:'';
   const tick=async()=>{
     try{const c=await(await fetch('/api/simple/update'+since)).json();
-      if(c.ok&&c.result&&c.result.state==='failed'){b.hidden=false;b.disabled=false;updShow('err',t('upd_bad',{e:c.result.error||''}));return}
+      if(c.ok&&c.result&&c.result.state==='failed'){b.hidden=false;b.disabled=false;updShow('err',t('upd_bad',{e:(c.result.error||'').trim().replace(/[.。]+$/,'')}));return}
       if(c.ok&&c.current===v){location.reload();return}}catch(e){}
     if(Date.now()>end){updShow('err',t('upd_timeout'));return}
     setTimeout(tick,3000);

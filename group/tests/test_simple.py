@@ -1339,7 +1339,7 @@ class AdminPage(SimpleFlow):
         self.assertIsNone(self.c.get("/api/simple/update?since=abc").json()["result"])
         html = (Path(ROOT) / "group" / "simple.html").read_text(encoding="utf-8")
         self.assertIn("'/api/simple/update'+since", html)
-        self.assertIn("t('upd_bad',{e:c.result.error||''})", html)
+        self.assertIn("t('upd_bad',{e:(c.result.error||'').trim().replace(/[.。]+$/,'')})", html)   # 原因結尾的句號拿掉，不會變成「..」
         # 只有 IT
         self.post("/api/simple/admin/save", {"backend": "local", "update_who": "it"}, "itpass1")
         self.assertEqual(self.c.post("/api/simple/update", json={}).status_code, 401)

@@ -44,7 +44,7 @@ Cara memakai untuk rapat online, kelas, dan notulen: lihat [contoh penggunaan](U
 
 **Tidak perlu** menghapus versi lama. Pengaturan, rekaman, dan transkrip tetap disimpan.
 
-* **Pembaruan sekali klik (paling mudah)**: di komputer yang terhubung internet, atau jika IT sudah mengatur folder bersama, muncul pemberitahuan "Versi baru" di bagian atas halaman aplikasi. Klik "Perbarui sekarang"; halaman akan dimuat ulang otomatis setelah 1–2 menit.
+* **Pembaruan sekali klik (paling mudah)**: di komputer yang terhubung internet, atau jika IT sudah mengatur folder bersama, muncul pemberitahuan "Versi baru" di bagian atas halaman aplikasi. Klik "Perbarui sekarang"; halaman akan dimuat ulang otomatis setelah 1–2 menit. Mulai 0.12.0 pembaruan dipasang di latar belakang tanpa jendela penginstal; jika tidak berhasil, halaman menjelaskan penyebabnya, lalu klik "Laporkan masalah" dan berikan filenya ke IT.
   * **r38 atau lebih lama** (bagian bawah halaman menampilkan `v2026.12.8.r38` atau sebelumnya): halaman tidak menawarkan 0.9.0 atau yang lebih baru, karena versi lama tidak mengenali nomor versi baru. Perbarui dulu ke [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39), atau perbarui sekali secara manual dengan pembaruan kecil di bawah; setelah itu pembaruan ditawarkan otomatis.
 
 * **Pembaruan kecil** (`PCG-Update-….exe`, sekitar 10 MB): tutup Penerjemah Rapat Lingu → klik dua kali file pembaruan → jika jendela biru muncul, "Info selengkapnya" → "Tetap jalankan" → selesai dalam sekitar 1 menit.

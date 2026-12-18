@@ -42,7 +42,7 @@ Cách dùng cho họp trực tuyến, lớp học và biên bản: xem [các tì
 
 **Không cần** gỡ phiên bản cũ. Cài đặt, bản ghi âm và bản chép lời đều được giữ lại.
 
-* **Cập nhật một lần bấm (đơn giản nhất)**: trên máy có internet, hoặc khi IT đã thiết lập thư mục dùng chung, phía trên trang ứng dụng sẽ hiện thông báo "Có phiên bản mới". Bấm "Cập nhật ngay"; trang sẽ tự tải lại sau 1–2 phút.
+* **Cập nhật một lần bấm (đơn giản nhất)**: trên máy có internet, hoặc khi IT đã thiết lập thư mục dùng chung, phía trên trang ứng dụng sẽ hiện thông báo "Có phiên bản mới". Bấm "Cập nhật ngay"; trang sẽ tự tải lại sau 1–2 phút. Từ 0.12.0 bản cập nhật được cài trong nền, không hiện cửa sổ cài đặt; nếu không thành công, trang cho biết lý do, hãy bấm "Báo lỗi" và gửi tệp cho IT.
   * **r38 hoặc cũ hơn** (cuối trang hiện `v2026.12.8.r38` hoặc trước đó): trang không báo có 0.9.0 trở lên, vì phiên bản cũ không hiểu số phiên bản mới. Hãy cập nhật lên [r39](https://github.com/fairy715/PCG-live-whisper/releases/tag/v2026.12.9.r39) trước, hoặc cập nhật thủ công một lần bằng gói cập nhật nhỏ bên dưới; sau đó các bản cập nhật sẽ được báo tự động.
 
 * **Gói cập nhật nhỏ** (`PCG-Update-….exe`, khoảng 10 MB): đóng Phiên dịch cuộc họp Lingu → bấm đúp vào gói cập nhật → nếu cửa sổ màu xanh xuất hiện, "Thông tin thêm" → "Vẫn chạy" → xong trong khoảng 1 phút.

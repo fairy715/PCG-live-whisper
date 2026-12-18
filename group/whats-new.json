@@ -1,29 +1,29 @@
 {
  "_說明": "下一版發布時同仁頁面「有新版本」視窗顯示的新功能（每種語言 2～5 點，一點一句）。release 要等於這一次發布的版本號（0.9.0 起寫整個版本號，例如 0.9.0；r39 以前寫 rN），發布流程才會附上；每次發布前更新這個檔",
- "release": "0.11.1",
+ "release": "0.12.0",
  "zh": [
-  "這一版只整理安裝內容，沒有新功能：操作方式和畫面都沒有變",
-  "更新時會刪掉以前多裝的一份語音辨識模型，這台電腦會多出約 460 MB 的硬碟空間",
-  "給 IT：完整安裝檔小了約 400 MB（同一個語音辨識模型以前放了兩份）"
+  "按「立即更新」之後改在背景安裝，不會再跳出安裝視窗：程式暫時關閉，好了自己重新開啟、頁面自己重新整理",
+  "更新沒有成功時，頁面會直接說明原因，不用再等好幾分鐘；照畫面按「回報問題」把檔案交給 IT 就可以",
+  "給 IT：設定頁「測試連線」的結果在印尼文、英文畫面不再出現中文；另有印尼文圖解版的安裝與使用說明、IT 設定說明（含申請 Google／Groq 金鑰）"
  ],
  "en": [
-  "This version only tidies up what is installed; there are no new features, and how you use the app and what the screens look like have not changed",
-  "The update removes an extra copy of the speech recognition model that earlier versions installed, freeing about 460 MB of disk space on this computer",
-  "For IT: the full installer is about 400 MB smaller (the same speech recognition model used to be included twice)"
+  "After you click \"Update now\", the update installs in the background with no installer window: the app closes briefly, then reopens by itself and the page reloads",
+  "If an update does not succeed, the page tells you why right away instead of making you wait several minutes; click \"Report a problem\" as shown and give the file to IT",
+  "For IT: \"Test connection\" results no longer show Chinese on the Indonesian and English screens; new illustrated Indonesian guides cover installing, using the app and IT settings (including getting Google and Groq keys)"
  ],
  "id": [
-  "Versi ini hanya merapikan isi instalasi; tidak ada fitur baru, cara pakai dan tampilan layar tidak berubah",
-  "Pembaruan menghapus salinan ganda model pengenalan suara yang dipasang versi sebelumnya, sehingga komputer ini mendapat sekitar 460 MB ruang disk",
-  "Untuk IT: pemasang lengkap lebih kecil sekitar 400 MB (model pengenalan suara yang sama dulu disertakan dua kali)"
+  "Setelah Anda mengeklik \"Perbarui sekarang\", pembaruan dipasang di latar belakang tanpa jendela penginstal: aplikasi tertutup sebentar, lalu terbuka lagi sendiri dan halaman dimuat ulang",
+  "Jika pembaruan tidak berhasil, halaman langsung menjelaskan penyebabnya tanpa perlu menunggu beberapa menit; klik \"Laporkan masalah\" sesuai petunjuk dan berikan filenya ke IT",
+  "Untuk IT: hasil \"Uji koneksi\" tidak lagi menampilkan bahasa Mandarin di layar bahasa Indonesia dan Inggris; ada panduan bergambar baru untuk memasang, memakai aplikasi, dan pengaturan IT (termasuk kunci Google dan Groq)"
  ],
  "vi": [
-  "Phiên bản này chỉ dọn lại nội dung cài đặt; không có tính năng mới, cách dùng và giao diện không thay đổi",
-  "Khi cập nhật, bản sao thừa của mô hình nhận dạng giọng nói do các phiên bản trước cài sẽ bị xóa, máy này có thêm khoảng 460 MB dung lượng đĩa",
-  "Dành cho IT: bộ cài đầy đủ nhỏ hơn khoảng 400 MB (trước đây cùng một mô hình nhận dạng giọng nói được đưa vào hai lần)"
+  "Sau khi bấm \"Cập nhật ngay\", bản cập nhật được cài trong nền, không hiện cửa sổ cài đặt: ứng dụng tạm đóng rồi tự mở lại và trang tự tải lại",
+  "Nếu cập nhật không thành công, trang cho biết lý do ngay, không phải chờ vài phút; bấm \"Báo lỗi\" theo hướng dẫn và gửi tệp cho IT",
+  "Dành cho IT: kết quả \"Test connection\" không còn hiện tiếng Trung ở giao diện tiếng Indonesia và tiếng Anh; có thêm hướng dẫn có hình bằng tiếng Indonesia về cài đặt, sử dụng và cài đặt IT (gồm khóa Google và Groq)"
  ],
  "hi": [
-  "इस संस्करण में केवल इंस्टॉल की गई सामग्री को व्यवस्थित किया गया है; कोई नई सुविधा नहीं है, इस्तेमाल का तरीका और स्क्रीन नहीं बदली",
-  "अपडेट के समय पिछले संस्करणों द्वारा इंस्टॉल की गई स्पीच रिकग्निशन मॉडल की अतिरिक्त प्रति हटा दी जाती है, जिससे इस कंप्यूटर में लगभग 460 MB डिस्क जगह खाली होती है",
-  "IT के लिए: पूरा इंस्टॉलर लगभग 400 MB छोटा है (पहले एक ही स्पीच रिकग्निशन मॉडल दो बार शामिल था)"
+  "\"अभी अपडेट करें\" दबाने के बाद अपडेट पृष्ठभूमि में इंस्टॉल होता है, कोई इंस्टॉलर विंडो नहीं दिखती: ऐप थोड़ी देर बंद होकर अपने आप फिर खुलता है और पेज रीलोड हो जाता है",
+  "अगर अपडेट सफल नहीं होता, तो पेज तुरंत कारण बताता है, कई मिनट इंतज़ार नहीं करना पड़ता; बताए अनुसार \"समस्या बताएँ\" दबाएँ और फ़ाइल IT को दें",
+  "IT के लिए: \"Test connection\" के नतीजे इंडोनेशियाई और अंग्रेज़ी स्क्रीन पर अब चीनी में नहीं दिखते; इंस्टॉल, इस्तेमाल और IT सेटिंग (Google और Groq कुंजी सहित) के लिए इंडोनेशियाई चित्र-सहित गाइड जोड़ी गई हैं"
  ]
 }
