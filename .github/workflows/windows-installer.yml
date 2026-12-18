@@ -272,14 +272,15 @@ jobs:
           # 1. 舊版電腦（2026-12-18 以前的 updater.py）：用 /SILENT /RELAUNCH=1 叫起來 → 安裝程式要改成背景重跑自己
           [System.IO.File]::WriteAllText("$env:APP\group\version.json", '{"version":"2026.1.1.r1"}')
           $pos = Log-Size
-          Start-Process $patch.FullName -ArgumentList '/SILENT','/NORESTART','/RELAUNCH=1' | Out-Null
+          Start-Process $patch.FullName -ArgumentList '/SILENT','/NORESTART','/RELAUNCH=1',"/LOG=$env:RUNNER_TEMP\old-call.log" | Out-Null
           $w = Watch-Install { (& $noInstaller) -and ((Get-Current) -eq $pv) }
-          Get-Content $log -Encoding utf8 | Select-Object -Last 8
+          $tail = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($log)[$pos..((Get-Item $log).Length - 1)])
+          Write-Host "===== update.log（這次寫的）====="; Write-Host $tail
+          Write-Host "===== 安裝程式的記錄（舊版叫法，第一個）====="; Get-Content "$env:RUNNER_TEMP\old-call.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
           if (-not $w.ok) { throw "舊版的叫法：5 分鐘內沒有更新完、重新開啟（目前 $(Get-Current)）" }
           if ($w.titles) { throw "舊版的叫法：出現了安裝視窗 $($w.titles -join ' | ')" }
           $res = (Invoke-RestMethod "$($u)?since=$pos").result
           if ($res.state -ne 'done') { throw "update.log 沒有記到這次更新完成：$($res | ConvertTo-Json -Compress)" }
-          $tail = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($log)[$pos..((Get-Item $log).Length - 1)])
           if ($tail -notmatch '改在背景安裝') { throw "update.log 沒有記到「改在背景安裝」" }
           Write-Host "舊版的叫法：沒有跳視窗，背景更新到 $pv 並重新開啟"
 
