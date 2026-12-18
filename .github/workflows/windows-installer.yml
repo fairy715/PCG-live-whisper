@@ -47,8 +47,8 @@ jobs:
           $v = (Get-Date -Format 'yyyy.M.d') + '.' + $env:GITHUB_RUN_NUMBER
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" group\windows\PCG-Setup.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # 小更新包（e2e 測「一鍵更新在背景安裝」用）：版本號要更新檢查認得（0.0.執行編號），只放在小更新包裡
-          $pv = "0.0.$env:GITHUB_RUN_NUMBER"
+          # 小更新包（e2e 測「一鍵更新在背景安裝」用）：版本號要更新檢查認得、而且比發布頁上的新（99.0.執行編號），只放在小更新包裡
+          $pv = "99.0.$env:GITHUB_RUN_NUMBER"
           [System.IO.File]::WriteAllText("group/version.json", "{""version"":""$pv""}", (New-Object System.Text.UTF8Encoding($false)))
           $req = (Get-FileHash group\windows\requirements-cpu.txt -Algorithm SHA256).Hash
           $bb = (Get-FileHash group\windows\build_bundle.py -Algorithm SHA256).Hash
