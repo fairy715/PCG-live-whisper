@@ -50,6 +50,16 @@ class Updater(unittest.TestCase):
         self.assertIn("LogUpdate(PrevDir, '[錯誤] ' + OneLine(CustomMessage('NeedFull')))", iss)
         self.assertIn("SaveStringsToUTF8File(AddBackslash(AppDir) + 'group_data\\update.log', Lines, True)", iss)
         self.assertIn(b"\r\n", (Path(ROOT) / "group" / "windows" / "PCG-Setup.iss").read_bytes())
+        # Pascal 的 { } 註解裡不能再有大括號（2026-12-18 在註解裡寫了 {srcexe}，編譯失敗）
+        import re
+        code = re.sub(r"'[^'\r\n]*'", "''", iss[iss.index("[Code]"):])
+        depth = 0
+        for ch in code:
+            if ch == "{":
+                self.assertEqual(depth, 0, "安裝腳本的註解裡有大括號")
+                depth += 1
+            elif ch == "}":
+                depth = max(0, depth - 1)
 
     def test_update_result_from_log(self):
         """一鍵更新的結果：只看按下更新之後 update.log 新寫的部分"""
