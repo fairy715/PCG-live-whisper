@@ -1,6 +1,7 @@
 # PCG 集團版：產生 Windows 安裝程式（Setup.exe），並在乾淨的 Windows 上實際安裝、測試一次
 # - build：Inno Setup 編譯 Setup.exe，上傳成 Artifact（保留 14 天）
 # - e2e：製作離線資源包 → 靜默安裝 → 自我檢查（7 個翻譯方向）→ 語音端到端（Windows 語音合成 → 辨識 → 翻成印尼文）→ 啟動網頁
+#        → 一鍵更新在背景安裝（不跳安裝視窗）
 name: Windows 安裝程式
 
 on:
@@ -46,6 +47,14 @@ jobs:
           $v = (Get-Date -Format 'yyyy.M.d') + '.' + $env:GITHUB_RUN_NUMBER
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" group\windows\PCG-Setup.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 小更新包（e2e 測「一鍵更新在背景安裝」用）：版本號要更新檢查認得（0.0.執行編號），只放在小更新包裡
+          $pv = "0.0.$env:GITHUB_RUN_NUMBER"
+          [System.IO.File]::WriteAllText("group/version.json", "{""version"":""$pv""}", (New-Object System.Text.UTF8Encoding($false)))
+          $req = (Get-FileHash group\windows\requirements-cpu.txt -Algorithm SHA256).Hash
+          $bb = (Get-FileHash group\windows\build_bundle.py -Algorithm SHA256).Hash
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$pv" "/DPatchOnly" "/DReqSha=$req" "/DBundleSha=$bb" group\windows\PCG-Setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item group/version.json
           Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4
@@ -218,6 +227,98 @@ jobs:
           & $py group\asr_server.py --url http://127.0.0.1:19781/v1 --wav e2e_meeting.wav --lang en --levels 1,2,4 --seconds 12
           if ($LASTEXITCODE -ne 0) { Pop-Location; throw "容量實測沒有跑完" }
           Pop-Location
+
+      - name: 一鍵更新在背景安裝（不跳安裝視窗；舊版叫起來的、新版叫起來的都要）
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          $patch = Get-ChildItem dist -Filter "PCG-Update-*.exe" | Select-Object -First 1
+          if (-not $patch) { throw "build 沒有產生小更新包" }
+          $pv = $patch.BaseName -replace '^PCG-Update-', ''
+          $log = "$env:APP\group_data\update.log"
+          $u = "http://127.0.0.1:19781/api/simple/update"
+          $cfgFile = "$env:APP\config.json"
+          function Set-Cfg($name, $value) {
+            $cfg = Get-Content $cfgFile -Raw | ConvertFrom-Json
+            $cfg.pcg_simple | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force
+            [System.IO.File]::WriteAllText($cfgFile, ($cfg | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding($false)))
+          }
+          function Get-Current { try { (Invoke-RestMethod $u -TimeoutSec 3).current } catch { $null } }
+          function Log-Size { if (Test-Path $log) { (Get-Item $log).Length } else { 0 } }
+          # 每 0.3 秒看一次畫面上有沒有安裝程式的視窗（標題有 Lingu Meeting Translator 的可見視窗），直到 $Done 成立
+          function Watch-Install([scriptblock]$Done, [int]$Seconds = 300) {
+            $titles = [System.Collections.Generic.HashSet[string]]::new()
+            $end = (Get-Date).AddSeconds($Seconds)
+            $ok = $false
+            while ((Get-Date) -lt $end) {
+              Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like '*Lingu Meeting Translator*' } |
+                ForEach-Object { [void]$titles.Add("$($_.ProcessName)：$($_.MainWindowTitle)") }
+              if (& $Done) { $ok = $true; break }
+              Start-Sleep -Milliseconds 300
+            }
+            return [pscustomobject]@{ ok = $ok; titles = @($titles) }
+          }
+          $noInstaller = { -not (Get-Process -Name 'PCG-Update*' -ErrorAction SilentlyContinue) }
+          Set-Cfg update_check $true
+
+          # 0. 對照組：照一般的 /SILENT 執行（不是一鍵更新）會顯示進度視窗，要偵測得到；偵測不到的話下面的檢查沒有意義
+          [System.IO.File]::WriteAllText("$env:APP\group\version.json", '{"version":"2026.1.1.r1"}')
+          $p = Start-Process $patch.FullName -ArgumentList '/SILENT','/NORESTART' -PassThru
+          $w = Watch-Install { $p.HasExited }
+          Write-Host "對照組看到的視窗：$($w.titles -join ' | ')"
+          if (-not $w.ok -or $p.ExitCode -ne 0) { throw "對照組的小更新包沒有正常結束（結束代碼 $($p.ExitCode)）" }
+          if (-not $w.titles) { throw "對照組偵測不到安裝視窗：這台的畫面看不到視窗，背景安裝的檢查做不了" }
+
+          # 1. 舊版電腦（2026-12-18 以前的 updater.py）：用 /SILENT /RELAUNCH=1 叫起來 → 安裝程式要改成背景重跑自己
+          [System.IO.File]::WriteAllText("$env:APP\group\version.json", '{"version":"2026.1.1.r1"}')
+          $pos = Log-Size
+          Start-Process $patch.FullName -ArgumentList '/SILENT','/NORESTART','/RELAUNCH=1' | Out-Null
+          $w = Watch-Install { (& $noInstaller) -and ((Get-Current) -eq $pv) }
+          Get-Content $log -Encoding utf8 | Select-Object -Last 8
+          if (-not $w.ok) { throw "舊版的叫法：5 分鐘內沒有更新完、重新開啟（目前 $(Get-Current)）" }
+          if ($w.titles) { throw "舊版的叫法：出現了安裝視窗 $($w.titles -join ' | ')" }
+          $res = (Invoke-RestMethod "$($u)?since=$pos").result
+          if ($res.state -ne 'done') { throw "update.log 沒有記到這次更新完成：$($res | ConvertTo-Json -Compress)" }
+          $tail = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($log)[$pos..((Get-Item $log).Length - 1)])
+          if ($tail -notmatch '改在背景安裝') { throw "update.log 沒有記到「改在背景安裝」" }
+          Write-Host "舊版的叫法：沒有跳視窗，背景更新到 $pv 並重新開啟"
+
+          # 2. 這一版的一鍵更新（同仁頁面按「立即更新」）：從共用資料夾下載、比對指紋、背景安裝、重新開啟
+          $share = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\share"
+          Copy-Item $patch.FullName $share
+          (Get-FileHash $patch.FullName -Algorithm SHA256).Hash.ToLower() + "  " + $patch.Name | Out-File -Encoding ascii "$share\$($patch.Name).sha256"
+          Set-Cfg update_share $share.FullName
+          [System.IO.File]::WriteAllText("$env:APP\group\version.json", '{"version":"2026.1.1.r1"}')
+          # 程式記著啟動時的版本：關掉重開才會讀到上面改的舊版本號
+          Get-Process python* -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:APP\python\*" } | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:APP\group\windows\launch.ps1" -NoBrowser
+          $info = Invoke-RestMethod "$($u)?force=1" -TimeoutSec 60
+          if (-not $info.available -or $info.latest.version -ne $pv) { throw "沒有找到共用資料夾裡的新版：$($info | ConvertTo-Json -Compress)" }
+          $r = Invoke-RestMethod $u -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 120
+          if (-not $r.ok) { throw "按下更新失敗：$($r | ConvertTo-Json -Compress)" }
+          $w = Watch-Install { (& $noInstaller) -and ((Get-Current) -eq $pv) }
+          Get-Content $log -Encoding utf8 | Select-Object -Last 8
+          if (-not $w.ok) { throw "一鍵更新：5 分鐘內沒有更新完、重新開啟（目前 $(Get-Current)）" }
+          if ($w.titles) { throw "一鍵更新：出現了安裝視窗 $($w.titles -join ' | ')" }
+          $res = (Invoke-RestMethod "$($u)?since=$($r.log_pos)").result
+          if ($res.state -ne 'done') { throw "頁面問到的結果不是完成：$($res | ConvertTo-Json -Compress)" }
+          $tail = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($log)[$r.log_pos..((Get-Item $log).Length - 1)])
+          if ($tail -match '改在背景安裝') { throw "這一版的一鍵更新不應該再重跑一次（應該直接用 /VERYSILENT）" }
+          Write-Host "一鍵更新：沒有跳視窗，背景更新到 $pv 並重新開啟，頁面問得到「完成」"
+
+          # 3. 更新失敗（套件清單不同、要用完整安裝檔）：不跳訊息，頁面要問得到失敗原因，程式不能被動到
+          Add-Content "$env:APP\group\windows\requirements-cpu.txt" "newpkg==1.0"
+          $pos = Log-Size
+          $p = Start-Process $patch.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/RELAUNCH=1' -PassThru
+          $w = Watch-Install { $p.HasExited } 120
+          Copy-Item group\windows\requirements-cpu.txt "$env:APP\group\windows\requirements-cpu.txt" -Force
+          if ($w.titles) { throw "更新失敗時出現了視窗 $($w.titles -join ' | ')" }
+          $res = (Invoke-RestMethod "$($u)?since=$pos").result
+          Write-Host "失敗時頁面問到的結果：$($res | ConvertTo-Json -Compress)"
+          if ($res.state -ne 'failed' -or -not $res.error) { throw "失敗原因沒有寫進 update.log" }
+          if ((Get-Current) -ne $pv) { throw "被拒絕的小更新包把程式關掉了" }
+          Write-Host "更新失敗：沒有跳訊息，頁面問得到原因，程式照常在跑"
 
       - name: 收集紀錄
         if: always()

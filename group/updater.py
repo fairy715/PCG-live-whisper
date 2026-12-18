@@ -210,12 +210,47 @@ def download(latest, dest_dir: Path, opener=None):
     return dst
 
 
+# 一鍵更新傳給小更新包的參數（安裝腳本 PCG-Setup.iss 的 InitializeSetup 也認這一組：舊版用 /SILENT 叫起來時改成這樣重跑）
+PATCH_ARGS = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH=1")
+
+
+def log_size(base_dir: Path) -> int:
+    """update.log 目前的大小（位元組）：一鍵更新開始前記下來，之後只看這之後寫的部分"""
+    try:
+        return (Path(base_dir) / "group_data" / "update.log").stat().st_size
+    except OSError:
+        return 0
+
+
+def update_result(base_dir: Path, since: int):
+    """這次一鍵更新的結果（看 update.log 在 since 之後寫的部分）：
+    有「[錯誤]」→ {"state": "failed", "error": 那一行}；有「=== 更新完成 ===」→ {"state": "done"}；還沒結果 → None"""
+    f = Path(base_dir) / "group_data" / "update.log"
+    try:
+        size = f.stat().st_size
+        if since < 0 or since > size:          # 記錄被清掉或換過：從頭看
+            since = 0
+        with open(f, "rb") as fh:
+            fh.seek(since)
+            text = fh.read(256 * 1024).decode("utf-8", errors="replace").replace("\ufeff", "")
+    except OSError:
+        return None
+    for line in text.splitlines():
+        if "[錯誤]" in line:
+            msg = line.split("[錯誤]", 1)[1].strip()
+            return {"state": "failed", "error": msg[:300]}
+    if "=== 更新完成 ===" in text:
+        return {"state": "done"}
+    return None
+
+
 def launch(exe: Path):
     """在背景啟動小更新包（跟這個程式脫鉤：更新時會關掉這個程式）。
-    /SILENT：只顯示進度視窗；失敗時的訊息照常顯示。/RELAUNCH=1：裝完自動重新開啟（不開新的瀏覽器分頁）"""
+    2026-12-18 起在背景安裝（/VERYSILENT /SUPPRESSMSGBOXES）：不跳安裝視窗也不跳訊息，結果寫在 group_data\\update.log，
+    同仁頁面讀 update_result() 顯示成功或失敗。/RELAUNCH=1：裝完自動重新開啟（不開新的瀏覽器分頁）"""
     if os.name != "nt":
         raise RuntimeError("一鍵更新只支援 Windows")
-    args = [str(exe), "/SILENT", "/NORESTART", "/RELAUNCH=1"]
+    args = [str(exe), *PATCH_ARGS]
     flags = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     try:
         subprocess.Popen(args, creationflags=flags | 0x01000000, close_fds=True)   # + CREATE_BREAKAWAY_FROM_JOB

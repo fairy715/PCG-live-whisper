@@ -290,6 +290,30 @@ begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
 end;
 
+{ 命令列有沒有這個參數（不分大小寫） }
+function HasParam(Name: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Name) = 0 then
+      Result := True;
+end;
+
+{ 一鍵更新在背景安裝、不跳訊息：結果寫進 group_data\update.log（同仁頁面讀「[錯誤]」那一行顯示給同仁） }
+procedure LogUpdate(AppDir, Msg: String);
+var
+  Lines: TArrayOfString;
+begin
+  if AppDir = '' then
+    exit;
+  ForceDirectories(AddBackslash(AppDir) + 'group_data');
+  SetArrayLength(Lines, 1);
+  Lines[0] := '[' + GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + '] ' + Msg;
+  SaveStringsToUTF8File(AddBackslash(AppDir) + 'group_data\update.log', Lines, True);
+end;
+
 { 已安裝的位置：PrivilegesRequired=lowest 寫在 HKCU；以系統管理員執行過的會在 HKLM }
 function FindPrevDir(): String;
 var
@@ -323,7 +347,17 @@ begin
     Result := ExpandConstant('{sd}') + '\PCG-live-whisper';
 end;
 
+{ 訊息裡的換行改成空白（寫進記錄檔用） }
+function OneLine(S: String): String;
+begin
+  StringChangeEx(S, #13#10, ' ', True);
+  StringChangeEx(S, #10, ' ', True);
+  Result := S;
+end;
+
 function InitializeSetup(): Boolean;
+var
+  RC: Integer;
 begin
 #ifdef PatchOnly
   { 小更新包：只有在「已安裝、而且執行環境跟這一版要的一樣」時才裝。
@@ -338,9 +372,22 @@ begin
   if (FileSha(AddBackslash(PrevDir) + 'group\windows\requirements-cpu.txt') <> Lowercase('{#ReqSha}')) or
      (FileSha(AddBackslash(PrevDir) + 'group\windows\build_bundle.py') <> Lowercase('{#BundleSha}')) then
   begin
+    LogUpdate(PrevDir, '[錯誤] ' + OneLine(CustomMessage('NeedFull')));
     SuppressibleMsgBox(CustomMessage('NeedFull'), mbCriticalError, MB_OK, IDOK);
     Result := False;
     exit;
+  end;
+  { 一鍵更新（/RELAUNCH=1）在背景安裝，不跳安裝視窗。2026-12-18 以前的版本叫小更新包時用的是 /SILENT（會顯示進度視窗），
+    這裡改用 /VERYSILENT /SUPPRESSMSGBOXES 重新執行自己，這一個結束（舊版電腦的下一次更新就不跳視窗）。
+    參數要跟 group/updater.py 的 PATCH_ARGS 一樣 }
+  if WantRelaunch() and not HasParam('/VERYSILENT') then
+  begin
+    LogUpdate(PrevDir, '改在背景安裝（不顯示安裝視窗）');
+    if Exec(ExpandConstant('{srcexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1', '', SW_HIDE, ewNoWait, RC) then
+    begin
+      Result := False;
+      exit;
+    end;
   end;
   Result := True;
   exit;
@@ -381,7 +428,13 @@ begin
     WizardForm.ProgressGauge.Style := npbstMarquee;
     Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\group\windows\pcg-update.ps1') +
               '" -AppDir "' + ExpandConstant('{app}') + '"';
-    if (not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, RC)) or (RC <> 0) then
+    if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, RC) then
+    begin
+      LogUpdate(ExpandConstant('{app}'), '[錯誤] 無法執行 pcg-update.ps1：' + SysErrorMessage(RC));
+      RC := 1;
+    end;
+    { 失敗原因 pcg-update.ps1 已經寫進 update.log（「[錯誤]」那一行） }
+    if RC <> 0 then
       SuppressibleMsgBox(FmtMessage(CustomMessage('UpdateFailed'), [ExpandConstant('{app}\group_data\update.log')]),
                          mbCriticalError, MB_OK, IDOK);
     WizardForm.ProgressGauge.Style := npbstNormal;

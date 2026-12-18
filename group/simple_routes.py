@@ -1654,7 +1654,14 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
                 "available": bool(res.get("available")),
                 "latest": {k: latest.get(k) for k in ("version", "kind", "source", "notes_url", "highlights")}
                 if latest else None,
-                "who": us["who"], "installing": _upd_busy["on"]}
+                "who": us["who"], "installing": _upd_busy["on"], "result": upd_result(request)}
+
+    def upd_result(request):
+        """一鍵更新在背景安裝（不跳視窗）：頁面帶 since=按下更新時 update.log 的大小，這裡回那之後的結果（成功、失敗或還沒好）"""
+        since = request.query_params.get("since")
+        if since is None or not since.isdigit():
+            return None
+        return _upd.update_result(base_dir, int(since))
 
     @app.post("/api/simple/update")
     async def update_install(request: Request):
@@ -1681,11 +1688,12 @@ def register(app, base_dir: Path, is_local, pw_hash, pw_match, config_file: Path
             try:
                 exe = await asyncio.to_thread(_upd.download, latest, base_dir / "group_data" / "updates",
                                               hooks.get("opener"))
+                log_pos = _upd.log_size(base_dir)
                 (hooks.get("launch") or _upd.launch)(exe)
             except Exception as e:  # noqa: BLE001
                 return JSONResponse({"ok": False, "code": "update_failed", "error": str(e)[:300]}, status_code=500)
             _upd_busy["on"] = True
-            return {"ok": True, "version": latest["version"]}
+            return {"ok": True, "version": latest["version"], "log_pos": log_pos}
         finally:
             _upd_lock.release()
 

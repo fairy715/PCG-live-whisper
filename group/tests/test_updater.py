@@ -30,6 +30,52 @@ class Updater(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
 
+    def test_background_install(self):
+        """2026-12-18：一鍵更新在背景安裝（不跳安裝視窗）；舊版用 /SILENT 叫起來時，安裝程式改成背景重跑自己"""
+        self.assertEqual(updater.PATCH_ARGS, ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH=1"))
+        src = (Path(ROOT) / "group" / "updater.py").read_text(encoding="utf-8")
+        self.assertIn("args = [str(exe), *PATCH_ARGS]", src)
+        self.assertNotIn('"/SILENT"', src)
+        iss = (Path(ROOT) / "group" / "windows" / "PCG-Setup.iss").read_text(encoding="utf-8-sig")
+        # 重跑時用的參數跟 PATCH_ARGS 一樣；只在一鍵更新（/RELAUNCH=1）而且不是 /VERYSILENT 時重跑
+        self.assertIn("if WantRelaunch() and not HasParam('/VERYSILENT') then", iss)
+        self.assertIn("Exec(ExpandConstant('{srcexe}'), '" + " ".join(updater.PATCH_ARGS) + "'", iss)
+        # 重跑要放在小更新包的檢查之後（檢查沒過照樣跳訊息），在 #ifdef PatchOnly 裡面
+        init = iss[iss.index("function InitializeSetup"):]
+        init = init[:init.index("#endif")]
+        self.assertLess(init.index("NeedFull"), init.index("HasParam('/VERYSILENT')"))
+        # 不跳訊息時，失敗原因要寫進 update.log（同仁頁面讀得到）
+        self.assertIn("LogUpdate(PrevDir, '[錯誤] ' + OneLine(CustomMessage('NeedFull')))", iss)
+        self.assertIn("SaveStringsToUTF8File(AddBackslash(AppDir) + 'group_data\\update.log', Lines, True)", iss)
+        self.assertIn(b"\r\n", (Path(ROOT) / "group" / "windows" / "PCG-Setup.iss").read_bytes())
+
+    def test_update_result_from_log(self):
+        """一鍵更新的結果：只看按下更新之後 update.log 新寫的部分"""
+        base = self.tmp
+        self.assertEqual(updater.log_size(base), 0)
+        self.assertIsNone(updater.update_result(base, 0))                       # 還沒有記錄
+        log = base / "group_data" / "update.log"
+        log.parent.mkdir()
+        old = "\ufeff[2026-12-01 10:00:00] === 小更新包：更新到 0.10.0 ===\n[2026-12-01 10:00:09] [錯誤] 自我檢查沒有通過（結束代碼 1）\n"
+        log.write_text(old, encoding="utf-8")
+        self.assertEqual(updater.update_result(base, 0)["state"], "failed")
+        pos = updater.log_size(base)
+        self.assertIsNone(updater.update_result(base, pos))                     # 上一次的失敗不算
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("[2026-12-18 09:00:00] 改在背景安裝（不顯示安裝視窗）\n"
+                    "[2026-12-18 09:00:05] === 小更新包：更新到 0.12.0 ===\n自我檢查...\n")
+        self.assertIsNone(updater.update_result(base, pos))                     # 還在跑
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("[2026-12-18 09:00:40] === 更新完成 ===\n")
+        self.assertEqual(updater.update_result(base, pos), {"state": "done"})
+        pos = updater.log_size(base)
+        with open(log, "a", encoding="utf-8-sig") as f:                         # 安裝程式寫的那一行（可能帶 BOM）
+            f.write("[2026-12-18 10:00:00] [錯誤] 這次更新包含新的套件或模型，只有完整安裝檔才有。 請改用完整安裝檔\n")
+        r = updater.update_result(base, pos)
+        self.assertEqual(r["state"], "failed")
+        self.assertTrue(r["error"].startswith("這次更新包含新的套件或模型"), r)
+        self.assertEqual(updater.update_result(base, 10 ** 9)["state"], "failed")   # 記錄被換過（比記下的小）：從頭看
+
     def test_versions(self):
         self.assertEqual(updater.parse_ver("v2026.11.5.r7"), (0, 2026, 11, 5, 7))
         self.assertIsNone(updater.parse_ver("dev"))

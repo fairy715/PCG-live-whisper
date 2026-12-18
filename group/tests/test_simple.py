@@ -1322,9 +1322,24 @@ class AdminPage(SimpleFlow):
         info = self.c.get("/api/simple/update?force=1").json()
         self.assertTrue(info["available"], info)
         self.assertEqual((info["latest"]["version"], info["latest"]["kind"], info["who"]), ("2026.11.5.r7", "patch", "staff"))
+        log = self.base / "group_data" / "update.log"
+        log.parent.mkdir(exist_ok=True)
+        log.write_text("[2026-12-01 10:00:00] [錯誤] 上一次的失敗\n", encoding="utf-8")
         r = self.c.post("/api/simple/update", json={}).json()
         self.assertTrue(r["ok"], r)
         self.assertEqual(self.launched[-1].name, "PCG-Update-2026.11.5.r7.exe")
+        # 背景安裝（不跳視窗）：頁面帶 since=log_pos 問結果，只看這次新寫的
+        self.assertEqual(r["log_pos"], log.stat().st_size)
+        self.assertIsNone(self.c.get("/api/simple/update").json()["result"])
+        self.assertIsNone(self.c.get(f"/api/simple/update?since={r['log_pos']}").json()["result"])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("[2026-12-18 09:00:30] [錯誤] 自我檢查沒有通過（結束代碼 1）\n")
+        res = self.c.get(f"/api/simple/update?since={r['log_pos']}").json()["result"]
+        self.assertEqual(res, {"state": "failed", "error": "自我檢查沒有通過（結束代碼 1）"})
+        self.assertIsNone(self.c.get("/api/simple/update?since=abc").json()["result"])
+        html = (Path(ROOT) / "group" / "simple.html").read_text(encoding="utf-8")
+        self.assertIn("'/api/simple/update'+since", html)
+        self.assertIn("t('upd_bad',{e:c.result.error||''})", html)
         # 只有 IT
         self.post("/api/simple/admin/save", {"backend": "local", "update_who": "it"}, "itpass1")
         self.assertEqual(self.c.post("/api/simple/update", json={}).status_code, 401)
